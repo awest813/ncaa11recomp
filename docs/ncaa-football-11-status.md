@@ -19,8 +19,30 @@ The native game resumes the older widescreen checkpoint, creates a paired
 snapshot, and restores that snapshot over a separate test card successfully.
 The 22-group synthetic suite reports 20 passes and two GPU skips in the sandbox,
 including rollback cancellation, failed recovery writes, staged card commit
-failure and startup snapshot validation. Live browser validation of the new
-paired format remains pending; these checks do not establish full mode coverage.
+failure and startup snapshot validation. Live browser validation also passes:
+the older widescreen snapshot starts, a new 54,899,882-byte paired snapshot
+rewinds from field 37119 to 36967 and continues, and a damaged import leaves its
+slot digest and timestamp unchanged. A native-created version-8 snapshot restores
+the widescreen card over a separate test card after confirmation; the prior
+card's recovery copy matches SHA-256 `62b8cd32…a34015`, the restored card matches
+`e4a84503…b1454`, and its IndexedDB revision is durable. The user's original
+version-7 quick-save digest `862670d0…540457` remains unchanged; QA uses a
+separate slot. Evidence: private `state-v8-browser-roundtrip.json` and PNGs.
+These checks do not establish full mode coverage or sustained gameplay speed.
+
+This live check exposed a build-only validator failure: HTML minification emitted
+literal NULs for escaped zero bytes in snapshot tags, and the browser replaced
+those with U+FFFD. Numeric padding checks fix the built page. The optional
+`test_web_state.mjs --built-html` regression applies HTML NUL normalization;
+it fails the previous artifact and passes the rebuilt page for versions 7 and 8.
+A fresh browser reload reads the restored `e4a84503…b1454` card from IndexedDB
+without import, starts the native-created snapshot, and advances through field
+37925 without a halt or JavaScript exception. The 15-second paused-menu sample
+has no worklet starvation; it is not a live-stadium speed/audio result.
+The corrected native-widescreen scene also passes the final layout audit at
+1280×720, 390×844, 844×390 and 568×320, with no offscreen touch controls or menu.
+Evidence: `state-v8-browser-cold-reload.{json,png}` and
+`wide-final-layout-audit.json` in the private game directory.
 
 - Native boot reaches the favorite-team setup and the offline main menu.
 - The game formats a new memory card successfully and creates a profile. Card

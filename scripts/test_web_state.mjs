@@ -70,3 +70,18 @@ let canceled=false,released=false;
 const oversized={ok:true,body:{getReader:()=>({async read(){return {done:false,value:{length:129<<20}};},async cancel(){canceled=true;},releaseLock(){released=true;}})}};
 await assert.rejects(context.readStartupState(oversized),/too large/);assert.ok(canceled&&released);
 console.log('Startup snapshot preflight, cancel/retry, cached staging and bounded download passed');
+
+// Exercise the shipped/minified function too: HTML parsing replaces literal
+// NULs with U+FFFD, which previously made every real snapshot fail validation.
+const builtAt=process.argv.indexOf('--built-html');
+if(builtAt>=0){
+ const html=fs.readFileSync(process.argv[builtAt+1],'utf8').replaceAll('\0','\ufffd');
+ const compiled=html.match(/function inspectState\([\s\S]*?(?=(?:let|var|const) stateGameChecksum)/)?.[0];
+ assert.ok(compiled,'built HTML contains snapshot validation');
+ vm.runInContext(compiled,context);
+ context.compiledFixture=fixture;context.compiledLegacy=legacy;context.compiledDamaged=damaged;
+ assert.equal(run('inspectState(compiledFixture).version'),8);
+ assert.equal(run('inspectState(compiledLegacy).version'),7);
+ assert.throws(()=>run('inspectState(compiledDamaged)'),/damaged/);
+ console.log('Built HTML snapshot validation passed after HTML NUL normalization');
+}

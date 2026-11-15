@@ -29,6 +29,11 @@ node scripts/test_web_card.mjs
 node scripts/test_web_state.mjs
 ```
 
+After a web build, run `node scripts/test_web_state.mjs --built-html
+build/web-ncaa11/ps2web.html` to check the minified snapshot validator too.
+This applies the browser's HTML NUL normalization before checking new and
+legacy snapshots; the former escaped-NUL tag check fails this regression.
+
 The input test covers both keyboard sticks, L3/R3 mapping, two virtual
 controllers, analog pressure, controller selection and disconnection, and
 immediate release on focus loss, hidden pages and toolbar menus. It also feeds
