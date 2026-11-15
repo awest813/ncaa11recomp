@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { webcrypto } from 'node:crypto';
 const shell=fs.readFileSync(new URL('../web/shell.html',import.meta.url),'utf8');
 const elements=new Map();
 const element=id=>{if(!elements.has(id))elements.set(id,{textContent:'',dataset:{},files:[],value:'',disabled:false,hidden:true,classList:{add(){},remove(){},toggle(){}},listeners:new Map(),addEventListener(type,fn){const list=this.listeners.get(type)||[];list.push(fn);this.listeners.set(type,list);},click(){},focus(){}});return elements.get(id);};
 let fetchImpl=()=>{throw Error('Unexpected network read')}, allowReload=false;
 const saved=new Map();
-const context=vm.createContext({Uint8Array,DataView,TextDecoder,AbortController,URL,URLSearchParams,console,setTimeout,clearTimeout,
+const staged=new Map();
+const context=vm.createContext({Uint8Array,DataView,TextDecoder,AbortController,URL,URLSearchParams,console,setTimeout,clearTimeout,crypto:webcrypto,statusEl:element('status'),FS:{writeFile:(p,b)=>staged.set(p,b)},
  document:{getElementById:element,addEventListener(){},body:{classList:{toggle(){}}}},
  Module:{running:false,bootId:'SLUS_219.32',discUrl:'disc.iso',arguments:[],ENV:{}},guestRoom:null,missing:[],menu:{hidden:true},menuToggle:element('menu-toggle'),setMenu(){},
  fetch:(...args)=>fetchImpl(...args),location:{href:'http://localhost/?aspect=4:3&PS2_SCALE=2'},params:new URLSearchParams(),localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},confirm:()=>allowReload,fitCanvas(){},
@@ -17,11 +19,18 @@ run('launcherRuntimeReady=true');
 function iso(id='SLUS_219.32'){
  const b=new Uint8Array(128*2048),v=new DataView(b.buffer),text=(at,s)=>[...s].forEach((c,i)=>b[at+i]=c.charCodeAt(0));
  b[32768]=1;text(32769,'CD001');b[32774]=1;v.setUint32(32768+80,128,true);v.setUint16(32768+128,2048,true);v.setUint32(32768+158,20,true);v.setUint32(32768+166,2048,true);
- const at=20*2048,name='SYSTEM.CNF;1',cnf='BOOT2 = cdrom0:\\'+id+';1\r\n';b[at]=48;v.setUint32(at+2,21,true);v.setUint32(at+10,cnf.length,true);b[at+32]=name.length;text(at+33,name);text(21*2048,cnf);return b;
+ const at=20*2048,name='SYSTEM.CNF;1',cnf='BOOT2 = cdrom0:\\'+id+';1\r\n';b[at]=48;v.setUint32(at+2,21,true);v.setUint32(at+10,cnf.length,true);b[at+32]=name.length;text(at+33,name);text(21*2048,cnf);
+ const elfAt=at+48,elfName=id+';1';b[elfAt]=48;v.setUint32(elfAt+2,22,true);v.setUint32(elfAt+10,52,true);b[elfAt+32]=elfName.length;text(elfAt+33,elfName);text(22*2048,'\x7fELF\x01\x01');v.setUint16(22*2048+18,8,true);return b;
 }
 function file(bytes,name='game.iso',delayed=false){const reads=[];let release;const wait=delayed?new Promise(r=>release=r):Promise.resolve();return {name,size:bytes.length,reads,release:()=>release?.(),arrayBuffer(){throw Error('Whole ISO must never be buffered');},slice(at,to){reads.push([at,to]);return {async arrayBuffer(){await wait;return bytes.slice(at,to).buffer;}};}};}
 assert.equal(context.bootId('cdrom0:\\SLUS_219.32;1'),'SLUS_219.32','build boot.txt uses a bare path');
 const good=file(iso());await context.selectDisc(good);assert.equal(run('discReady'),true);assert.equal(element('start').disabled,false);assert.equal(context.Module.discFile,good);assert.ok(good.reads.reduce((n,[a,b])=>n+b-a,0)<5000,'only ISO metadata is read');
+const bootBytes=iso().slice(22*2048,22*2048+52);
+context.Module.buildInfo={isoBoot:true,elfBytes:52,elfSha256:Buffer.from(await webcrypto.subtle.digest('SHA-256',bootBytes)).toString('hex')};
+await context.prepareDiscBoot();assert.deepEqual(staged.get('/game/core.elf'),bootBytes);assert.equal(staged.get('/game/boot.txt'),'cdrom0:\\SLUS_219.32;1\n');
+staged.clear();context.Module.buildInfo.elfSha256='0'.repeat(64);await assert.rejects(context.prepareDiscBoot(),/different game revision/);assert.equal(staged.size,0,'a modified executable is never staged');
+context.Module.buildInfo.elfBytes=100;await assert.rejects(context.prepareDiscBoot(),/executable is missing/);delete context.Module.buildInfo;
+run('launcherStarting=true');await context.selectDisc(file(iso('SLUS_000.00')));assert.equal(context.Module.discFile,good,'cannot replace an ISO during boot preparation');run('launcherStarting=false');
 await context.selectDisc(file(iso('SLUS_000.00')));assert.equal(run('discReady'),false);assert.match(element('disc-status').textContent,/different|disc is for/);
 await context.selectDisc(file(new Uint8Array(100)));assert.equal(run('discReady'),false);assert.match(element('disc-status').textContent,/complete/);
 await context.selectDisc(file(iso(),'archive.zip'));assert.equal(run('discReady'),false);assert.match(element('disc-status').textContent,/compressed/);

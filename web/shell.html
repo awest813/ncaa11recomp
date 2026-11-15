@@ -222,7 +222,7 @@
   <p id="launch-progress" class="muted" role="status">Preparing the player…</p>
   <div id="disc-drop" class="host-only" role="group" aria-label="Game disc">
     <span id="disc-name">Choose your game disc</span>
-    <p id="disc-status" role="status">Checking for a server disc…</p>
+    <p id="disc-status" role="status">Choose your uncompressed PS2 ISO.</p>
     <div class="disc-actions"><button id="choose-disc" type="button">Choose ISO</button><button id="use-server-disc" type="button">Use server disc</button></div>
     <input id="disc-input" type="file" accept=".iso,application/x-iso9660-image" hidden>
     <p class="muted">Or drop an ISO here. Local files stay on this device and must be selected again after a reload.</p>
@@ -440,7 +440,7 @@ function missingFeatures() {
 const missing = guestRoom ? [] : missingFeatures();
 
 // Disc selection stays on the main thread, where chunk reads are serviced.
-let launcherRuntimeReady = false, launcherFailure = false, discReady = false, discBusy = false, discGeneration = 0, discBootId = '';
+let launcherRuntimeReady = false, launcherFailure = false, launcherStarting = false, discReady = false, discBusy = false, discGeneration = 0, discBootId = '';
 const discInput = document.getElementById('disc-input');
 const discStatus = document.getElementById('disc-status');
 const discName = document.getElementById('disc-name');
@@ -459,8 +459,10 @@ function updateLaunchState() {
     discStatus.textContent = 'This disc is for ' + discBootId + '. Choose the disc for ' + document.getElementById('game-title').textContent + ' (' + Module.bootId + ').';
     discStatus.dataset.error = 'true';
   }
-  start.disabled = !launcherRuntimeReady || !discReady || discBusy || missing.length > 0;
-  start.textContent = missing.length ? 'Unsupported browser' : discBusy ? 'Checking disc…' : !launcherRuntimeReady ? 'Preparing…' : discReady ? 'Play' : 'Choose an ISO to play';
+  start.disabled = launcherStarting || !launcherRuntimeReady || !discReady || discBusy || missing.length > 0;
+  document.getElementById('choose-disc').disabled = launcherStarting;
+  document.getElementById('use-server-disc').disabled = launcherStarting;
+  start.textContent = launcherStarting ? 'Starting…' : missing.length ? 'Unsupported browser' : discBusy ? 'Checking disc…' : !launcherRuntimeReady ? 'Preparing…' : discReady ? 'Play' : 'Choose an ISO to play';
   document.getElementById('launch-progress').textContent = launcherRuntimeReady ? 'Player ready' : 'Preparing the player…';
 }
 async function readDiscBytes(file, url, offset, size, signal) {
@@ -494,24 +496,43 @@ async function inspectDisc(file, url, size, signal) {
   const rootSize = view.getUint32(166, true);
   if (!rootSize || rootSize > 1024 * 1024) throw Error('The ISO has an invalid root directory.');
   const root = await read(view.getUint32(158, true) * 2048, rootSize);
+  const records = new Map();
   for (let at = 0; at < root.length;) {
     const length = root[at];
     if (!length) { at = (Math.floor(at / 2048) + 1) * 2048; continue; }
     if (length < 34 || at + length > root.length || root[at + 32] > length - 33) throw Error('The ISO directory is damaged.');
     const name = new TextDecoder().decode(root.subarray(at + 33, at + 33 + root[at + 32])).replace(/;\d+$/, '').toUpperCase();
-    if (name === 'SYSTEM.CNF' && !(root[at + 25] & 2)) {
-      const record = new DataView(root.buffer, root.byteOffset + at, length), count = record.getUint32(10, true);
-      if (!count || count > 65536) throw Error('The disc boot configuration is invalid.');
-      const id = bootId(new TextDecoder().decode(await read(record.getUint32(2, true) * 2048, count)));
-      if (!id) throw Error('This ISO has no PS2 game boot entry.');
-      return id;
-    }
+    const record = new DataView(root.buffer, root.byteOffset + at, length);
+    if (!(root[at + 25] & 2)) records.set(name, { offset: record.getUint32(2, true) * 2048, size: record.getUint32(10, true), flags: root[at + 25] });
     at += length;
   }
-  throw Error('No PS2 boot configuration was found. Choose the correct game ISO.');
+  const config = records.get('SYSTEM.CNF');
+  if (!config) throw Error('No PS2 boot configuration was found. Choose the correct game ISO.');
+  if (!config.size || config.size > 65536) throw Error('The disc boot configuration is invalid.');
+  const text = new TextDecoder().decode(await read(config.offset, config.size));
+  const id = bootId(text), boot = text.match(/BOOT2\s*=\s*([^\r\n]+)/i)?.[1].trim();
+  if (!id || !boot) throw Error('This ISO has no PS2 game boot entry.');
+  return { id, boot, elf: records.get(id) };
+}
+async function prepareDiscBoot() {
+  const info = Module.buildInfo;
+  if (!info?.isoBoot) return;
+  const source = Module.discBoot, elf = source?.elf;
+  if (!discReady || !elf || elf.flags & 128 || elf.size !== info.elfBytes || elf.size < 52 || elf.size > 64 * 1024 * 1024 || elf.offset + elf.size > Module.discSize) throw Error('The game executable is missing or does not match this player. Choose a complete NCAA Football 11 (USA) ISO.');
+  const bytes = new Uint8Array(elf.size);
+  for (let at = 0; at < bytes.length; at += 262144) {
+    const size = Math.min(262144, bytes.length - at);
+    statusEl.textContent = document.getElementById('launch-progress').textContent = 'Preparing game from your ISO… ' + Math.round(at / bytes.length * 100) + '%';
+    bytes.set(await readDiscBytes(Module.discFile, Module.discUrl, elf.offset + at, size), at);
+  }
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), byte => byte.toString(16).padStart(2, '0')).join('');
+  if (digest !== info.elfSha256) throw Error('This ISO has a different game revision or a modified executable. Choose the supported NCAA Football 11 (USA) ISO (SLUS_219.32).');
+  FS.writeFile('/game/core.elf', bytes);
+  FS.writeFile('/game/boot.txt', source.boot + '\n');
 }
 async function selectDisc(file = null) {
-  if (Module.running || guestRoom) return;
+  if (Module.running || launcherStarting || guestRoom) return;
+  if (Module.launchError) { document.getElementById('help').hidden = true; Module.launchError = false; }
   const generation = ++discGeneration, controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   discBusy = true; discReady = false; discStatus.dataset.error = 'false';
@@ -526,9 +547,9 @@ async function selectDisc(file = null) {
       size = Number(response.headers.get('content-length'));
       if (!Number.isSafeInteger(size)) throw Error('The server did not provide a valid disc size. Choose a local ISO.');
     }
-    const id = await inspectDisc(file, Module.discUrl, size, controller.signal);
+    const disc = await inspectDisc(file, Module.discUrl, size, controller.signal), id = disc.id;
     if (generation !== discGeneration) return;
-    discBootId = id; Module.discFile = file; Module.discSize = size; discReady = true;
+    discBootId = id; Module.discFile = file; Module.discSize = size; Module.discBoot = disc; discReady = true;
     discStatus.textContent = (size / 1073741824).toFixed(2) + ' GB · ' + id + (file ? ' · On this device' : ' · Server disc');
   } catch (error) {
     if (generation !== discGeneration) return;
@@ -732,7 +753,7 @@ function inspectState(bytes) {
 let stateGameChecksum;
 function checkStateGame(info) {
   if (info.version < 8) return;
-  stateGameChecksum ??= stateChecksum(FS.readFile('/game/core.elf'));
+  stateGameChecksum ??= Module.buildInfo?.elfChecksum ?? stateChecksum(FS.readFile('/game/core.elf'));
   if (info.game !== stateGameChecksum) throw Error('This quick save belongs to a different game executable.');
 }
 const recoveryCardButton = document.getElementById('recovery-card');
@@ -1649,12 +1670,19 @@ var Module = {
   setStatus: (text) => {
     if (!text || Module.gpuInfo) return;
     const progress = text.match(/^Downloading data\.\.\. \((\d+)\/\d+\)/);
-    statusEl.textContent = progress ? 'Downloading game data, ' + (Number(progress[1]) / 1048576).toFixed(1) + ' MB unpacked' : text;
+    statusEl.textContent = progress ? 'Downloading player data, ' + (Number(progress[1]) / 1048576).toFixed(1) + ' MB unpacked' : text;
     document.getElementById('launch-progress').textContent = statusEl.textContent;
   },
   onRuntimeInitialized: () => {
     const start = document.getElementById('start');
     if (missing.length) return;
+    if (FS.analyzePath('/game/build.json').exists) {
+      try {
+        const info = JSON.parse(FS.readFile('/game/build.json', { encoding: 'utf8' }));
+        if (info.isoBoot !== true || !Number.isSafeInteger(info.elfBytes) || info.elfBytes < 52 || info.elfBytes > 64 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(info.elfSha256) || !Number.isSafeInteger(info.elfChecksum) || info.elfChecksum < 0 || info.elfChecksum > 0xffffffff) throw Error('Invalid build metadata');
+        Module.buildInfo = info;
+      } catch (error) { Module.onAbort('The player build metadata is damaged.'); return; }
+    }
     try {
       if (FS.readFile('/game/boot.txt', { encoding: 'utf8' }).includes('SLUS_219.32')) {
         document.title = document.getElementById('game-title').textContent = 'NCAA Football 11';
@@ -1663,6 +1691,14 @@ var Module = {
     } catch (error) {}
     try { Module.bootId = bootId(FS.readFile('/game/boot.txt', { encoding: 'utf8' })); } catch (error) {}
     launcherRuntimeReady = true;
+    if (Module.buildInfo?.isoBoot && !params.has('disc')) {
+      document.getElementById('use-server-disc').hidden = true;
+      inviteButton.hidden = true;
+      if (!discGeneration) {
+        discName.textContent = 'NCAA Football 11 (USA)';
+        discStatus.textContent = 'Choose your ISO to play. No BIOS or extra game files needed.';
+      }
+    } else if (!discGeneration) selectDisc();
     for (const id of ['export-state', 'import-state', 'export-card', 'import-card']) document.getElementById(id).disabled = false;
     updateLaunchState();
     statusEl.textContent = 'Ready to play';
@@ -1684,7 +1720,6 @@ var Module = {
       }
       Module.removeRunDependency('gpu');
     });
-    if (!discGeneration) selectDisc();
   }],
   audioQueuedMs: () => Module._ps2web_audio_queued_ms(),
   ps2CardSaved: () => storeCard(),
@@ -1739,9 +1774,10 @@ document.getElementById('start').addEventListener('click', async () => {
     return;
   }
   const start = document.getElementById('start');
-  if (!launcherRuntimeReady || !discReady || discBusy || missing.length) return;
-  start.disabled = true;
+  if (launcherStarting || !launcherRuntimeReady || !discReady || discBusy || missing.length) return;
+  launcherStarting = true; updateLaunchState();
   try {
+    await prepareDiscBoot();
     if (Module.stateUrl) {
       statusEl.textContent = 'Checking quick save…';
       const bytes = await readStartupState(await fetch(new URL(Module.stateUrl, location.href)));
@@ -1761,9 +1797,10 @@ document.getElementById('start').addEventListener('click', async () => {
     inviteButton.disabled = false;
     Module.callMain(Module.arguments);
   } catch (error) {
+    Module.launchError = true;
     statusEl.textContent = error.message;
     const help = document.getElementById('help'); help.textContent = error.message; help.hidden = false;
-  } finally { if (!Module.running) start.disabled = false; }
+  } finally { launcherStarting = false; if (!Module.running) updateLaunchState(); }
 });
 
 if (!guestRoom && !missing.length) {

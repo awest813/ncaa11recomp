@@ -104,6 +104,12 @@ build/native-mygame/ps2run games/mygame/disc/SLUS_123.45 --disc games/mygame/dis
 
 ## Disc selection and settings
 
+The NCAA Football 11 build is ready to package as an ISO-only static launcher.
+Visitors select their NCAA Football 11 (USA), SLUS_219.32 ISO and press Play;
+the boot executable is extracted and verified locally. No BIOS or separate
+game executable is required. See [deployment instructions](docs/deployment.md)
+for the allowlisted release package, required hosting headers and release checks.
+
 The launcher checks the hosted disc automatically. **Choose ISO** or drag one
 onto the disc picker to use a local, uncompressed `.iso` instead. The disc's
 PS2 boot entry must match the game compiled into this player; choosing another
@@ -111,6 +117,9 @@ ISO does not compile a different game. Local files are read in 256 KB chunks,
 are not uploaded, and must be selected again after a page reload. Server discs
 must support HTTP Range reads. A missing server disc does not prevent choosing
 a local ISO.
+
+The ISO-only NCAA release opens directly to the local picker. An explicit
+`?disc=disc.iso` retains the hosted-disc path for development.
 
 **Player settings** groups display, controls, quick saves, memory card and
 diagnostics. Display changes before Play retain the selected ISO. During play,

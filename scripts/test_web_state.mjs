@@ -29,6 +29,10 @@ function snapshot(version=8){
  return b;
 }
 fixture=snapshot();
+context.Module.buildInfo={elfChecksum:crc(core)};files.delete('/game/core.elf');
+context.preIsoInfo=context.inspectState(fixture);context.checkStateGame(context.preIsoInfo);
+assert.equal(files.has('/game/core.elf'),false,'ISO-only snapshot preflight uses fingerprint metadata before the executable is staged');
+files.set('/game/core.elf',core);delete context.Module.buildInfo;
 assert.equal(crc(new TextEncoder().encode('123456789')),0xcbf43926);
 await context.saveState();const good=slots.get('main');assert.ok(good.digest&&good.bytes.length>32000000);
 const importFile=async(bytes,size=bytes.length)=>{element('import-state-file').files=[{name:'test.state',size,async arrayBuffer(){return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);}}];await element('import-state-file').change();};
@@ -50,7 +54,8 @@ await context.loadState();assert.equal(loads,2);assert.ok(notes.at(-1).includes(
 console.log('Browser snapshots: integrity, game binding, safe import, rollback cancellation/recovery, shape and legacy compatibility passed');
 
 // Startup URL states use the same checks/rollback recovery before launching.
-context.launcherRuntimeReady=true;context.discReady=true;context.discBusy=false;context.missing=[];context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
+context.launcherRuntimeReady=true;context.launcherStarting=false;context.discReady=true;context.discBusy=false;context.missing=[];context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
+context.prepareDiscBoot=async()=>{};context.updateLaunchState=()=>{element('start').disabled=context.launcherStarting;};
 let boots=0, audioStarts=0, download=fixture;
 context.startAudio=async()=>{++audioStarts;};context.Module.callMain=()=>{++boots;};context.Module.arguments=[];
 element('overlay').remove=function(){this.removed=true;};

@@ -4,6 +4,57 @@ The objective is full playability of every offline mode. Online play is excluded
 The port is in bring-up; the goal remains active. This file records current
 evidence and the next work, supplementing the [audit and plan](ncaa-football-11.md).
 
+## ISO-only deployment preparation
+
+The NCAA Web build no longer preloads the game's executable. It ships 161 bytes
+of boot/fingerprint metadata instead of the previous 5.5 MB ELF preload. On Play,
+the launcher finds the root boot executable in the selected ISO, reads it in
+bounded 256 KB chunks, verifies the build's SHA-256, and stages it in the browser
+filesystem. Wrong-game discs, missing executables, modified executables and
+unsupported revisions are rejected before emulation starts. A failed attempt
+keeps the picker available; selecting a valid disc clears the previous error.
+Snapshot game checks use the metadata CRC before the executable is staged.
+
+The public launcher opens directly to Choose ISO and hides server-disc and
+remote-invite controls. It requires no BIOS, extracted ELF, supplied card,
+compiler, account or write API. An explicit `?disc=disc.iso` retains hosted-disc
+development support. Early file selection remains intact during runtime startup.
+
+`scripts/package_web.py` copies an explicit asset allowlist into `public/` and
+refuses preload data beyond the expected metadata. Private saves, snapshots,
+ISOs, extracted executables and compiler intermediates are excluded. The release
+includes an asset checksum manifest, precompressed runtime files, hosting headers,
+a Nginx template, license and a local preview server. HTTPS and isolation headers
+are required on a public host; the uncompressed Wasm is 33,481,618 bytes, so host
+asset-size limits matter. `scripts/check_web_deployment.py` checks the deployed
+headers, MIME types, small preload and real 404s for absent game/backend routes.
+See [deployment instructions](deployment.md).
+
+Actual Chrome testing serves only the packaged public folder on a fresh origin,
+with neither server ISO nor bundled ELF. Wrong-game rejection, altered-ELF hash
+rejection, recovery/reselection and cold boot pass. The game reaches field 2504
+using 166 local reads of at most 262,144 bytes. Seven player-asset requests,
+no disc/executable requests, no uploads, no browser exceptions and no halt are
+recorded. The reconstructed ELF matches the compiler input SHA-256 exactly.
+Private evidence is `iso-only-release-audit.json` and `iso-only-release-boot.png`.
+A first harness incorrectly assumed an unformatted card already had a disk file;
+the corrected harness allows the native new-card state and passes a fresh run.
+
+A new visitor selects a favorite team and uses the game's normal Format prompt;
+no memory-card upload is needed. Format and the first settings save become durable
+through normal IndexedDB storage. The game's own Visual Settings already show
+Widescreen (16:9 TV) on this fresh, unseeded card, alongside the player's default
+16:9 presentation. This establishes the native widescreen default for new users
+without distributing the earlier audit card. A fresh page reload restores the
+exact first-save card SHA-256
+`ec66e43004bf275f1541d62a185a17ff3ca1883f4c5362ebc0f61219fa886cc5`
+from IndexedDB, with no card import or startup snapshot. Reselecting only the
+ISO boots to the LSU main menu without another favorite-team or format prompt;
+the card remains byte-identical. Evidence is `iso-only-cold-save-audit.json` and
+`iso-only-cold-save-main.png`. All 28 CTest groups and the built/minified snapshot
+regression pass. Full offline mode coverage and
+sustained speed/audio gates remain open; packaging does not close those gates.
+
 ## Rendering, sound and speed audit
 
 The software renderer keeps perspective texture ratios in double precision and

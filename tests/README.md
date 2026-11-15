@@ -42,6 +42,13 @@ prelaunch/live display-setting behavior. Real browser checks additionally cover
 file input/drop events, a local game boot with the hosted ISO missing, no local
 disc uploads, compact layouts and settings-panel repositioning after resize.
 
+ISO-only boot checks cover bounded executable extraction, SHA-256 rejection
+before filesystem staging, selection locking during startup, and snapshot game
+checks before an ELF is present. `web_package_test.py` checks the release
+allowlist, preload-content gate, asset manifest and overwrite protection.
+Actual packaged-browser checks additionally cold-boot from only a local ISO,
+reject a modified executable, format/save a new card and restore it after reload.
+
 `gs_perspective_test` uses twelve independent rational texture-coordinate
 anchors, including both triangle windings and samples just below/at/above a
 texel boundary. It catches the former software-renderer rounding error without
