@@ -102,6 +102,21 @@ build/native-mygame/ps2run games/mygame/disc/SLUS_123.45 --disc games/mygame/dis
 
 `--fullscreen` starts in fullscreen and F11 switches back and forth. `--widescreen` is the 16:9 setting, and `--patches games/mygame/patches.txt` writes the patches `port.sh` collected, which it prints in the line to run. `PS2_SCALE=2` or `3` raises the internal resolution. As in the browser, the emulation, vector unit 1 and the GS each run on their own thread, which takes God of War II from 43 to 60 frames per second at the native resolution on the test laptop; `PS2_ONE_THREAD=1` puts everything back on one thread. The memory card file uses the same layout as the page's exported cards. On a Steam Deck the runner can be added to Steam as a non-Steam game, though nobody has tried it on one yet.
 
+## Disc selection and settings
+
+The launcher checks the hosted disc automatically. **Choose ISO** or drag one
+onto the disc picker to use a local, uncompressed `.iso` instead. The disc's
+PS2 boot entry must match the game compiled into this player; choosing another
+ISO does not compile a different game. Local files are read in 256 KB chunks,
+are not uploaded, and must be selected again after a page reload. Server discs
+must support HTTP Range reads. A missing server disc does not prevent choosing
+a local ISO.
+
+**Player settings** groups display, controls, quick saves, memory card and
+diagnostics. Display changes before Play retain the selected ISO. During play,
+resolution and screen-format changes ask before reloading; save progress first.
+For NCAA Football 11, match widescreen with the game's own Visual Settings.
+
 ## Saves
 
 The page puts a memory card in slot 1 and keeps it in the browser's storage for the address you play from, so progress survives a reload. Games format and use it as they would a real card. **Export card** downloads it as a `.ps2` file in the layout PCSX2 uses, and **Import card** puts such a file back in the slot, so a card can travel between browsers or come from PCSX2. `?nocard` starts with the slot empty.

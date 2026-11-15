@@ -23,20 +23,15 @@ void register_generated_vu();
 EM_JS_DEPS(ps2web, "$stringToNewUTF8,$UTF8ToString");
 
 EM_JS(void, ps2web_fetch, (const char *url, double offset, int size, void *out, std::atomic<std::uint32_t> *state), {
-    const target = UTF8ToString(url);
     const finish = (value) => {
         Atomics.store(HEAP32, state >> 2, value);
         Atomics.notify(HEAP32, state >> 2);
     };
-    fetch(target, {headers: {Range: 'bytes=' + offset + '-' + (offset + size - 1)}})
-        .then((response) => {
-            if (response.status !== 206 && response.status !== 200) throw new Error('status ' + response.status);
-            return response.arrayBuffer().then((buffer) => {
-                let bytes = new Uint8Array(buffer);
-                if (response.status === 200) bytes = bytes.subarray(offset, offset + size);
-                HEAPU8.set(bytes.subarray(0, Math.min(bytes.length, size)), out);
-                finish(3);
-            });
+    Module.readDiscChunk(offset, size)
+        .then((bytes) => {
+            if (bytes.length !== size) throw new Error('Incomplete disc read');
+            HEAPU8.set(bytes, out);
+            finish(3);
         })
         .catch((e) => {
             console.warn('disc read failed', e);
@@ -427,20 +422,23 @@ int main(int argc, char **argv) {
     g_state_url = ps2web_state_url();
     g_state_file = ps2web_state_file();
     ps2::g_options.on_vblank = on_vblank;
-    ps2::g_options.on_vu_program = [](const std::string &name, const std::uint8_t *code, std::size_t size) {
-        static bool unsupported = false;
-        if (unsupported) return;
-        const int status = ps2web_save_program(name.c_str(), code, static_cast<int>(size));
-        if (status == 200 || status == 201) std::fprintf(stderr, "[web] saved VU1 program %s\n", name.c_str());
-        else unsupported = true;
-    };
-    ps2::g_options.on_miss = [](const std::string &token) {
-        static bool unsupported = false;
-        if (unsupported) return;
-        const int status = ps2web_save_entry(token.c_str());
-        if (status == 200 || status == 201) std::fprintf(stderr, "[web] saved entry point %s\n", token.c_str());
-        else unsupported = true;
-    };
+    // Local discs must never upload derived programs to the hosting server.
+    if (!EM_ASM_INT({ return Module.discFile ? 1 : 0; })) {
+        ps2::g_options.on_vu_program = [](const std::string &name, const std::uint8_t *code, std::size_t size) {
+            static bool unsupported = false;
+            if (unsupported) return;
+            const int status = ps2web_save_program(name.c_str(), code, static_cast<int>(size));
+            if (status == 200 || status == 201) std::fprintf(stderr, "[web] saved VU1 program %s\n", name.c_str());
+            else unsupported = true;
+        };
+        ps2::g_options.on_miss = [](const std::string &token) {
+            static bool unsupported = false;
+            if (unsupported) return;
+            const int status = ps2web_save_entry(token.c_str());
+            if (status == 200 || status == 201) std::fprintf(stderr, "[web] saved entry point %s\n", token.c_str());
+            else unsupported = true;
+        };
+    }
     if (!EM_ASM_INT({ return Module.noCard ? 1 : 0; })) {
         ps2::g_options.memcard_path = "/memcard/Mcd001.ps2";
         ps2::g_options.on_memcard_saved = [] { MAIN_THREAD_ASYNC_EM_ASM({ if (Module.ps2CardSaved) Module.ps2CardSaved(); }); };

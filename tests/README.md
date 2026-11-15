@@ -27,12 +27,20 @@ node scripts/test_web_audio.mjs
 node scripts/test_web_input.mjs
 node scripts/test_web_card.mjs
 node scripts/test_web_state.mjs
+node scripts/test_web_launcher.mjs
 ```
 
 After a web build, run `node scripts/test_web_state.mjs --built-html
 build/web-ncaa11/ps2web.html` to check the minified snapshot validator too.
 This applies the browser's HTML NUL normalization before checking new and
 legacy snapshots; the former escaped-NUL tag check fails this regression.
+
+The launcher test checks bounded ISO metadata/chunk reads, boot-entry matching,
+truncated volumes, bad directories, wrong-game and compressed-file rejection,
+failed server checks, canceled file selection, overlapping validation, and
+prelaunch/live display-setting behavior. Real browser checks additionally cover
+file input/drop events, a local game boot with the hosted ISO missing, no local
+disc uploads, compact layouts and settings-panel repositioning after resize.
 
 The input test covers both keyboard sticks, L3/R3 mapping, two virtual
 controllers, analog pressure, controller selection and disconnection, and

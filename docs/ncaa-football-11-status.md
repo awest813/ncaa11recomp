@@ -4,6 +4,47 @@ The objective is full playability of every offline mode. Online play is excluded
 The port is in bring-up; the goal remains active. This file records current
 evidence and the next work, supplementing the [audit and plan](ncaa-football-11.md).
 
+## Launcher and settings audit
+
+The launcher now offers a local ISO picker and drag/drop alongside automatic
+hosted-disc detection. A missing server disc no longer leaves an unresolved
+runtime dependency. Metadata checks cover ISO9660 structure, declared volume
+size, bounded directory/config reads and the PS2 boot entry matching this build.
+ZIP/CHD and other compressed formats, wrong-game discs and truncated metadata
+are rejected before Play. These checks do not fingerprint every disc asset.
+
+Local disc data uses the existing 256 KB cache reads through `File.slice`;
+the whole ISO is never copied into Wasm memory. Local selection also disables
+uploading discovered VU programs/entry points. Hosted reads require valid HTTP
+Range responses and exact byte counts, with oversized/short responses rejected.
+Browser reloads require selecting local files again; the launcher explains this.
+
+Settings have labeled Display, Controls, Quick saves, Memory card and Diagnostics
+groups, focus indicators, a close button and Escape handling. Prelaunch display
+changes retain the chosen ISO; live changes ask before reloading and restore
+the selector when canceled. Imports/exports wait for runtime initialization.
+Startup failure shows a reload action and cannot be cleared by choosing a new
+disc. Open settings reposition after resize; dropping a file outside the picker
+cannot navigate away from the player. Widescreen still uses the game's own
+Visual Settings in addition to the player's screen format.
+
+All 23 CTest groups pass, including GPU tests, with a new launcher regression
+covering bounded reads, boot matching, failure/cancel/race handling and display
+settings. The updated abort case additionally checks that another ISO cannot
+revive an aborted engine. Actual browser cold boot from a local ISO works while
+the hosted ISO URL is missing, with no server-disc GET or discovered-code upload.
+The release browser audit makes 142 local reads of at most 262,144 bytes,
+including an offset of 2,200,961,024, and reaches field 2407 without a halt.
+Selecting an ISO before runtime initialization is preserved. Malformed drops,
+wrong-game selection, canceled live reload, missing-disc recovery, aborted-engine
+reselection and Escape closing all pass. Layouts fit 1280×720, 390×844,
+844×390 and 568×320; an open panel also stays on-screen after resizing to
+568×320. The original card and quick-save hashes remain unchanged. Private
+evidence is `launcher-audit.json` and `launcher-*.png`; the browser is left at
+the ready launcher with the hosted NCAA disc selected. The built/minified
+snapshot-handler regression also passes against this release artifact.
+This launcher validation does not establish full offline-mode coverage.
+
 ## Working evidence
 
 Verified on November 14–15, 2026, with Apple Clang 21 and the local USA disc

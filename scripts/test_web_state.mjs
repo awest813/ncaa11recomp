@@ -50,13 +50,13 @@ await context.loadState();assert.equal(loads,2);assert.ok(notes.at(-1).includes(
 console.log('Browser snapshots: integrity, game binding, safe import, rollback cancellation/recovery, shape and legacy compatibility passed');
 
 // Startup URL states use the same checks/rollback recovery before launching.
-context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
+context.launcherRuntimeReady=true;context.discReady=true;context.discBusy=false;context.missing=[];context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
 let boots=0, audioStarts=0, download=fixture;
 context.startAudio=async()=>{++audioStarts;};context.Module.callMain=()=>{++boots;};context.Module.arguments=[];
 element('overlay').remove=function(){this.removed=true;};
 context.fetch=async()=>({ok:true,body:{getReader(){let done=false;return {async read(){if(done)return {done:true};done=true;return {done:false,value:download};},async cancel(){},releaseLock(){}};}}});
 const startAt=shell.indexOf("document.getElementById('start').addEventListener('click', async () => {");
-const startEnd=shell.indexOf('\nif (!guestRoom) {',startAt);
+const startEnd=shell.indexOf('\nif (!guestRoom && !missing.length) {',startAt);
 assert.ok(startAt>0&&startEnd>startAt);vm.runInContext(shell.slice(startAt,startEnd),context);
 context.Module.running=false;context.Module.stateUrl='http://localhost/start.state';download=wrong;
 await element('start').click();assert.equal(boots,0);assert.equal(element('overlay').removed,undefined);assert.equal(element('start').disabled,false);
