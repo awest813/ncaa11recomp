@@ -1,17 +1,25 @@
 #include "gs/gs.hpp"
 #include "gs/raster.hpp"
+#include "gs/gpu/gpu.hpp"
 #include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 // Independent rational anchors, rather than treating either renderer as truth.
 // At (18,5), S/Q*32 is exactly 27, T/Q*32 is 800/57.
 // After the subpixel shift, at (24,5) they are 34 and 1388/171.
-int main() {
+int main(int argc, char **argv) {
     using namespace ps2::gs;
-    setenv("PS2_GS", "cpu", 1);
+    const bool use_gpu = argc == 2 && std::strcmp(argv[1], "--gpu") == 0;
+    setenv("PS2_GS", use_gpu ? "gpu" : "cpu", 1);
     init();
+#ifdef PS2_GPU
+    if (use_gpu && gpu::mode() == gpu::Mode::off) return 77;
+#else
+    if (use_gpu) return 77;
+#endif
     const auto texel = [](unsigned x, unsigned y) {
         return ((x * 31 + y * 19) & 255u) | (((x * 7 + y * 37) & 255u) << 8) |
             (((x * 59 + y * 3) & 255u) << 16) | (128u << 24);
@@ -42,7 +50,19 @@ int main() {
         }
         if (reverse) std::swap(v[0], v[1]);
         ++g_setup_generation;
+#ifdef PS2_GPU
+        if (use_gpu) {
+            std::vector<std::uint32_t> initial(kMemorySize / 4), palette(512);
+            std::memcpy(initial.data(), memory(), kMemorySize);
+            gpu::write_state(initial, 1, palette);
+            gpu::draw(s, v.data(), 3);
+            gpu::download(memory());
+        } else {
+            raster::draw(s, v.data(), 3);
+        }
+#else
         raster::draw(s, v.data(), 3);
+#endif
         const unsigned x = sub ? 24 : 18, u = (sub ? 34 : 27) - (shift < 0 ? 1 : 0), t = sub ? 8 : 14;
         const auto expected = texel(u & 31u, t), actual = read_pixel(PSMCT32, 0, 1, x, 5);
         if (actual != expected) {
@@ -51,5 +71,5 @@ int main() {
         }
         ++cases;
     }
-    std::printf("%u rational perspective, winding and texel-boundary cases passed\n", cases);
+    std::printf("%u %s rational perspective, winding and texel-boundary cases passed\n", cases, use_gpu ? "GPU" : "CPU");
 }

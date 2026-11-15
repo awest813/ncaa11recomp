@@ -45,7 +45,13 @@ disc uploads, compact layouts and settings-panel repositioning after resize.
 `gs_perspective_test` uses twelve independent rational texture-coordinate
 anchors, including both triangle windings and samples just below/at/above a
 texel boundary. It catches the former software-renderer rounding error without
-assuming the GPU is always correct. `spu2_mix_test` drives actual ADPCM voices,
+assuming the GPU is always correct. The same anchors run separately on the GPU
+as `gs_perspective_gpu` (explicitly skipped when no adapter is available).
+`gs_depth_interpolation_test` checks 32 constant-depth scenes at small and large
+integer depths, both greater/greater-or-equal tests, subpixel offsets and
+windings. Strict interior coverage comes from independent integer edge tests;
+constant depth must neither drift nor reject coplanar pixels.
+`spu2_mix_test` drives actual ADPCM voices,
 scheduled SPU ticks and stereo output through quiet/loud mixes, positive/negative
 samples and signed master gains. It catches master-volume overflow before
 final clipping; the old mixer turns a loud positive signal negative.

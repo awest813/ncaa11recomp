@@ -6,16 +6,44 @@ evidence and the next work, supplementing the [audit and plan](ncaa-football-11.
 
 ## Rendering, sound and speed audit
 
-The software renderer now keeps perspective texture ratios in double precision
-and uses unnormalized triangle edge weights, avoiding a winding-dependent texel
-selection error at exact boundaries. Twelve independent rational-coordinate
+The software renderer keeps perspective texture ratios in double precision and
+uses unnormalized triangle edge weights, avoiding a winding-dependent texel
+selection error at exact boundaries. The GPU shader now also cancels the common
+area factor before perspective division. Twelve independent rational-coordinate
 checks cover both windings, subpixel offsets and positions below/at/above the
-boundary; the previous implementation fails and the corrected one passes.
-This improves the software reference, not the browser GPU shader. Actual stadium
-comparison still differs at roughly 15,700–19,500 of 286,720 pixels per sampled
-field, concentrated in the grass. Disabling texture pre-decoding does not remove
-that discrepancy. GPU perspective/minification accuracy remains open; agreement
-between two renderers alone is not evidence of console accuracy.
+boundary on each renderer. Both old implementations fail their respective
+boundary case; both corrected renderers pass. All 32 exploratory textured
+triangle comparisons (perspective/fixed coordinates, filtering, fog, subpixel
+positions and winding) also agree within a per-channel tolerance of two.
+
+A subsequent isolated replay identifies most of the apparent stadium GPU
+mismatch as a second software-reference error. Interpolating constant integer
+depth using separately rounded float weights can produce a value just below the
+original depth. Truncation then rejects coplanar grass-overlay pixels that should
+pass a greater-or-equal depth test. Interpolating depth differences preserves a
+constant depth exactly. Thirty-two independent synthetic cases cover depths 1,
+8, 0xFFFFFF and 0xFFFFFFFF, both depth comparisons, subpixel shifts and windings;
+the old renderer fails and the corrected renderer passes.
+
+The same four live stadium fields now compare as follows (286,720 pixels each,
+RGB difference greater than two counted). Input snapshot, card and rendered
+field numbers match; these are accuracy comparisons, not speed measurements.
+
+| Sample | Before depth correction | After depth correction |
+| --- | ---: | ---: |
+| 1 | 17,410 | 2,342 |
+| 2 | 16,902 | 2,312 |
+| 3 | 19,512 | 2,394 |
+| 4 | 15,738 | 2,314 |
+
+The GPU perspective change alone barely changes those stadium counts. Replaying
+21 captured grass/overlay primitives independently from identical VRAM and CLUT
+inputs isolates the depth issue; the corrected references agree within tolerance.
+Private evidence is `render-grass-depth-corrected/report.json` under `probes`,
+`render-gpu-raw-edges/report.json`, and local `grass-replay*.log` diagnostics.
+Temporary game-specific capture instrumentation is removed. Remaining renderer
+differences and console accuracy still need investigation; matching references
+alone does not establish hardware accuracy, mipmapping or minification fidelity.
 
 The SPU2 master-volume multiply now uses a 64-bit intermediate. Previously,
 several loud ADPCM voices could overflow before saturation and invert the PCM:
@@ -56,11 +84,20 @@ total duration. Private reports are `render-audio-perf-release80.json` and
 `render-audio-perf-release120.json`; the probe now records the actual runtime
 buffer target and offers `--neutral-input` to prevent accidental gameplay input.
 
-Native and optimized Web builds succeed. All 25 CTest groups pass, including the
-new perspective and SPU2 mix tests and existing GPU scenes. The built/minified
-HTML snapshot regression also passes. Remaining priorities are the stadium GPU
-sampling discrepancy, sustained speed and audio gaps, sound fidelity, and the
-offline-mode/control/save gates recorded below.
+A subsequent 120-second browser run of the updated shader uses the same frozen
+fixture and neutral-input method at 80 ms buffering. After warm-up it averages
+59.41 fields/sec (minimum sampled interval 46.72), with 16 starvation transitions,
+no exceptions/halts and no card writes. This is a release smoke check, not a
+controlled demonstration that the shader improves speed: earlier runs vary
+substantially. Sustained native speed and gap-free sound remain unproven. Private
+evidence is `grass-rendering-web-neutral80.json`. The ready widescreen launcher,
+original card and original quick slot are restored and hash-verified.
+
+Native and optimized Web builds succeed. All 27 CTest groups pass, including
+CPU/GPU perspective, constant-depth, SPU2 mix and existing GPU scene tests. The
+built/minified HTML snapshot regression also passes. Remaining priorities are
+the smaller stadium renderer differences, sustained speed and audio gaps, sound
+fidelity, and the offline-mode/control/save gates recorded below.
 
 ## Launcher and settings audit
 

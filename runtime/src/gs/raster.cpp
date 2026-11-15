@@ -372,7 +372,9 @@ Attr lerp3(const Attr &a, const Attr &b, const Attr &c, float wa, float wb, floa
     r.t = a.t * wa + b.t * wb + c.t * wc;
     r.q = a.q * wa + b.q * wb + c.q * wc;
     r.f = a.f * wa + b.f * wb + c.f * wc;
-    r.z = a.z * wa + b.z * wb + c.z * wc;
+    // Interpolate differences so a constant depth stays exact even when the
+    // separately rounded float weights do not sum to exactly one in double.
+    r.z = a.z + (b.z - a.z) * wb + (c.z - a.z) * wc;
     return r;
 }
 

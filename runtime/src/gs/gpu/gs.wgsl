@@ -966,16 +966,25 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             let x2 = fat(p + 8u);
             let y2 = fat(p + 9u);
             let inv = fat(p + 10u);
-            let w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) * inv;
-            let w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) * inv;
-            let c2 = ((x0 - px) * (y1 - py) - (x1 - px) * (y0 - py)) * inv;
+            let e0 = (x1 - px) * (y2 - py) - (x2 - px) * (y1 - py);
+            let e1 = (x2 - px) * (y0 - py) - (x0 - px) * (y2 - py);
+            let e2 = (x0 - px) * (y1 - py) - (x1 - px) * (y0 - py);
+            let w0 = e0 * inv;
+            let w1 = e1 * inv;
+            let c2 = e2 * inv;
             let inclusive = data[p + 27u];
             if (!edge_in(w0, inclusive & 1u) || !edge_in(w1, inclusive & 2u) || !edge_in(c2, inclusive & 4u)) {
                 return;
             }
             let w2 = 1.0 - w0 - w1;
             let c = vertex_attr(p, 0u) * w0 + vertex_attr(p, 1u) * w1 + vertex_attr(p, 2u) * w2;
-            let t = vertex_tex(p, 0u) * w0 + vertex_tex(p, 1u) * w1 + vertex_tex(p, 2u) * w2;
+            var t = vertex_tex(p, 0u) * w0 + vertex_tex(p, 1u) * w1 + vertex_tex(p, 2u) * w2;
+            if (has(s, F_TME) && !has(s, F_FST)) {
+                let raw = vertex_tex(p, 0u).xyz * e0 + vertex_tex(p, 1u).xyz * e1 + vertex_tex(p, 2u).xyz * e2;
+                if (raw.z != 0.0) {
+                    t = vec4<f32>(raw, t.w);
+                }
+            }
             at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, z_at(p, fat(p + 25u) * w1 + fat(p + 26u) * w2));
         }
         case 1u {
