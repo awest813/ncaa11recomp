@@ -631,7 +631,7 @@ behavior have been verified. Additional submenus still need inventory.
 | Play Now | Human defensive selection/live play; native (7–0) and browser (7–3) CPU-versus-CPU matches complete four quarters, end menu, final stats, box score and main-menu return | Full human controls, manual replay and another match |
 | Family Play | Native four-quarter Arkansas 13–7 LSU match with scripted Family inputs; halftime, blocked extra point, final stats/box score/user stats, confirmed exit; Prof1 save and fresh-load report card/credits; manual replay and saved replay photo | Successful manual catching, tackling, spin and dive; full browser match and profile-save repetition |
 | Grudge Match | Scrimmage end-menu restart confirmation; accepted rematch resets score/half and runs the first play | Full rematch/result/return and other parent modes |
-| Mascot Challenge | Passing/Rushing/Defense/Receiving tabs; three difficulty levels and 2-player entry; Passing JV advances to a second opponent after 8/10, exceeding its 6/10 requirement | Finish complete challenges, restart, unlock/save and two-player behavior |
+| Mascot Challenge | Full Passing JV in native (25/30) and browser (20/30); Level Passed, 33% and Varsity unlock; normal saves and fresh native/browser profile loads preserve progress, scores and unlock | Varsity/All-American, other three skills, restart and two-player behavior |
 | Road to Glory | Camp/ratings/enrollment; native game finishes NU 14–3 after manual plays and injury substitution; stats/exit/August 30 save; browser load and college practice; normal browser save preserves completed practice through a fresh no-import IndexedDB career reload | Full browser college match, further games, remaining academic/evening features, progression and season transitions |
 | Dynasty Mode | 2010/2011 cold-boot save/load; season/bowls simulated; full offseason through depth-chart edit and rollover | Detailed recruiting/coach-management features and played season games |
 | Spring Drills | All sixteen standalone variants reach results/end menus and pass confirmed exit/restart checks; browser DB Cover and native checks for the others. Passing Distance has five attempts, Pocket Presence a timer, and the other variants ten reps | Successful manual control outcomes, qualifying-record save/load checks and broader browser repetition; see detail table |
@@ -642,6 +642,91 @@ behavior have been verified. Additional submenus still need inventory.
 | Mascot Matchup | Virginia Tech–LSU selection; CPU-controlled match completes all four quarters, LSU wins 7–0; final stats, box score and confirmed exit to Game Modes | Player controls and user-profile results |
 | Game Features, My NCAA and EA Sports Extras | All seven Game Features entries inventoried; edited HB #24 saves as RosFBS1 and cold-loads with fields intact; custom school saves as GNU and fresh native load reports success; My Shrine entries inventoried; photo/patch/Golden Boot and edited-sign persistence verified | Loaded-school use in games, remaining editor/roster actions, My NCAA/Extras screens, unlocks and browser editor persistence |
 | Local multiplayer | Actual browser/Wasm routing, pressure and disconnect/reconnect pass with keys P1 and one virtual pad P2; separate choices and live controls on both sides complete a four-quarter Rivalry match; quick save/load and matching-card export work | Physical gamepads, broader manual controls and inventory of any multitap-dependent features |
+
+## Mascot Challenge progression and persistence audit
+
+The isolated `mascot-completion.ps2` route completes Passing Junior Varsity
+against all three opponents. The recorded attempts finish **8/10, 9/10 and
+8/10**. The final result says Level Passed; the challenge menu reports **33%**,
+Best Scores lists **Prof1 / LSU / 25/30**, and Select Difficulty advances to the
+newly available **Varsity** choice. All-American remains unavailable at this
+stage. This is one complete difficulty of Passing, not completion of all four
+skill categories or the entire Mascot Challenge feature.
+
+The first opponent's successful route continues from the earlier
+`mascot-passing-retry` checkpoint. A Triangle-only sequence against the second
+opponent fails at 1/10; receiver button prompts vary, so that sequence often
+waits on a missing target. Repeating the five passing-button inputs while play
+is active completes the remaining opponents. Exact simultaneous button masks
+and timing are in the probe reports; this is not evidence of a single-button
+passing shortcut. `passing-third-result` contains the final 8/10, Level Passed
+and 33% screens. The additional `passing-next` input sequence reaches the
+return-to-main confirmation; it is not another completed difficulty.
+
+Returning to the main menu through its confirmation and accepting the game's
+save prompt changes the isolated card from
+`07246c47a38fce73ded9df761df08653b75d39a560600ef51dac082826ba21ba` to
+`5b765f37a93f21ff90bcdf57060bf567d0f349f5a5201186741bc7094186d175`.
+A fresh native process with no machine snapshot explicitly loads Prof1,
+reenters Mascot Challenge and verifies the same 33%, 25/30 leaderboard entry
+and selectable Varsity. The saved card fingerprint stays unchanged during
+this inspection.
+
+Private native evidence is under `games/ncaa11/probes/mascot-completion-*`:
+`second-opponent`, `second-passing-pulses`, `passing-continuation`,
+`passing-third-result`, `jv-best-scores`, `jv-unlock`, `jv-return-confirm`,
+`jv-return-yes`, `jv-save`, `coldboot`, `cold-profile-and-entry`,
+`cold-challenge-verified`, `cold-challenge-settled`, `cold-menu`,
+`cold-best-scores` and `cold-unlock-verified`. The initial camera tour needs
+Continue input before the challenge menu; its earlier camera shots do not
+establish saved progression. Reports retain exact inputs, card/ELF/runner hashes,
+frame intervals and checkpoints.
+
+The packaged Web/Wasm launcher independently completes Passing Junior Varsity
+from the normal menus and instructions, with no imported gameplay snapshot.
+The browser run reaches Level Passed with 7/10 against the final opponent;
+Best Scores records **Prof1 / LSU / 20/30**, the menu shows **33%**, and Varsity
+becomes selectable. Recorded keyboard passing-button pulses and intermediate
+screens cover the live attempts and opponent transitions.
+
+The browser uses isolated origin `http://127.0.0.1:8624/`, initially with the
+previous Points Pursuit test card `c4e83532…ae8966`. Returning through the normal
+confirmation and accepting Save changes that browser card to
+`75fb7ad41f62cab09b6591c6f0d77314515a213de4e071029511cd67a45b456d`.
+The save-complete capture confirms `cardRevision = cardStored = 2`, no storage
+failure and the restored main menu. A fresh page reload reads that exact card
+from IndexedDB, with neither a staged executable nor a selected disc. Selecting
+the local ISO cold-boots the game; explicitly loading Prof1 and reopening the
+challenge restores **33%, 20/30 and selectable Varsity**. No card or machine
+snapshot is reimported during these reload checks. A read-only card export
+retains the same bytes as private `mascot-browser-completion.ps2`.
+
+The initial cold-boot script assumes Prof1 is the selected profile, but this
+card boots with Prof2 active. Its third Down wraps past Load Profile; it enters
+Play Now instead and is not score-persistence evidence. The corrected route
+uses two Down inputs from Prof2, checks Load Profile and its success dialog,
+and selects Prof1 before entering Mascot Challenge. The observer used for the
+card export also exits to `about:blank` because `--keep-open` was omitted;
+subsequent fresh-boot visual checks supply the actual progression evidence.
+The probe documentation now states this exit behavior explicitly.
+
+Browser evidence: `games/ncaa11/mascot-browser-jv-{first,second,finish}.{png,json}`,
+`mascot-browser-jv-finish.at-3011.png` (Level Passed),
+`mascot-browser-best-scores`, `mascot-browser-unlock`,
+`mascot-browser-save-complete`, `mascot-browser-cold-reopened-audit.json`,
+`mascot-browser-cold-progress-verified-v2`, `mascot-browser-cold-best-verified`
+and `mascot-browser-cold-unlock-verified` (the last three have PNG/JSON pairs).
+The final corrected reload audit records no runtime exceptions, halt, storage
+failure, ISO/executable network requests or uploads. Its input-sequence flag
+alone is not treated as visual proof; the later captures verify the saved values.
+
+The final browser passing-input segment advances **5,473 emulated fields in
+91.224 seconds (59.995 fields/s)**. Audio is running before/after, reports zero
+underruns in that interval and renders 4,368,000 sample frames, 4,365,037 of them
+non-silent. It includes gameplay, the result and menus, so it does not establish
+stadium-match performance or close the existing sustained speed/audio gates.
+Higher Passing difficulties, the other skill categories and two-player challenge
+behavior remain open.
 
 ## Points Pursuit completion and persistence audit
 

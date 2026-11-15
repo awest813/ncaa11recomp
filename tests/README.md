@@ -175,8 +175,10 @@ probe before replacing the browser card. Export reads without forcing a flush,
 checks its size and SHA-256 against the report, and refuses an existing path.
 
 For long matches, `--keep-open` leaves the game running after a probe.
-`--attach` observes or controls that existing game without navigating, importing
-a card or starting it again; its URL must match the active page. A new
+Use `--attach --keep-open` to observe or control that existing game without
+restarting it or importing a card; its URL must match the active page.
+`--attach` skips startup navigation, but without `--keep-open` the probe still
+navigates to `about:blank` on exit, ending the running game. A new
 `--stop-file path` lets the observer finish its report once that file appears.
 Create it after observing the desired result. A stop marker requests the probe
 to stop; it does not establish that a match or mode completed.
