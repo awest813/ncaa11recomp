@@ -97,6 +97,27 @@ Evidence: `state-v8-browser-cold-reload.{json,png}` and
   camera movement work, and L3 captures a photo that the game saves successfully
   as a 104 KB file on a separate test card. A fresh process loads `PHOTO1` from
   that card and displays the captured image correctly in Photo Album.
+  A subsequent native continuation on isolated `family-completion.ps2` completes
+  all four three-minute quarters: Arkansas wins 13–7, with quarter scores
+  0/0/7/6 versus LSU's 0/7/0/0. It exercises Family play calling, punts,
+  possession changes, halftime, touchdowns, a blocked Arkansas extra point and
+  kickoff returns. Final game stats show LSU with nine first downs, 165 total
+  yards and 11/12 passing for 150 yards and one touchdown. The end menu, final
+  stats, scoring summary, user stats and confirmed main-menu exit all work.
+  Prof1 receives six Campus Challenge points for 80% pass completion with at
+  least five attempts. Saving writes Prof1; a snapshot-free boot explicitly
+  loads it, replaces the default slot and retains its A+ passing/overall C
+  report card. Pennant Collection shows 161 credits and zero pennants.
+  The saved card SHA-256 is
+  `d40f617de7acfc30e0cb2d1102cf05ff0f28520ec77bff07227424db67b64b47`;
+  read-only FAT inspection finds only the new Prof1 file and its icons, with
+  no prior files changed or removed. Private `family-completion-audit.json`
+  links the probe chain, frame intervals, runner/card hashes and limitations.
+  Timed Cross/Circle/Square inputs are retained, but specific successful manual
+  catching/tackling/spin/dive outcomes remain open: User Stats identifies
+  Prof1 as LSU and records zero user catches in eight chances and zero user
+  tackles in fifteen chances. This is native match-flow and profile-persistence
+  evidence, not a full browser Family match or proof of every simplified move.
 - Road to Glory creates the default quarterback and reaches the August calendar
   with Summer Camp available. The quarterback camp lists 40 Yard Dash, Pocket
   Presence, Pass Skeleton, Passing Distance and Option Attack. The sprint
@@ -396,7 +417,7 @@ behavior have been verified. Additional submenus still need inventory.
 | Mode or feature | Current evidence | Required next verification |
 | --- | --- | --- |
 | Play Now | Human defensive selection/live play; native (7–0) and browser (7–3) CPU-versus-CPU matches complete four quarters, end menu, final stats, box score and main-menu return | Full human controls, manual replay and another match |
-| Family Play | Simplified-control guide, live plays, clock/down progression, manual replay and saved replay photo | Further simplified controls, finish and exit a match |
+| Family Play | Native four-quarter Arkansas 13–7 LSU match with scripted Family inputs; halftime, blocked extra point, final stats/box score/user stats, confirmed exit; Prof1 save and fresh-load report card/credits; manual replay and saved replay photo | Successful manual catching, tackling, spin and dive; full browser match and profile-save repetition |
 | Grudge Match | Scrimmage end-menu restart confirmation; accepted rematch resets score/half and runs the first play | Full rematch/result/return and other parent modes |
 | Mascot Challenge | Passing/Rushing/Defense/Receiving tabs; three difficulty levels and 2-player entry; Passing JV advances to a second opponent after 8/10, exceeding its 6/10 requirement | Finish complete challenges, restart, unlock/save and two-player behavior |
 | Road to Glory | Camp/ratings/enrollment; native game finishes NU 14–3 after manual plays and injury substitution; stats/exit/August 30 save; browser load and college practice; normal browser save preserves completed practice through a fresh no-import IndexedDB career reload | Full browser college match, further games, remaining academic/evening features, progression and season transitions |
