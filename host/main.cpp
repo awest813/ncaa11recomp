@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
         }
         else if (a == "--misses" && i + 1 < argc) ps2::g_options.misses_path = argv[++i];
         else if (a == "--trace-syscalls") ps2::g_options.trace_syscalls = true;
-        else if (a == "--widescreen") ps2::g_options.widescreen = true;
+        else if (a == "--widescreen") ps2::set_widescreen(true);
         else if (a == "--patches" && i + 1 < argc) {
             if (!ps2::load_patches(argv[++i])) return usage();
         }

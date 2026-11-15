@@ -15,6 +15,7 @@
 #include "ps2/generated.hpp"
 #include "ps2/memory.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "ps2/file.hpp"
 #include "ps2/state_request.hpp"
 #include "ps2/system.hpp"
@@ -57,6 +58,7 @@ std::vector<Event> g_events;
 bool g_halted = false;
 std::string g_halt_reason;
 std::uint64_t g_frames = 0;
+std::uint32_t g_game_checksum = 0;
 // The emulation thread owns g_frames and its serialized representation.
 // Renderer/UI observers must not race that ordinary 64-bit value.
 std::atomic<std::uint64_t> g_observed_frames{0};
@@ -275,12 +277,14 @@ bool request_state_operation(bool loading, const char *path, void (*complete)(bo
 
 void set_video_options(std::uint32_t options) { g_video_options.store(options, std::memory_order_relaxed); }
 std::uint32_t video_options() { return g_video_options.load(std::memory_order_relaxed); }
+bool widescreen() { return std::atomic_ref<bool>(g_options.widescreen).load(std::memory_order_relaxed); }
+void set_widescreen(bool value) { std::atomic_ref<bool>(g_options.widescreen).store(value, std::memory_order_relaxed); }
 
 namespace {
 
 constexpr char kStateMagic[8] = {'P', 'S', '2', 'S', 'T', 'A', 'T', 'E'};
-// Version 7 adds the retained INTC latch and i.Link PHY register state.
-constexpr std::uint32_t kStateVersion = 7;
+// Version 8 pairs card contents/display shape with checksummed machine state.
+constexpr std::uint32_t kStateVersion = state::kFileVersion;
 
 std::function<void()> event_action(int id, std::uint64_t at) {
     if (id == hw::kEventVblank) return vblank;
@@ -316,6 +320,11 @@ void machine_state(state::Stream &s) {
     s.pod(g_frames);
     s.pod(g_iop_synced);
     s.pod(g_options.pal);
+    if (s.version() >= 8) {
+        bool wide = widescreen();
+        s.pod(wide);
+        if (s.loading()) set_widescreen(wide);
+    }
     s.vec(g_events, [&s](Event &e) {
         s.pod(e.id);
         s.pod(e.at);
@@ -341,6 +350,12 @@ bool save_state(const std::string &path) {
     try {
         state::Writer w;
         machine_state(w);
+        auto game = g_game_checksum;
+        auto card = iop::sio2::card_checksum();
+        std::uint32_t flags = (iop::sio2::has_card() ? 1u : 0u) | (widescreen() ? 2u : 0u);
+        w.pod(game); w.pod(card); w.pod(flags);
+        auto crc = state::checksum(w.out.data(), w.out.size());
+        w.pod(crc);
         if (!write_file_atomic(path, w.out.data(), w.out.size())) throw std::runtime_error("cannot write " + path);
         std::fprintf(stderr, "[state] saved frame %llu to %s (%zu KB)\n", static_cast<unsigned long long>(g_frames), path.c_str(), w.out.size() >> 10);
         return true;
@@ -351,26 +366,43 @@ bool save_state(const std::string &path) {
 }
 
 bool load_state(const std::uint8_t *data, std::size_t size) {
+    iop::sio2::discard_state_card();
     try {
-        state::Reader r(data, size);
+        const auto info = state::inspect_file(data, size);
+        if (info.version >= 8 && info.game != g_game_checksum) throw std::runtime_error("Quick save belongs to a different game executable.");
+        if (info.has_card() && g_options.memcard_path.empty()) throw std::runtime_error("Enable a memory card before loading this quick save.");
+        state::Reader r(data, info.body_size);
         machine_state(r);
+        if (info.version >= 8) {
+            if (iop::sio2::state_has_card() != info.has_card() || iop::sio2::state_card_checksum() != info.card || widescreen() != info.widescreen())
+                throw std::runtime_error("Quick save metadata does not match its contents.");
+            if (!iop::sio2::commit_state_card()) throw std::runtime_error("Could not restore the quick save's memory card. Reload the player.");
+        }
         g_observed_frames.store(g_frames, std::memory_order_relaxed);
         g_resumed = true;
         std::fprintf(stderr, "[state] loaded frame %llu\n", static_cast<unsigned long long>(g_frames));
         return true;
     } catch (const std::exception &e) {
+        iop::sio2::discard_state_card();
         std::fprintf(stderr, "[state] cannot load: %s\n", e.what());
         return false;
     }
 }
 
 bool load_state(const std::string &path) {
-    std::ifstream in(path, std::ios::binary);
+    std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) {
         std::fprintf(stderr, "[state] cannot open %s\n", path.c_str());
         return false;
     }
-    const std::vector<std::uint8_t> data{std::istreambuf_iterator<char>(in), {}};
+    const auto size = static_cast<std::streamoff>(in.tellg());
+    if (size < static_cast<std::streamoff>(state::kFileMinimum) || size > static_cast<std::streamoff>(state::kFileMaximum)) {
+        std::fprintf(stderr, "[state] invalid snapshot size in %s\n", path.c_str());
+        return false;
+    }
+    in.seekg(0);
+    std::vector<std::uint8_t> data(static_cast<std::size_t>(size));
+    if (!in.read(reinterpret_cast<char *>(data.data()), size)) return false;
     return load_state(data.data(), data.size());
 }
 
@@ -406,6 +438,7 @@ bool load_elf(const std::string &path, std::uint32_t &entry) {
         watch_span(vaddr, filesz, "boot:load_exec");
         std::memset(g_ram + vaddr + filesz, 0, memsz - filesz);
     }
+    g_game_checksum = state::checksum(data.data(), data.size());
     return true;
 }
 

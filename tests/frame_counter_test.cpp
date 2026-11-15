@@ -23,6 +23,7 @@ int main() {
     unsigned callbacks = 0;
     g_options.on_vblank = [&] {
         ++callbacks;
+        set_widescreen((callbacks & 1u) != 0);
         check(frame_count() == callbacks && frames_run() == callbacks, "callbacks observe the current field");
     };
     st32(0x10000, 0x24030023); // ExitThread: normal idle vblank loop remains active.
@@ -37,6 +38,7 @@ int main() {
         ready.store(true);
         while (!stop.load()) {
             const auto a = frame_count(), b = frames_run();
+            (void)widescreen();
             if (a < prior_a || b < prior_b || a > 32 || b > 32) monotonic = false;
             prior_a = a; prior_b = b; ++polls;
         }

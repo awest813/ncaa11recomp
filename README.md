@@ -106,6 +106,10 @@ build/native-mygame/ps2run games/mygame/disc/SLUS_123.45 --disc games/mygame/dis
 
 The page puts a memory card in slot 1 and keeps it in the browser's storage for the address you play from, so progress survives a reload. Games format and use it as they would a real card. **Export card** downloads it as a `.ps2` file in the layout PCSX2 uses, and **Import card** puts such a file back in the slot, so a card can travel between browsers or come from PCSX2. `?nocard` starts with the slot empty.
 
+**Quick save** captures the running machine, its memory card and display shape together. New version-8 snapshots include checksums and a fingerprint of the game executable. Loading one restores its captured card too: if that differs from the current card, the page asks before rolling back and stores a recovery copy first. **Export prior memory card** downloads that recovery copy. It holds the card from the most recent confirmed rollback, so export it before another rollback if you need to keep it.
+
+Older version-2 through version-7 snapshots remain loadable, but retain the current memory card and display shape. Keep their matching cards separately. Imports and startup snapshot downloads are limited to 128 MiB; invalid imports leave the existing quick save intact. Checksums detect ordinary corruption; snapshots are local runtime data, not a format for untrusted files.
+
 ## Playing together
 
 **Invite** makes a room on the server and copies a link to it. A friend who opens the link sees the game and hears it over WebRTC, and their keyboard, gamepad or touch controls become player 2. Their browser downloads neither the game nor the disc, so a phone can join a game a PC is running. The picture they get is the game's own resolution, compressed. Players on networks that cannot reach each other directly would need a TURN relay, which the page does not set up.

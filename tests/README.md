@@ -26,6 +26,7 @@ under Node, without game files:
 node scripts/test_web_audio.mjs
 node scripts/test_web_input.mjs
 node scripts/test_web_card.mjs
+node scripts/test_web_state.mjs
 ```
 
 The input test covers both keyboard sticks, L3/R3 mapping, two virtual
@@ -39,6 +40,17 @@ a backend reset or snapshot load. URL startup scripts retain player-one input
 priority through their final release, player two stays live, and held physical
 controls take over afterward; invalid script entries do not delay that handoff.
 Physical devices still need testing.
+
+`snapshot_pairing_test` verifies version-8 machine/card/display restoration,
+including pending card writes, legacy compatibility, corruption and executable
+mismatch rejection, and failed card-write rollback. Card bytes are staged until
+the entire machine body and metadata validate; a failed commit cannot leak its
+card into a later flush. A structurally invalid body with a recomputed checksum
+can still partially alter machine state, so failed loads require a player reload.
+The browser state test runs the shipped quick-save/import and startup handlers,
+checking cancellation, recovery-copy failures, bounded downloads, and preservation
+of the existing slot after invalid imports. These doubles do not replace live
+browser gameplay checks.
 
 `sio2_input_test` checks real SIO2 analog-pad replies, the version-7 snapshot byte
 layout, restoring saved controls while retaining current controller connections,

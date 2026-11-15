@@ -40,6 +40,7 @@ def main():
     parser.add_argument('--press', action='append', default=[])
     parser.add_argument('--axis', action='append', default=[])
     parser.add_argument('--record-vu', type=Path, help='Record newly encountered VU programs for AOT compilation')
+    parser.add_argument('--widescreen', action='store_true', help='Use 16:9 presentation when booting or loading older snapshots')
     parser.add_argument('--compact-state', action='store_true', help='Keep the output checkpoint as verified lossless gzip')
     args = parser.parse_args()
     if args.frames <= 60 or args.frame_every <= 0:
@@ -73,6 +74,8 @@ def main():
                '--misses', str(out / 'misses.txt')]
     if args.state:
         command += ['--load-state', str(args.state)]
+    if args.widescreen:
+        command += ['--widescreen']
     for flag, values in [('--press', args.press), ('--axis', args.axis)]:
         for value in values:
             command += [flag, value]

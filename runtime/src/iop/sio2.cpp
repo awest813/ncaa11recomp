@@ -5,6 +5,7 @@
 #include "ps2/system.hpp"
 
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "ps2/file.hpp"
 
 #include <algorithm>
@@ -69,6 +70,8 @@ Pad g_pads[2];
 std::atomic<bool> g_plugged[2] = {true, false};
 Feel g_feel[2];
 Card g_card;
+Card g_state_card;
+bool g_state_card_ready = false;
 Dma g_dma[2];
 
 // Host input arrives on another thread. atomic_ref keeps the version-7 Pad
@@ -363,16 +366,39 @@ void reset() {
     load_card();
 }
 
-void flush_cards(bool force) {
+bool flush_cards(bool force) {
     Card &c = g_card;
-    if (!c.dirty || (!force && ++c.quiet < 50)) return;
+    if (!c.dirty || (!force && ++c.quiet < 50)) return true;
     c.quiet = 0;
     if (!write_file_atomic(g_options.memcard_path, c.data.data(), c.data.size())) {
         std::fprintf(stderr, "[mc] cannot write %s\n", g_options.memcard_path.c_str());
-        return;
+        return false;
     }
     c.dirty = false;
     if (g_options.on_memcard_saved) g_options.on_memcard_saved();
+    return true;
+}
+
+bool has_card() { return g_card.present; }
+std::uint32_t card_checksum() { return g_card.present ? ps2::state::checksum(g_card.data.data(), g_card.data.size()) : 0; }
+void discard_state_card() { g_state_card = Card{}; g_state_card_ready = false; }
+bool state_has_card() { return g_state_card_ready && g_state_card.present; }
+std::uint32_t state_card_checksum() { return state_has_card() ? ps2::state::checksum(g_state_card.data.data(), g_state_card.data.size()) : 0; }
+bool commit_state_card() {
+    if (!g_state_card_ready) return true;
+    g_state_card_ready = false;
+    if (!g_state_card.present) {
+        g_card.address = g_state_card.address; g_card.term = g_state_card.term;
+        discard_state_card(); return true;
+    }
+    Card previous = std::move(g_card);
+    g_card = std::move(g_state_card);
+    try {
+        if (flush_cards(true)) { discard_state_card(); return true; }
+    } catch (...) { g_card = std::move(previous); discard_state_card(); throw; }
+    g_card = std::move(previous);
+    discard_state_card();
+    return false;
 }
 
 std::uint32_t read(std::uint32_t a) {
@@ -474,8 +500,27 @@ void state(ps2::state::Stream &s) {
         }
     }
     s.pod(g_dma);
-    s.size(g_card.address);
-    s.pod(g_card.term);
+    auto address = g_card.address;
+    auto term = g_card.term;
+    s.size(address);
+    s.pod(term);
+    if (s.loading() && s.version() < 8) { g_card.address = address; g_card.term = term; }
+    if (s.version() >= 8) {
+        const auto count = s.count(g_card.present ? g_card.data.size() : 0);
+        if (count && count != kCardBytes) throw std::runtime_error("invalid snapshot memory card size");
+        if (s.saving()) {
+            s.bytes(g_card.data.data(), count);
+        } else {
+            discard_state_card();
+            g_state_card.address = address; g_state_card.term = term;
+            g_state_card_ready = true;
+            if (count) {
+                g_state_card.data.resize(count);
+                s.bytes(g_state_card.data.data(), count);
+                g_state_card.present = g_state_card.dirty = true;
+            }
+        }
+    }
 }
 
 }

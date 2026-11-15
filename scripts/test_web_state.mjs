@@ -1,0 +1,72 @@
+// Run the shipped snapshot handlers against storage, files and native-call doubles.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import { webcrypto } from 'node:crypto';
+const shell=fs.readFileSync(new URL('../web/shell.html',import.meta.url),'utf8');
+const source=shell.slice(shell.indexOf("const saveStateButton ="),shell.indexOf('// Edge antialiasing'));
+const elements=new Map();
+const element=id=>{if(!elements.has(id))elements.set(id,{disabled:false,hidden:true,files:[],addEventListener(type,fn){this[type]=fn;}});return elements.get(id);};
+const files=new Map(), slots=new Map(), notes=[], core=new Uint8Array([1,2,3,4]), oldCard=new Uint8Array(8650752).fill(0xff);
+files.set('/game/core.elf',core);files.set('/memcard/Mcd001.ps2',oldCard.slice());
+let accept=true, loads=0, failRecovery=false, fixture;
+const context=vm.createContext({Uint8Array,Uint32Array,DataView,ArrayBuffer,URL,Date,crypto:webcrypto,
+ document:{getElementById:element,body:{classList:{toggle(){}}},createElement:()=>({click(){}})},
+ location:{pathname:'/',href:'http://localhost/',}, Module:{running:true,discUrl:'disc.iso',noCard:false},
+ FS:{readFile:p=>{if(!files.has(p))throw Error('Missing file');return files.get(p).slice();},writeFile:(p,b)=>files.set(p,b.slice()),unlink:p=>files.delete(p)},
+ note:s=>notes.push(s),confirm:()=>accept,aspect:'4:3',aspectSelect:{value:'4:3'},localStorage:{setItem(){}},fitCanvas(){},CARD_FILE:'/memcard/Mcd001.ps2',CARD_BYTES:8650752,
+ setTimeout(){},console,
+});
+vm.runInContext(source,context);
+const run=code=>vm.runInContext(code,context);
+context.stateSlot=async(value,key='main')=>{if(value===undefined)return slots.get(key);if(failRecovery&&key.includes('card-before'))throw Error('Recovery storage failed');slots.set(key,value);};
+context.requestState=async loading=>{if(loading){++loads;if(files.get('/quicksave.state')[8]===8)files.set('/memcard/Mcd001.ps2',oldCard.slice());}else files.set('/quicksave.state',fixture.slice());};
+const crc=bytes=>{context.crcInput=bytes;return run('stateChecksum(crcInput)');};
+function snapshot(version=8){
+ const b=new Uint8Array((32<<20)+64),v=new DataView(b.buffer),text=(at,s)=>[...s].forEach((c,i)=>b[at+i]=c.charCodeAt(0));
+ text(0,'PS2STATE');v.setUint32(8,version,true);text(12,'ee');text(b.length-(version>=8?24:8),'end');
+ if(version>=8){v.setUint32(b.length-16,crc(core),true);v.setUint32(b.length-12,crc(oldCard),true);v.setUint32(b.length-8,3,true);v.setUint32(b.length-4,crc(b.subarray(0,-4)),true);}
+ return b;
+}
+fixture=snapshot();
+assert.equal(crc(new TextEncoder().encode('123456789')),0xcbf43926);
+await context.saveState();const good=slots.get('main');assert.ok(good.digest&&good.bytes.length>32000000);
+const importFile=async(bytes,size=bytes.length)=>{element('import-state-file').files=[{name:'test.state',size,async arrayBuffer(){return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);}}];await element('import-state-file').change();};
+await importFile(new Uint8Array([1,2,3]));assert.equal(slots.get('main'),good,'wrong file preserves previous save');
+const damaged=fixture.slice();damaged[1000]^=1;
+await importFile(damaged);assert.equal(slots.get('main'),good,'checksum failure preserves previous save');
+const wrong=fixture.slice(),wv=new DataView(wrong.buffer);wv.setUint32(wrong.length-16,123,true);wv.setUint32(wrong.length-4,crc(wrong.subarray(0,-4)),true);
+await importFile(wrong);assert.equal(slots.get('main'),good,'another executable cannot replace the save');
+run('setStateBusy(true)');await importFile(fixture);assert.equal(slots.get('main'),good,'busy import is rejected');run('setStateBusy(false)');
+const newer=oldCard.slice();newer[0]=42;files.set('/memcard/Mcd001.ps2',newer);
+accept=false;await context.loadState();assert.equal(loads,0);assert.equal(files.get('/memcard/Mcd001.ps2')[0],42);
+accept=true;failRecovery=true;await context.loadState();assert.equal(loads,0,'failed recovery write prevents rollback');
+failRecovery=false;await context.loadState();assert.equal(loads,1);assert.equal(files.get('/memcard/Mcd001.ps2')[0],255);
+const recovery=[...slots].find(([k])=>k.includes('card-before'))?.[1];assert.equal(recovery.bytes[0],42,'newer card is retained before restoration');
+assert.equal(element('recovery-card').hidden,false);assert.equal(run('aspect'),'16:9');
+assert.equal(element('save-state').disabled,false);assert.equal(element('import-state').disabled,false);
+const legacy=snapshot(7);await importFile(legacy);assert.equal(slots.get('main').bytes[8],7,'older snapshots remain importable');
+await context.loadState();assert.equal(loads,2);assert.ok(notes.at(-1).includes('Older snapshots'));
+console.log('Browser snapshots: integrity, game binding, safe import, rollback cancellation/recovery, shape and legacy compatibility passed');
+
+// Startup URL states use the same checks/rollback recovery before launching.
+context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
+let boots=0, audioStarts=0, download=fixture;
+context.startAudio=async()=>{++audioStarts;};context.Module.callMain=()=>{++boots;};context.Module.arguments=[];
+element('overlay').remove=function(){this.removed=true;};
+context.fetch=async()=>({ok:true,body:{getReader(){let done=false;return {async read(){if(done)return {done:true};done=true;return {done:false,value:download};},async cancel(){},releaseLock(){}};}}});
+const startAt=shell.indexOf("document.getElementById('start').addEventListener('click', async () => {");
+const startEnd=shell.indexOf('\nif (!guestRoom) {',startAt);
+assert.ok(startAt>0&&startEnd>startAt);vm.runInContext(shell.slice(startAt,startEnd),context);
+context.Module.running=false;context.Module.stateUrl='http://localhost/start.state';download=wrong;
+await element('start').click();assert.equal(boots,0);assert.equal(element('overlay').removed,undefined);assert.equal(element('start').disabled,false);
+download=fixture;files.set('/memcard/Mcd001.ps2',newer.slice());accept=false;
+await element('start').click();assert.equal(boots,0,'canceling a startup rollback retains the launch screen');
+accept=true;await element('start').click();assert.equal(boots,1);assert.equal(audioStarts,1);
+assert.equal(context.Module.startStateFile,'/startup.state');assert.equal(files.get('/startup.state')[8],8);
+assert.equal(context.Module.stateUrl,undefined,'validated bytes are staged, avoiding an unchecked second fetch');
+assert.equal(element('overlay').removed,true);
+let canceled=false,released=false;
+const oversized={ok:true,body:{getReader:()=>({async read(){return {done:false,value:{length:129<<20}};},async cancel(){canceled=true;},releaseLock(){released=true;}})}};
+await assert.rejects(context.readStartupState(oversized),/too large/);assert.ok(canceled&&released);
+console.log('Startup snapshot preflight, cancel/retry, cached staging and bounded download passed');

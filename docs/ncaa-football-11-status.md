@@ -10,6 +10,18 @@ Verified on November 14–15, 2026, with Apple Clang 21 and the local USA disc
 `SLUS_219.32`. Native GPU tests use the Apple M1 adapter. The isolated browser
 tests use Chrome 157.0.8103.52 with Emscripten 6.0.11.
 
+New quick saves now use version 8 and pair machine state with the captured
+memory card and host display shape. File checksums and the executable fingerprint
+are checked before restoration. The browser keeps a separate recovery card
+before a confirmed rollback; invalid imports preserve the existing quick-save
+slot. Versions 2–7 still load with the current card and display shape.
+The native game resumes the older widescreen checkpoint, creates a paired
+snapshot, and restores that snapshot over a separate test card successfully.
+The 22-group synthetic suite reports 20 passes and two GPU skips in the sandbox,
+including rollback cancellation, failed recovery writes, staged card commit
+failure and startup snapshot validation. Live browser validation of the new
+paired format remains pending; these checks do not establish full mode coverage.
+
 - Native boot reaches the favorite-team setup and the offline main menu.
 - The game formats a new memory card successfully and creates a profile. Card
   persistence failure/retry is also covered by a synthetic test.

@@ -159,6 +159,7 @@
   <button id="load-state" class="host-only" type="button" disabled title="Return to the last quick save on this device">Quick load</button>
   <button id="export-state" class="host-only" type="button" title="Download the quick save as a .state file">Export state</button>
   <button id="import-state" class="host-only" type="button" title="Make a .state file the quick save">Import state</button>
+  <button id="recovery-card" class="host-only" type="button" hidden title="Download the card kept before the last quick-load rollback">Export prior memory card</button>
   <input id="import-state-file" type="file" accept=".state" hidden>
   <label id="aa-label" class="host-only" title="Smooth jagged edges, applied immediately"><input id="aa" type="checkbox" disabled> Smooth edges</label>
   <label id="stats-label"><input id="stats-toggle" type="checkbox"> Show stats</label>
@@ -467,7 +468,7 @@ function stateKey() {
   return location.pathname + '|' + new URL(Module.discUrl, location.href).href;
 }
 
-function stateSlot(value) {
+function stateSlot(value, key = stateKey()) {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('ps2-player-quicksave', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('slots');
@@ -478,7 +479,7 @@ function stateSlot(value) {
       // A put commits atomically: a failed write preserves the previous save.
       const transaction = db.transaction('slots', value === undefined ? 'readonly' : 'readwrite');
       const store = transaction.objectStore('slots');
-      const request = value === undefined ? store.get(stateKey()) : store.put(value, stateKey());
+      const request = value === undefined ? store.get(key) : store.put(value, key);
       transaction.oncomplete = () => { db.close(); resolve(request.result); };
       transaction.onabort = () => { db.close(); reject(transaction.error || new Error('Browser storage write failed.')); };
     };
@@ -489,6 +490,91 @@ async function stateDigest(bytes) {
   if (!crypto.subtle) return '';
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+const stateCrcTable = Uint32Array.from({ length: 256 }, (_, i) => {
+  let c = i;
+  for (let bit = 0; bit < 8; ++bit) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0);
+  return c >>> 0;
+});
+function stateChecksum(bytes) {
+  let c = 0xffffffff;
+  for (const byte of bytes) c = stateCrcTable[(c ^ byte) & 255] ^ (c >>> 8);
+  return (~c) >>> 0;
+}
+function inspectState(bytes) {
+  const text = (at, value) => [...value].every((ch, i) => bytes[at + i] === ch.charCodeAt(0));
+  if (!(bytes instanceof Uint8Array) || bytes.length < (32 << 20) + 20 || bytes.length > (128 << 20)
+      || !text(0, 'PS2STATE') || !text(12, 'ee\0\0\0\0\0\0')) throw Error('That file is not a complete PS2 quick save.');
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), version = view.getUint32(8, true);
+  if (version < 2 || version > 8) throw Error('Quick save version is not supported.');
+  const trailer = version >= 8 ? 16 : 0;
+  if (!text(bytes.length - trailer - 8, 'end\0\0\0\0\0')) throw Error('The quick save is truncated. It has not been loaded.');
+  if (!trailer) return { version };
+  const flags = view.getUint32(bytes.length - 8, true);
+  if (flags > 3 || stateChecksum(bytes.subarray(0, -4)) !== view.getUint32(bytes.length - 4, true)) throw Error('The quick save is damaged. It has not been loaded.');
+  return { version, game: view.getUint32(bytes.length - 16, true), card: view.getUint32(bytes.length - 12, true), hasCard: !!(flags & 1), widescreen: !!(flags & 2) };
+}
+let stateGameChecksum;
+function checkStateGame(info) {
+  if (info.version < 8) return;
+  stateGameChecksum ??= stateChecksum(FS.readFile('/game/core.elf'));
+  if (info.game !== stateGameChecksum) throw Error('This quick save belongs to a different game executable.');
+}
+const recoveryCardButton = document.getElementById('recovery-card');
+function recoveryCardKey() { return stateKey() + '|card-before-quickload'; }
+async function refreshRecoveryCard() {
+  try { recoveryCardButton.hidden = !(await stateSlot(undefined, recoveryCardKey())); } catch (error) {}
+}
+recoveryCardButton.addEventListener('click', async () => {
+  try {
+    const record = await stateSlot(undefined, recoveryCardKey());
+    if (!record || record.bytes?.length !== CARD_BYTES || await stateDigest(record.bytes) !== record.digest) throw Error('No intact recovery card is available.');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([record.bytes], { type: 'application/octet-stream' }));
+    link.download = 'memory-card-before-quickload.ps2'; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  } catch (error) { note(error.message); }
+});
+async function prepareStateRestore(bytes) {
+  const info = inspectState(bytes);
+  checkStateGame(info);
+  if (info.hasCard) {
+    if (Module.noCard) throw Error('Enable memory-card support before loading this quick save.');
+    let card;
+    try { card = FS.readFile(CARD_FILE); } catch (error) {}
+    if (card && stateChecksum(card) !== info.card) {
+      if (!confirm('This quick save will also restore its saved memory card. Keep a recovery copy of your current card and continue?')) { note('Quick load canceled.'); return null; }
+      await stateSlot({ bytes: card, digest: await stateDigest(card), savedAt: Date.now() }, recoveryCardKey());
+      recoveryCardButton.hidden = false;
+    }
+  }
+  return info;
+}
+function applyStateShape(info) {
+  if (info.version < 8) return;
+  aspect = info.widescreen ? '16:9' : '4:3';
+  aspectSelect.value = aspect;
+  document.body.classList.toggle('wide', info.widescreen);
+  try { localStorage.setItem('ps2web-aspect', aspect); } catch (error) {}
+  fitCanvas();
+}
+async function readStartupState(response) {
+  if (!response.ok) throw Error('Could not read the startup quick save.');
+  const reader = response.body.getReader(), chunks = []; let size = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > (128 << 20)) throw Error('The startup quick save is too large.');
+      chunks.push(value);
+    }
+  } catch (error) { await reader.cancel(); throw error; }
+  finally { reader.releaseLock(); }
+  const bytes = new Uint8Array(size); let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+  return bytes;
 }
 
 function requestState(loading) {
@@ -504,6 +590,7 @@ function requestState(loading) {
 function setStateBusy(busy) {
   stateBusy = busy;
   saveStateButton.disabled = loadStateButton.disabled = busy || !Module.running;
+  document.getElementById('import-state').disabled = busy;
 }
 
 async function saveState() {
@@ -513,6 +600,8 @@ async function saveState() {
   try {
     await requestState(false);
     const bytes = FS.readFile(STATE_FILE);
+    const info = inspectState(bytes);
+    checkStateGame(info);
     const record = { bytes, digest: await stateDigest(bytes), savedAt: Date.now() };
     await stateSlot(record);
     note('Saved ' + new Date(record.savedAt).toLocaleString());
@@ -534,9 +623,12 @@ async function loadState() {
     if (!(record.bytes instanceof Uint8Array) || (record.digest && await stateDigest(record.bytes) !== record.digest)) {
       throw new Error('The quick save is damaged. It has not been loaded.');
     }
+    const info = await prepareStateRestore(record.bytes);
+    if (!info) return;
     FS.writeFile(STATE_FILE, record.bytes);
     await requestState(true);
-    note('Quick save loaded.');
+    applyStateShape(info);
+    note(info.version >= 8 ? 'Quick save loaded.' : 'Quick save loaded. Older snapshots keep the current memory card.');
   } catch (error) {
     note(error.message);
   } finally {
@@ -567,9 +659,12 @@ importStateInput.addEventListener('change', async () => {
   importStateInput.value = '';
   if (!file) return;
   try {
+    if (stateBusy) throw Error('A quick save operation is in progress. Try again.');
+    if (file.size < (32 << 20) + 20 || file.size > (128 << 20)) throw Error('That file is not a complete PS2 quick save.');
     const bytes = new Uint8Array(await file.arrayBuffer());
+    checkStateGame(inspectState(bytes));
     await stateSlot({ bytes, digest: await stateDigest(bytes), savedAt: Date.now() });
-    note('Imported ' + file.name + ' as the quick save. Load state to use it.');
+    note('Imported ' + file.name + ' as the quick save. Quick load to use it.');
   } catch (error) {
     note(error.name === 'QuotaExceededError' ? 'Not enough device storage.' : error.message);
   }
@@ -1334,6 +1429,7 @@ var Module = {
     start.disabled = false;
     start.textContent = 'Play';
     statusEl.textContent = 'Ready to play';
+    refreshRecoveryCard();
   },
   preRun: [() => {
     if (!Module.noCard) {
@@ -1401,19 +1497,36 @@ if (guestRoom) {
 }
 
 document.getElementById('start').addEventListener('click', async () => {
-  document.getElementById('overlay').remove();
   if (guestRoom) {
+    document.getElementById('overlay').remove();
     startGuest();
     return;
   }
-  canvas.focus();
-  fitCanvas();
-  await startAudio();
-  statusEl.textContent = 'Running';
-  Module.running = true;
-  setStateBusy(false);
-  inviteButton.disabled = false;
-  Module.callMain(Module.arguments);
+  const start = document.getElementById('start');
+  start.disabled = true;
+  try {
+    if (Module.stateUrl) {
+      statusEl.textContent = 'Checking quick save…';
+      const bytes = await readStartupState(await fetch(new URL(Module.stateUrl, location.href)));
+      const info = await prepareStateRestore(bytes);
+      if (!info) return;
+      FS.writeFile('/startup.state', bytes);
+      Module.startStateFile = '/startup.state';
+      Module.stateUrl = undefined;
+      applyStateShape(info);
+    }
+    await startAudio();
+    document.getElementById('overlay').remove();
+    canvas.focus(); fitCanvas();
+    statusEl.textContent = 'Running';
+    Module.running = true;
+    setStateBusy(false);
+    inviteButton.disabled = false;
+    Module.callMain(Module.arguments);
+  } catch (error) {
+    statusEl.textContent = error.message;
+    const help = document.getElementById('help'); help.textContent = error.message; help.hidden = false;
+  } finally { if (!Module.running) start.disabled = false; }
 });
 
 if (!guestRoom) {
