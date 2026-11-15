@@ -1,0 +1,130 @@
+# Recompiler regressions
+
+These tests construct small ELF files from synthetic instructions and need no
+game data. Build the recompiler and run them from the repository root:
+
+```sh
+cmake -S . -B build/tools -DCMAKE_BUILD_TYPE=Release
+cmake --build build/tools --target eerecomp
+python3 tests/analysis_tailcall.py
+python3 tests/elf_bss.py
+python3 tests/elf_text_ranges.py
+python3 tests/codegen_fallthrough.py
+```
+
+Each script accepts `--recompiler /path/to/eerecomp` to check another build.
+The fallthrough test also uses `clang++` or `g++` from `PATH` to check that the
+generated C++ compiles.
+
+Runtime and browser regressions are also registered with CTest when configured
+with `-DPS2_BUILD_TESTS=ON`. Run `ctest --test-dir <build> --output-on-failure`.
+The GPU/reference raster test skips explicitly if no adapter is available.
+The browser audio and input tests run the embedded handlers from `web/shell.html`
+under Node, without game files:
+
+```sh
+node scripts/test_web_audio.mjs
+node scripts/test_web_input.mjs
+node scripts/test_web_card.mjs
+```
+
+The input test covers both keyboard sticks, L3/R3 mapping, two virtual
+controllers, analog pressure, controller selection and disconnection, and
+immediate release on focus loss, hidden pages and toolbar menus. It also feeds
+multitouch events to the shipped handler, checking simultaneous sticks and
+buttons, a down/up kicking motion, finger ownership and individual releases.
+The test also checks press/release publication without a rendered frame,
+gamepad polling from the animation loop and refreshing unchanged controls after
+a backend reset or snapshot load. URL startup scripts retain player-one input
+priority through their final release, player two stays live, and held physical
+controls take over afterward; invalid script entries do not delay that handoff.
+Physical devices still need testing.
+
+`sio2_input_test` checks real SIO2 analog-pad replies, the version-7 snapshot byte
+layout, restoring saved controls while retaining current controller connections,
+and concurrent host updates during polling, reset and snapshot operations.
+
+`scripted_input_test` boots a synthetic guest and checks actual SIO2 replies
+at vblank boundaries. A left-stick/button hold must survive an independent
+right-stick schedule; an explicit left-axis hold takes precedence on its own
+component. Final releases clear the script and subsequent live input remains
+untouched. The old axis path erased the left hold and kept recentering live
+input after the script ended.
+
+`gs_readback_test` uses a real render-thread queue and GIF upload/readback
+packets with software rasterization. It replaces four VRAM pixels and reads
+them repeatedly at identical coordinates, checking that every read returns
+the current pixels. The former coordinate-only byte cache fails the second
+read by returning the first upload. The test requires no GPU or game data.
+
+The card test drives the shipped storage coordinator with delayed and failing
+IDBFS callbacks. It checks that failures cannot reload away the in-memory card,
+retry preserves pending continuations, debouncing retains import callbacks,
+writes never overlap, and newer saves become durable before a pending reload.
+
+For local gameplay checks, `scripts/native_probe.py` wraps the native runner
+with disc/card validation and a bounded input sequence. It preserves a JSON
+report of the exact command, frame progress, GPU adapter, fallback entries,
+log, final checkpoint and captured frames. Pillow optionally adds a PNG preview.
+Use a new output directory for each run and keep disc-derived output private:
+
+```sh
+python3 scripts/native_probe.py --runner build/native-ncaa11/ps2run \
+  --elf games/ncaa11/disc/SLUS_219.32 --disc games/ncaa11/disc.iso \
+  --card games/ncaa11/exhibition.ps2 --state games/ncaa11/drive.state \
+  --frames 600 --press 60:cross --out games/ncaa11/probes/drive
+```
+
+The probe explicitly enables the interpreter fallback and requires a formatted
+card. Its success means the requested frame interval completed and a checkpoint
+was written; inspect the images and game behavior for the scenario's assertions.
+Add `--record-vu games/<game>/vu1` to retain newly encountered vector programs
+for a later AOT rebuild; that path is recorded in the report's environment.
+
+New probe reports include the runner and ELF SHA-256 plus card hashes before
+and after execution, to identify which build and data produced the result.
+
+The probe accepts gzip-compressed snapshots. If an old `checkpoint.state` has
+been archived as `checkpoint.state.gz`, either path works: the probe expands it
+in a temporary directory, records the archive as `source_state`, then removes
+the temporary copy after the runner exits. An existing raw or archived output
+checkpoint prevents accidentally reusing that probe directory. To load an
+archive directly in `ps2run`, first restore it with `gzip -dk checkpoint.state.gz`.
+Add `--compact-state` to compress a new output checkpoint after the run. The
+probe checks the expanded SHA-256 before removing the raw duplicate and records
+the archive path, format and checksum in its report.
+
+The CDP browser probe, `scripts/web_probe.mjs`, also accepts `--keys file.json`
+with events `{ "ms": 5000, "code": "KeyG", "down": true }`, or `--touches
+file.json` with events `{ "ms": 5000, "type": "touchStart", "points":
+[{ "id": 0, "x": 768, "y": 341 }] }`. Times are milliseconds after Start.
+Use `--viewport 844x390` to fix touch coordinates, and `?touch` in the player URL
+to expose touch controls. Each probe records its input sequence, releases held
+inputs and resets viewport/touch emulation on exit. Use an isolated Chrome
+debug profile; the probe navigates its first page tab.
+Use `--screens 9000,10000,11000` to retain intermediate PNGs with elapsed time
+and frame-counter metadata. Key acknowledgements are recorded as well; a late
+CDP response cannot shorten a requested key hold into an instantaneous tap.
+The probe foregrounds new pages and enables focused-page emulation for tests before
+waiting for startup because the GPU presentation check needs animation frames.
+The report records this setting; `--keep-open` retains the page and game state.
+Each attached probe reapplies focus emulation because Chrome can reset it when
+the previous CDP connection closes. Background rendering between probes is not
+guaranteed. These runs do not validate physical window focus behavior.
+Startup failures retain console
+messages, resource timings and a screenshot in `.failure.json`/`.failure.png`.
+
+Use `--card-hash` to record the card loaded from browser storage and its bytes
+before/after the run. A subsequent probe with `--expect-card SHA256` and without
+`--card` verifies a fresh page loads those exact bytes from IndexedDB. The hash
+check does not force a storage flush; game writes must use the normal save path.
+Use `--export-card path.ps2` to retain those bytes for another native or browser
+probe before replacing the browser card. Export reads without forcing a flush,
+checks its size and SHA-256 against the report, and refuses an existing path.
+
+For long matches, `--keep-open` leaves the game running after a probe.
+`--attach` observes or controls that existing game without navigating, importing
+a card or starting it again; its URL must match the active page. A new
+`--stop-file path` lets the observer finish its report once that file appears.
+Create it after observing the desired result. A stop marker requests the probe
+to stop; it does not establish that a match or mode completed.

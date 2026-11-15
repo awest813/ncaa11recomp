@@ -1,0 +1,1010 @@
+# NCAA Football 11 implementation status
+
+The objective is full playability of every offline mode. Online play is excluded.
+The port is in bring-up; the goal remains active. This file records current
+evidence and the next work, supplementing the [audit and plan](ncaa-football-11.md).
+
+## Working evidence
+
+Verified on November 14–15, 2026, with Apple Clang 21 and the local USA disc
+`SLUS_219.32`. Native GPU tests use the Apple M1 adapter. The isolated browser
+tests use Chrome 157.0.8103.52 with Emscripten 6.0.11.
+
+- Native boot reaches the favorite-team setup and the offline main menu.
+- The game formats a new memory card successfully and creates a profile. Card
+  persistence failure/retry is also covered by a synthetic test.
+- Play Now reaches team selection, loads LSU's stadium against Tulane, proceeds
+  through the coin toss and kickoff, and reaches defensive play selection with
+  the game clock running. A full human-controlled exhibition has not yet been
+  verified.
+- A separate Arkansas–LSU exhibition uses one-minute quarters selected through
+  My NCAA settings. With the controller centered for CPU-versus-CPU play, the
+  rendered game completes all four quarters, reaches the end-game menu and
+  loads final statistics and the quarter-by-quarter box score: Arkansas wins
+  7–0, then exits cleanly to the main menu. This verifies match flow, not
+  complete human controls.
+- The rebuilt browser player also completes a four-quarter CPU-versus-CPU
+  Arkansas–LSU exhibition, ending 7–3, loading final statistics and the
+  quarter-by-quarter box score, then exiting normally to the main menu. Its
+  1,351-second observer records fields 19320–87641 with no JavaScript exceptions
+  or emulation halt; heap growth stabilizes at 307 MB. Fifteen sampled audio
+  queues are empty, including startup, so sustained audio remains open.
+- Dynasty reaches the preseason and in-season hubs. The game writes a 2,163 KB
+  `Dyn1` save, and a fresh process boots and reports “Load successful” for it.
+  The loaded save returns to the Dynasty hub. Simulation completes LSU's
+  regular season at 7–5 (4–4 conference), updates scores and standings, and
+  returns control at championship week. Advancing that week issues a Gator Bowl
+  invitation against Penn State. The all-bowls simulation completes, reports
+  season record notifications, and records LSU's 21–35 bowl loss and 7–6 final
+  record. Advancing reaches the offseason hub at 2010 Week 23, with an
+  Off-Season Schedule entry and the national championship report. Offseason
+  activities are exercised below; the next-season calendar reaches the 2011
+  Preview hub after advancing the new preseason. Saving the rollover to Dyn1
+  on a separate card, cold-booting the game and loading that file returns to
+  the 2011 Preview hub successfully.
+- Offseason school budgets accept an edited 34% recruiting / 35% training /
+  31% discipline split. Graduating players are listed, Recruiting Central
+  loads pipeline states and prospects, and a one-hour pitch marks Pat
+  McDougal as targeted while reducing the weekly budget from 175 to 174 hours.
+  Simulating all five weeks reaches Signing Day. Finalizing recruiting loads
+  Position Changes, where Tommy Weber can be moved from QB (80 overall) to HB
+  (52 overall); he appears in LSU's HB roster afterward. Scouting and detailed
+  signing outcomes still need verification.
+- Dynasty's spring game loads Gold versus Purple LSU squads, runs a play,
+  records a tackle and reaches the next defensive play selection (4:52, second
+  and 15). Exiting and finishing scrimmaging reaches Training Results, spring
+  MVP selection and roster cuts. Ratings improve (for example LG #74 gains
+  six points); two backup cuts reduce LSU's roster from 72 to 70.
+  The cut calculation completes both uninterrupted and after restoring its
+  loading checkpoint. QB #12 can be promoted above QB #9, and the order remains
+  changed after leaving and reopening the depth chart.
+- Family Play loads its simplified-control guide, kicks off, runs plays and
+  advances from first down to second down. Manual replay opens, playback and
+  camera movement work, and L3 captures a photo that the game saves successfully
+  as a 104 KB file on a separate test card. A fresh process loads `PHOTO1` from
+  that card and displays the captured image correctly in Photo Album.
+- Road to Glory creates the default quarterback and reaches the August calendar
+  with Summer Camp available. The quarterback camp lists 40 Yard Dash, Pocket
+  Presence, Pass Skeleton, Passing Distance and Option Attack. The sprint
+  records a 6.39-second run after waiting for its “Go” signal; subsequent input
+  progresses into Pocket Presence. That timed drill registers correct receiver
+  (+25), wrong receiver (−10) and sack (−25) events, ends at zero time, returns
+  to the camp list with the first two drills marked complete, and opens Pass
+  Skeleton's instructions. Pass Skeleton subsequently completes all ten reps,
+  finishes with 925 points, returns to camp with the first three drills marked
+  complete and four total camp points earned, and opens Passing Distance. That
+  drill accepts sprint/throw input, records scratches for crossing the foul
+  line and distance/accuracy points for legal throws, then returns to camp
+  with four drills complete and six total points earned. Option Attack
+  subsequently completes all ten reps: rushing yards, a well-timed pitch,
+  touchdowns and fumbles update scores. All five camp entries are marked
+  complete, Finish returns to the August calendar, and a future-date
+  simulation confirmation opens. The mandatory Add Ratings event accepts all
+  six points: Speed and Awareness rise from 52 to 62, the remaining balance
+  reaches zero and the tendency changes to Scrambler. Confirming the changes
+  and choosing Vanderbilt's scholarship reaches the Year 1 Starter dorm hub.
+  The game saves a 2,163 KB `Glory1` file successfully. A fresh process with no
+  runtime snapshot boots from that card, lists and loads `Glory1`, returns to
+  the Vanderbilt dorm and opens the August calendar.
+  A browser run then selects the Conferences and Teams major and saves the
+  changed `Glory1` normally. Its card SHA-256 changes from `8a2d3e2b…ff7e6c2`
+  to `1576e583…963263`. A fresh browser page with no snapshot, card import or
+  forced flush loads exactly that new hash from IndexedDB, boots the game and
+  reloads the career into the August calendar without exceptions or a halt.
+  The 52-second cold-load probe advances from field 56 to 3171. Further major,
+  study/practice events, played college games and season transitions remain open.
+  Standalone Option Attack separately completes ten reps at −90, returns to
+  Game Modes and restarts at ten reps/zero; this is distinct from camp.
+- The browser-exported college card cold-loads natively into Vanderbilt's
+  August calendar. August 23 Practice loads the career's QB #1, accepts a
+  snap and R1 receiver-button input on Ace–Curl Flats against 4-3–Crash Gold,
+  records four yards/seven practice points and resets for another rep.
+  Confirmed Quit marks practice complete and the normal changed-file save
+  updates the card from `1576e583…963263` to `3c1ea620…bf957`.
+  The evening menu lists Study, Meet with Tutor, Position Drills and Social
+  Activity. Study displays a conference flash card and answer; dismissing it
+  advances to August 24. Classes advances to practice selection. Normal
+  calendar simulation reaches August 28 and the Northwestern game event;
+  Prof1 remains assigned to Vanderbilt with Family Play off. The stadium,
+  coin toss and role-simulation screen load. Returning on field offers the
+  coach's Inside Draw; a manual snap gains three yards. A later, correctly
+  timed snap/R1 input records WR #81's dropped pass. The passing-assist settings
+  were not captured for these career runs, so they do not establish unassisted
+  passing. Two further quarterback
+  possession windows and normal off-field simulation reach the first
+  quarter's 1:14 mark, Northwestern leading 7–0, ready for Vanderbilt's next
+  possession. A third possession and Sim Until On Field then cross the
+  quarter break; Vanderbilt's defense intercepts and the game returns QB #1
+  to possession at Q2 4:37, still trailing 0–7. The game subsequently
+  completes all four quarters, Northwestern winning 14–3. QB #1's final
+  depth-chart entry shows an in-game concussion marked Will Return; backup
+  QB #10 plays the later simulated possessions. Individual passing stats
+  record QB #1 at 2/6 for 14 yards and QB #10 at 12/18 for 106 yards.
+  Game Stats, Box Score and the zero-bonus-point result load; confirmed exit
+  advances the calendar to August 30 and normal Save Changed updates Glory1.
+  That card changes from `3c1ea620…bf957` to
+  `cb7c374f3b02f9a1cabf0b1d62edee81270294093e4c29dc1adca4d2d7e7879a`.
+  This is a played career game followed by normal injury/substitution
+  simulation, not four quarters of manually controlled quarterback play.
+  The browser imports that saved card, boots without a machine snapshot and
+  loads Glory1 into August 30. A second fresh page with neither card import
+  nor snapshot loads the exact same card hash from IndexedDB and restores
+  August 30 again. Evidence: `browser-rtg-postgame-boot`, `-loaded`,
+  `-idb-boot` and `-idb-loaded`. Further games, academic features and season
+  transitions remain open. Browser college practice then loads formation and
+  play selection, selects QB #1, accepts snap/R1 input and reaches the
+  receiver/tackle sequence. Confirmed Quit returns to the career's normal
+  Save Changed prompt; accepting it returns to August 30 and changes the
+  card to `62b8cd32bb9ebd8c44971c1d356eb60c33651ca5b843565f939d438542a34015`.
+  `browser-rtg-college-save-observed` records no errors/halts over eight
+  seconds and exports a byte-identical `rtg-college-browser.ps2`. Another
+  fresh no-import/no-snapshot page loads exactly that new hash from IndexedDB,
+  reloads Glory1 and opens August 30's day menu: Classes and Practice are
+  greyed out, with Evening Activity next. `browser-rtg-practice-durable-boot`
+  and `-loaded` record this game-save/restart round trip without a forced
+  flush. The latest career card is the browser export, not the older native
+  postgame card; preserve both for their respective checkpoints.
+- A browser boot probe progresses through setup at approximately 60 fields/s
+  after startup. A separate stadium checkpoint advances from field 9600 to
+  10590 over a 25-second probe without exceptions or a halt. Stadium output is
+  approximately 38–48 fields/s in this initial test, with intermittent empty
+  audio queues. This is incomplete performance validation.
+- A later browser build includes 116 AOT VU programs. Its 20-second stadium
+  probe advances from field 9600 to 10622, with approximately 52–55 fields/s
+  during steady play and no exceptions. These runs are not a controlled A/B
+  comparison; audio queues still intermittently empty.
+- The post-regular-season Dynasty checkpoint also runs in the browser for 15
+  seconds, advancing from field 40643 to 41485 at about 60 fields/s, without
+  exceptions or a halt. Sampled audio queues stay between 78 and 92 ms. This is
+  menu/checkpoint evidence, not a browser season-completion test.
+- Browser profile persistence passes a game-save/fresh-boot round trip. The
+  game writes a changed card through its normal save path; the next page loads
+  the exact SHA-256 from IndexedDB without importing a card or forcing a flush,
+  and the saved one-minute setting is visible in-game. This was repeated after
+  rebuilding with the storage retry/serialization fix.
+- The rebuilt browser player kicks off from the Points Pursuit checkpoint
+  using real keyboard G/T events and, separately, a full down/up touch-stick
+  gesture at 844×390. Both 20-second probes progress without exceptions, update
+  return-yard scoring and leave kickoff. These functional runs shared the GPU
+  with native tests and are not controlled performance measurements.
+- Two-stick touch controls fit without clipping at 390×844, 844×390, 390×600,
+  568×320 and 480×600. Short portrait screens use a smaller layout. A partial
+  85% touch sweep did not kick; a full stick sweep did, matching the game's
+  full-range input requirement.
+- After the input-publication and controller-synchronization fixes, native
+  kickoff and separate 20-second browser keyboard/touch kickoff probes still
+  work from the older version-7 checkpoint. Keyboard play reaches first down
+  with return scoring; touch play reaches the post-return penalty decision.
+  Neither browser probe reports exceptions or an emulation halt. Startup and
+  some live-play audio queues remain low, so this does not close performance.
+  The final rebuilt controller path also passes a fresh focused-page browser
+  probe (fields 12542–13645): kickoff, return scoring and first down, no
+  exceptions/halt and no empty sampled audio queues over 20 seconds. Focus
+  emulation is explicit in its report; this short run does not establish
+  sustained audio or physical focus behavior.
+- Mascot Challenge's Passing JV sequence records 8 completions in 10 attempts
+  against the first opponent and automatically advances to another mascot
+  opponent with the attempt counter reset. Complete challenge progression and
+  persisted unlocks remain open.
+- Scrimmage completes both five-minute offensive halves with CPU-controlled
+  teams. Possession switches from Arkansas to LSU between halves; sacks,
+  first downs and other scoring events produce a final LSU 23–11 result.
+  Final Game Stats load, Exit Game asks for confirmation, and accepting returns
+  to Game Modes with an Arkansas victory-patch notification. Prof1 is marked
+  changed, saves successfully through My NCAA → Load/Save, and a fresh process
+  with no runtime snapshot boots that card and displays Arkansas's patch with
+  “1/12 SEC Patches Earned” and “1/120 Total Patches Earned.” A full
+  player-controlled Scrimmage remains open.
+- Grudge Match from that final menu asks to restart the game. Accepting
+  restarts Scrimmage at 0–0 with a fresh five-minute offensive half; the first
+  incomplete pass advances to second down at 4:58. This establishes its rematch
+  behavior for Scrimmage, not a separate full rematch or every parent mode.
+- Browser Normal practice accepts offensive and defensive play selection,
+  renders both squads, hands off to HB #34, records a tackle and resets to the
+  same formation. Its 18-second input probe reports no exceptions or halt.
+- Browser Kickoff practice accepts the keyboard right-stick down/up motion,
+  kicks to WR #8, runs the return and resets to the kicker for another rep.
+  Its 22-second probe reports no exceptions or halt.
+- Browser Pass Skeleton completes a pass to TE #19 and resets with the
+  substituted QB #12. Its 20-second probe reports no exceptions or halt.
+  That older checkpoint retains its assisted passing settings; fully manual
+  Normal passing with Auto Throw off is verified separately in Offense Only.
+- The rebuilt browser's keyboard-P1/gamepad-P2 option passes a check against
+  the actual Wasm exports: independent buttons/sticks, 40% trigger pressure,
+  disconnect and neutral reconnect. A virtual second controller moves to
+  Arkansas and readies while Prof1 remains on LSU. Both players confirm their
+  coin-toss choices and independently select kickoff/return plays; keyboard
+  player one kicks using the right stick. The return ends at Arkansas's 34
+  with the clock at 0:58, and both offensive/defensive play menus return.
+  This is simulated-device evidence; physical gamepads remain open. The
+  subsequent full-match check is recorded below.
+- Continuing that two-player Rivalry match verifies controlled Arkansas
+  rushing, the first-to-second-quarter transition and a player-two punt that
+  changes possession to LSU's 20. LSU's profile can be switched to Normal
+  passing with Auto Throw off; a confirmed snap and manual receiver throw
+  produces an Arkansas interception. Player two's No Huddle and Spike Ball
+  commands work; the spike stops the clock at 0:15 on fourth and three at
+  LSU's 25. A 42-yard field-goal attempt records No Good and gives LSU the
+  ball with 0:12 left. Keyboard-controlled LSU then runs a play and the first
+  half ends 0–0. The automatic Pause–Halftime menu opens with third-quarter
+  time at 1:00. A digest-checked IndexedDB quick-save round trip and matching
+  exported card pass at that point with both ports connected. The quick slot
+  has since advanced to the final result. Accurate field-goal timing remains
+  unverified.
+- The second half accepts a player-two kickoff and keyboard return, a
+  player-one punt and a player-two timeout. Both players complete timeout
+  coaching selections and dismiss opponent-tendency and statistical cards.
+  A read-only machine snapshot confirms both SIO2 pads negotiated pressure
+  mode (`0x79`). In the fourth quarter, a direct quarterback retreat with a
+  separate post-snap sprint press produces a safety: LSU leads 2–0 at 0:54,
+  and the game correctly offers a free punt from Arkansas's 20.
+- That browser two-player Rivalry match now completes all four one-minute
+  quarters, ending LSU 2–0. The free punt and keyboard return finish, two
+  manually snapped quarterback runs end inbounds, and the normal game clock
+  expires. The Golden Boot presentation, both users' report cards, Game Stats,
+  User Stats and Box Score load. The box records the fourth-quarter safety by
+  RE #89 at 0:54. A digest-checked IndexedDB state preserves the final Box
+  Score with both ports connected. This uses keyboard player one and a virtual
+  gamepad for player two; it does not establish physical-controller behavior
+  or exhaustive manual control coverage.
+- Confirming Exit Game returns to Game Modes, awards the Arkansas victory
+  patch and prompts to save changed files. Accepting saves normally and
+  returns to the menu. The exported 8,650,752-byte card changes from SHA-256
+  `9bb456c9…932aa3` before the result to `5a78fe27…056368` after the save.
+  A fresh browser page, without a runtime snapshot or card import, loads that
+  exact new hash from IndexedDB. My Shrine displays the Arkansas patch and
+  counts of 1/12 SEC patches and 1/120 total patches. This verifies the
+  browser-earned reward's normal save/fresh-load/display round trip.
+  Trophy Case's Rivalry Trophies tab also displays the Golden Boot with
+  “Won on 11/15/26” after that fresh boot. Opening View Trophy restores the
+  correct date and Arkansas 0–LSU 2 result text. The enlarged view initially
+  exposed stale GS readback bytes that corrupted its surface colors. After
+  the readback fix, a fresh browser boot displays the trophy correctly and
+  right-stick rotation retains correct textures. Both 65,536-byte indexed
+  textures and both 1,024-byte palettes match the native reference exactly;
+  the pre-fix comparison had 132,640 differing bytes in those regions.
+- The readback-fixed browser also passes a separate 25-second Points Pursuit
+  stadium check: keyboard right-stick input kicks, the return awards 48 points
+  and play reaches first down at 4:57. Samples advance from field 12557 to
+  13981, with a median 60 fields/s, no exceptions/halt and no empty sampled
+  audio queues (minimum 28.7 ms). This short run is not a controlled A/B
+  comparison or sustained performance validation. The earned rivalry card
+  is restored afterward and its full SHA-256 checked against the export.
+- Browser quick-save/load also succeeds during that two-controller match.
+  The normal IndexedDB path stores a 46,249,105-byte state; loading rewinds
+  field 86212 to 86112, resumes to 86187 and retains both live ports without a
+  halt. This is a single round trip, not a long-session memory test.
+- Native Mascot Matchup completes four one-minute quarters with CPU-controlled
+  Virginia Tech and LSU mascot squads, ending LSU 7–0. Final Game Stats and
+  Box Score load; the box records a 67-yard touchdown pass in the first
+  quarter and scoreless remaining quarters. Confirming Exit Game returns to
+  Game Modes with Mascot Matchup selected. The 72,000-field probe completes
+  without a halt. The following Load/Save inspection lists both profiles and
+  all other data as unchanged after this CPU-only match; player controls and
+  user-earned profile results remain open.
+- Standalone Spring Drills' Varsity Kick Return completes all ten reps and
+  displays Prof1's 290-point attempt on its leaderboard, then opens End of
+  Drill and exits to Game Modes after confirmation. A separate timed
+  stick/sprint window produces a 19-yard, 190-point return; the neutral-input
+  comparison produces two yards and 20 points. Most reps in the completion
+  run use neutral input, so this is not a claim of ten fully manual returns.
+  The save list remains unchanged after the 290-point attempt. Explicitly
+  saving Prof1 succeeds, but a fresh attempt shows zero after boot; a saved
+  high-score record has not been established. An explicit saved-profile load,
+  including name-collision confirmation and replacement of the default slot,
+  succeeds; a new attempt still shows zero. The 290-point attempt was below
+  the displayed top-ten cutoff, so this does not establish a lost qualifying
+  record. Restart returns to the guide, then starts with ten reps and zero
+  points; the next completed return records one yard and ten points.
+- Direct Spring Drills menu inventory establishes sixteen entries, rather
+  than the previously assumed smaller set. Offense lists Option Attack,
+  Oklahoma, Pass Skeleton, Rushing Attack, Pocket Presence, Passing Distance,
+  WR/RB Catching and Route Running. Defense lists Chase and Tackle, Defending
+  the Option, DB Cover, Oklahoma, Pass Skeleton and Rush the QB. Special Teams
+  lists Kick Return and Punt Return. The offense/defense variants require
+  separate control checks; Road to Glory camp completion does not prove all
+  standalone variants.
+- Varsity Chase and Tackle assigns Prof1 to defense and completes all ten
+  reps. A button/dive attempt finishes at −50, below the preset top-ten
+  cutoff of 600; teammate tackles, no-gain bonuses and touchdown penalties
+  change scoring. After fixing script composition, a separate mixed-stick
+  probe verifies MLB #11 movement while right-stick input is scheduled.
+  End of Drill and confirmed Quit return to Game Modes. Successful Big Hit,
+  strip-ball and player switching remain unverified. A separate neutral
+  comparison also finishes all ten reps, at 250 points, below the same cutoff;
+  it does not prove manual tackling success or a qualifying-record save.
+- Seventeen CPU/audio/input/storage CTest groups pass, including scripted
+  input composition, queued GS readback, SIO2 input/snapshot, SIF RPC, card
+  persistence,
+  repeated-text-section and browser audio tests. The separate VU generator
+  check passes ten native and ten Wasm cases.
+- An eighteenth CTest group compares GPU and CPU rasterization across 32 scenes
+  covering depth rejection, destination alpha and all alpha-failure policies
+  in four framebuffer formats. It passes on the M1; it explicitly skips when
+  the sandbox cannot access an adapter.
+- The repeated-text fixture fails against the original archive's ELF loader
+  (one discovered instruction) and passes with the fix (five instructions).
+
+## Implemented changes
+
+| Change | Evidence |
+| --- | --- |
+| Retain discovery bounds across repeated nonempty `.text` sections | `tests/elf_text_ranges.py` covers three sections, section order, an empty section, VU exclusion and BSS exclusion |
+| Implement manual `GetNextRequest` and `ExecRequest` RPC paths and sleeping-driver wakeup | `tests/sif_manual_rpc_test.cpp` links real synthetic IRX imports and checks a yielding handler, EE reply, caller return and wakeup credit; the game advances past the original splash-screen sound wait |
+| Stage card and snapshot writes before replacement; retry failed cards and flush on orderly exit | `tests/card_persistence_test.cpp` and the existing snapshot test; snapshot layout remains version 7 |
+| Buffer browser audio startup/recovery and fade transitions | `scripts/test_web_audio.mjs` executes the actual embedded worklet, including stereo and 32-bit counter wrap |
+| Release browser controls on focus loss and suppress input in the toolbar menu | `scripts/test_web_input.mjs` checks shipped handlers with keyboard and two virtual pads, pressure, selection, disconnect, blur, visibility and menu events; physical-device validation remains pending |
+| Expose the right analog stick and stick clicks to keyboard/touch players | Right-stick keyboard keys T/G/R/Y and numpad 8/2/4/6, L3/R3 on 3/4, a second touch stick and touch L3/R3; input tests cover both touch sticks together and release. Needed for NCAA's down/up kicking motion |
+| Publish keyboard/touch changes immediately and sample gamepads independently of rendered frames | The input regression reproduces a lost press before the fix; shipped handlers now publish both edges without a render callback. The animation-loop test verifies gamepad refresh, including unchanged controls after a backend reset or snapshot load |
+| Preserve scripted startup input while refreshing live controls | The regression reproduces neutral live packets overwriting an active URL script. Player one now stays under script control through the last release, player two stays live, and held physical controls take over immediately afterward; invalid entries do not extend the wait |
+| Compose native scripted stick/button holds with explicit axes and release script ownership | `tests/scripted_input_test.cpp` boots a synthetic guest and polls real SIO2 replies at vblank: independent left/right holds, explicit component override, final release and subsequent live input. The original code fails those checks; the fix passes. Real mixed-stick Chase and Tackle/Oklahoma windows are rechecked after rebuilding |
+| Allow keyboard/touch player one with a single gamepad assigned to player two | The controller selector adds “Keys/touch P1, pad P2”; both the shipped-handler test and actual browser/Wasm check pass separate buttons, sticks, pressure and disconnect/reconnect. A virtual second player joins Arkansas, selects the coin toss and return play, and reaches live play; physical-device validation remains open |
+| Synchronize controller fields across host and emulation threads | Atomic access to buttons, axes, pressure and connection state; snapshots copy shared fields while retaining version-7 layout. `tests/sio2_input_test.cpp` checks real SIO2 replies, saved field offsets, restoring controls and current port connections, plus concurrent host updates during reset/save/load. The SIO2 source and test also pass with ThreadSanitizer enabled |
+| Return current VRAM bytes for render-thread readback | Removed the coordinate-only cache that returned old transfer bytes after VRAM changed. `tests/gs_readback_test.cpp` fails against the old path and passes repeated GIF upload/readback through a real render queue without a GPU; a fresh browser boot then renders the Golden Boot correctly, rotates it and matches native texture/palette bytes |
+| Serialize browser card writes, retain callbacks and retry failed persistence | `scripts/test_web_card.mjs` reproduces the original reload-on-failure bug and covers failure/exception retries, debounce callback retention, writes during an in-flight flush and waiting for the latest durable revision before reloading |
+| Add a reusable CDP smoke-test probe | `scripts/web_probe.mjs` was used for the browser boot and stadium checks; captures remain private under `games/ncaa11` |
+| Make browser startup failures diagnosable and avoid hidden-page GPU-check stalls | Failed startup now retains logs, asset timings and a screenshot. Each test connection explicitly emulates active focus, recorded in its report; Chrome can reset session emulation on disconnect. Physical focus validation remains separate |
+| Record repeatable native gameplay probes | `scripts/native_probe.py` validates ISO/card paths, records the exact input command, frame interval, adapter and fallback entries, and retains a checkpoint, log and frames; tested against real recruiting progression and a deliberately invalid disc argument |
+| Keep long-running validation artifacts reusable | The native probe transparently expands archived gzip checkpoints, records their source, rejects corrupt gzip before launch and protects archived output directories. Two batches totaling 130 inactive checkpoints were compressed and SHA-256 checked, reducing their stored size by 3,177 MiB. A restored Mascot checkpoint resumes real gameplay successfully |
+| Preserve browser-written test cards for cross-build checks | The browser probe's read-only `--export-card` checks size/hash and refuses overwrite; the exported Road to Glory card matches the fresh-page IndexedDB hash exactly |
+| Identify the build and card used for a native probe | New reports include runner/ELF SHA-256 and card hashes before/after execution; checked against the actual rebuilt runner and local boot executable |
+
+The persistence helper is adapted from the MIT-licensed DMC fork, with its
+origin recorded in `runtime/include/ps2/file.hpp`. Other reference choices are
+documented in the audit.
+
+## Offline completion matrix
+
+The main menu and Game Modes submenu were inspected directly. No row is
+complete until its game flow, controls, result/exit and relevant save/load
+behavior have been verified. Additional submenus still need inventory.
+
+| Mode or feature | Current evidence | Required next verification |
+| --- | --- | --- |
+| Play Now | Human defensive selection/live play; native (7–0) and browser (7–3) CPU-versus-CPU matches complete four quarters, end menu, final stats, box score and main-menu return | Full human controls, manual replay and another match |
+| Family Play | Simplified-control guide, live plays, clock/down progression, manual replay and saved replay photo | Further simplified controls, finish and exit a match |
+| Grudge Match | Scrimmage end-menu restart confirmation; accepted rematch resets score/half and runs the first play | Full rematch/result/return and other parent modes |
+| Mascot Challenge | Passing/Rushing/Defense/Receiving tabs; three difficulty levels and 2-player entry; Passing JV advances to a second opponent after 8/10, exceeding its 6/10 requirement | Finish complete challenges, restart, unlock/save and two-player behavior |
+| Road to Glory | Camp/ratings/enrollment; native game finishes NU 14–3 after manual plays and injury substitution; stats/exit/August 30 save; browser load and college practice; normal browser save preserves completed practice through a fresh no-import IndexedDB career reload | Full browser college match, further games, remaining academic/evening features, progression and season transitions |
+| Dynasty Mode | 2010/2011 cold-boot save/load; season/bowls simulated; full offseason through depth-chart edit and rollover | Detailed recruiting/coach-management features and played season games |
+| Spring Drills | All sixteen standalone variants reach results/end menus and pass confirmed exit/restart checks; browser DB Cover and native checks for the others. Passing Distance has five attempts, Pocket Presence a timer, and the other variants ten reps | Successful manual control outcomes, qualifying-record save/load checks and broader browser repetition; see detail table |
+| Points Pursuit | Alabama–LSU field loads; right-stick kickoff works; return awards 16 points and advances to first down | User-action scoring, multipliers, completion and return to menus |
+| Rivalry Game | Browser Arkansas–LSU two-player match completes four quarters, LSU 2–0; manual plays, punt, No Huddle, spike, missed field goal, timeout coaching, safety/free punt; report cards, final team/user stats and box score; confirmed exit; Arkansas patch and dated Golden Boot save/fresh-browser-load verified; enlarged trophy and rotation render correctly after GS readback fix | Broader manual controls, physical controllers and another rivalry/team combination |
+| Scrimmage | Both CPU-controlled halves complete LSU 23–11; offensive/defensive scoring, final stats, confirmed exit; awarded Arkansas patch saves in Prof1 and displays after a snapshot-free cold boot | Full player controls and substitutions |
+| Practice | All four types play/reset in native and browser builds; native ball re-spotting, QB substitution and exit. Browser Offense Only verifies manual Normal passing with Auto Throw off; browser Normal runs a handoff/tackle/reset, Kickoff kicks/returns/resets and Pass Skeleton catches/resets with QB #12 | Defensive controls, formation-specific substitution edits and further manual-passing coverage |
+| Mascot Matchup | Virginia Tech–LSU selection; CPU-controlled match completes all four quarters, LSU wins 7–0; final stats, box score and confirmed exit to Game Modes | Player controls and user-profile results |
+| Game Features, My NCAA and EA Sports Extras | All seven Game Features entries inventoried; edited HB #24 saves as RosFBS1 and cold-loads with fields intact; custom school saves as GNU and fresh native load reports success; My Shrine entries inventoried; photo/patch/Golden Boot and edited-sign persistence verified | Loaded-school use in games, remaining editor/roster actions, My NCAA/Extras screens, unlocks and browser editor persistence |
+| Local multiplayer | Actual browser/Wasm routing, pressure and disconnect/reconnect pass with keys P1 and one virtual pad P2; separate choices and live controls on both sides complete a four-quarter Rivalry match; quick save/load and matching-card export work | Physical gamepads, broader manual controls and inventory of any multitap-dependent features |
+
+## Game Features coverage
+
+The seven Game Features entries are Playbooks/Audibles, Create-a-School,
+Create-a-Player, Create-a-Sign, FBS Rosters, FCS Rosters and Historic Rosters.
+These editors and roster screens are distinct from Dynasty's roster
+management and require their own checks.
+
+Create-a-Player traverses Information, Appearance, Equipment and Ratings.
+The test creates LSU HB #24, redshirt freshman, left handed, 6 ft 3 in,
+221 lb, medium skin and a clear visor. Speed and strength are edited to 58
+and overall is 40. Create and Save writes a 510 KB `RosFBS1` file; the card
+changes from `e243f8c2…5746e` to
+`74fb7cedab5aa668527d87bbd0165c5b1958700ef0f2521bc88675491dba53cf`.
+A fresh native boot with no snapshot loads that file successfully through
+My NCAA → Load/Save and returns to FBS Rosters. Its LSU HB list contains #24
+with the edited ratings. Information, Equipment and Appearance screens
+confirm the saved year/hand, clear visor and physical fields. The game labels
+the default-name creation HB #24; custom text-name entry remains untested.
+
+Evidence is under private `games/ncaa11/probes/features-create-player-*`,
+`features-created-player-save-entry`, `features-roster-created-hb` and
+`features-coldload-*`. The first `features-coldload-player-verified` route
+incorrectly entered My Shrine and is not player-verification evidence.
+`features-coldload-player-route-fixed` corrects the four-level load-menu
+return and selects the loaded HB #24; `-info`, `-equipment` and `-appearance`
+inspect it directly. All cold-load card reports retain the saved card hash.
+Create-a-School traverses School Information, Stadium Information and Uniform
+Information, including playbook selection and rendered home/away models.
+Create and Save writes a 49 KB `GNU` school file. Its isolated card changes
+from `74fb7ced…53cf` to
+`0084bd24f8956d01a5b2d61ce9e7a9c3ccfaf321c43fddbc0923d2c074c6bff5`.
+The native cold boot lists that file in the School category. Browser
+`browser-school-cold-boot` imports the saved card and boots without a machine
+snapshot; its live-keyboard route reaches the file list. One 35-ms R1 tap
+advances FBS to FCS, but later short taps skip the desired School category;
+the browser's successful load in `browser-school-load-gnu` is actually
+Settings, not GNU, and must not be counted as school loading. Native
+no-input checks preserve their FBS/Historic/Settings categories, so those
+runs do not establish a snapshot category-reset bug. Replaying the exact
+recorded native tab sequence (R1 offsets 60/300, both twelve fields, Cross
+480) selects GNU and reports “Load successful” in
+`features-school-exact-load`. The subsequent `-coldload-editor` displays
+existing Generic University entries for editing. School team selection/use
+and browser loading remain open. `features-school-coldload-fields` opens the
+loaded team's information, stadium and uniforms; its home helmet retains
+the edited Single Stripe style instead of the initial Single Stripe/Logo.
+`browser-after-school-restored` restores
+the original winning rivalry card with exact SHA-256
+`5a78fe278eb21cd47e8bcce4be087741b4e44eeaa60dc56a4d26f81b76056368`
+and the corrected trophy page after these isolated tests.
+Remaining editor operations,
+deletion/capacity limits, other roster types and browser save/load remain open.
+
+Create-a-Sign opens a rendered three-row preview and on-screen keyboard.
+The test clears the first generic row, enters a single K, commits it and
+accepts Save Profile. The isolated card changes from `74fb7ced…53cf` to
+`37c18057ec28f5d0fca0f197f1d2f5a1fea966004b58373a7d75f3ac0b241143`.
+A fresh native boot explicitly loads Prof1, confirms its name collision,
+replaces the active slot and reopens Create-a-Sign; the K row is retained.
+Evidence: `features-sign-entry`, `features-sign-text-keyboard`,
+`features-sign-text-corrected`, `features-sign-save-yes`,
+`features-sign-coldboot-profile` and `features-sign-coldload-preview`.
+The earlier `features-sign-text-ok` name describes the attempted text, not
+its actual value; the verified saved row is K. Other sign types, colors,
+alignment, stadium display and browser persistence remain open.
+
+## Standalone Spring Drills coverage
+
+These are the sixteen entries observed in the Spring Drills menus. Road to
+Glory camp checks are recorded separately and do not close these variants.
+The listed attempts use Varsity difficulty and LSU squads unless stated
+otherwise. Completing an attempt does not establish every optional control
+or a qualifying high-score save.
+
+| Entry | Role | Current standalone evidence |
+| --- | --- | --- |
+| Option Attack | Offense | Ten manual snap/run/pitch-input reps reach result at −90, below Varsity cutoff 1,200; confirmed exit to Game Modes and restart to ten reps/zero; successful individual moves and qualifying record remain open |
+| Oklahoma | Offense | Ten reps finish with three touchdowns using forward sprint plus spin/stiff-arm/right-stick windows; End of Drill, confirmed exit to Game Modes and restart to ten reps/zero touchdowns; High Scores disabled; individual move outcomes remain open |
+| Pass Skeleton | Offense | Prof1 offensive assignment confirmed; ten manually snapped/thrown reps reach result at 1,015 points; timing/strength awards and incompletion penalty observed; below actual Varsity cutoff 2,815; confirmed exit returns to Game Modes and restart resets to ten reps/zero points; qualifying-record persistence remains open |
+| Rushing Attack | Offense | Ten reps reach result at 200 points, below Varsity cutoff 5,660; confirmed exit to Game Modes and restart to ten reps/zero points; individual move outcomes and qualifying-record persistence remain open |
+| Pocket Presence | Offense | Full neutral timer expires and displays −375 result; sack −25, wrong receiver −10, no receiver open −10 and out-of-pocket −25 penalties observed in separate runs; avoidance-input attempt reaches End of Drill early; confirmed exit and restart; successful receiver/avoidance actions and qualifying record (cutoff 915) remain open |
+| Passing Distance | Offense | All five manually sprinted/thrown attempts finish at 3,859, below Varsity cutoff 5,433; accuracy bonuses register; earlier scratch/scoring comparison finishes at 242; confirmed exit and restart to five reps/zero; qualifying record remains open |
+| WR/RB Catching | Offense | Ten movement/call/catch-input reps reach result at −500, below Varsity cutoff 2,205; confirmed exit to Game Modes and restart to ten reps/zero; successful catches/yards and qualifying record remain open |
+| Route Running | Offense | Ten diagonal movement/call/catch-input reps reach result at −1,050, below Varsity cutoff 3,675; timed throw +75, incorrect-route, incompletion −100 and interception −200 events observed; confirmed exit to Game Modes and restart to ten reps/zero; successful route/catch and qualifying record remain open |
+| Chase and Tackle | Defense | Ten reps finish at −50 with button/dive windows; neutral comparison finishes at 250; mixed-stick movement rechecked after composition fix; result, confirmed exit and restart to ten reps/zero points verified; qualifying record and remaining controls open |
+| Defending the Option | Defense | Ten reps finish at 600 with inputs, versus 50 neutral; Circle switches MLB #11 to ROLB #22; tackle and user-tackle scoring; confirmed exit and restart to ten reps/zero points; further control outcomes and qualifying record remain open |
+| DB Cover | Defense | Browser completes ten reps at −1750; keyboard movement/strafe and swat/jump attempts; incompletion +100, completion −50 and touchdown −200 recorded; three continuous observers total 100 seconds with no exception/halt; confirmed exit and restart to ten reps/zero points verified |
+| Oklahoma | Defense | Ten reps finish with six stops using block-shedding/dive windows; mixed-stick movement rechecked after composition fix; End of Drill, confirmed exit and restart to ten reps/zero points; High Scores disabled in its end menu |
+| Pass Skeleton | Defense | Ten reps finish at −200 neutral and −300 with player-switch/jump windows; pass-tip +100 and incompletion +100 events; confirmed exit and restart to ten reps/zero points; successful user catch and qualifying record remain open |
+| Rush the QB | Defense | Guide and defensive controller assignment verified; all ten timed reps complete at −1000 with failed-tackle penalties; confirmed exit and restart; movement/shove/rip attempts made, but a successful user sack remains unverified |
+| Kick Return | Special Teams | Ten reps finish at 290; manual 19-yard/190-point return; restart resets, result and exit verified; qualifying-record persistence remains open |
+| Punt Return | Special Teams | Full automatic ten-rep attempt finishes at −200, below Varsity cutoff 1,180; return yards, fumble −200 and no-yards events register; confirmed exit and restart to ten reps/zero followed by a four-yard/40-point return; manual control outcomes and qualifying record remain open |
+
+Latest offensive evidence: `probes/spring-offense-skeleton-complete`,
+`probes/spring-offense-oklahoma-run` and `probes/spring-rushing-attack-run`
+under private `games/ncaa11/`. Their reports identify runner SHA-256
+`163b4bd474f39f68945ac047b09aa4e6d2587d1505cf46dc2e5ca929eda7ddca`
+and the original ELF fingerprint. All three return normally at the requested
+frame limit with unchanged cards. The passing result image establishes
+completion; the runner's `passed` flag alone does not. Sending a move button
+does not establish that the corresponding move succeeded.
+
+`spring-offense-skeleton-exit` follows the end menu's Quit confirmation back
+to Game Modes. A separate-card `spring-offense-skeleton-restart` opens the
+guide and starts a fresh field with ten reps, six seconds and zero points;
+frames 18150/18300 show the reset directly.
+
+`spring-offense-oklahoma-ten-reps` and `spring-rushing-attack-ten-reps`
+use ten start/run windows separated by 900 fields. Both reach end screens
+without a halt and retain unchanged cards. Oklahoma frames 18300/18600 show
+three touchdowns with one rep left, followed by the end menu at 19200;
+the final rep does not add a touchdown. Rushing Attack displays its 200-point
+result below the ten stored records. Their `-exit` and `-restart` probes
+confirm Game Modes return and fresh ten-rep/zero-score fields on isolated
+restart cards. Oklahoma's last held stick also changes its end-menu selection
+to Quit, so its exit/restart scripts explicitly account for that visible state.
+
+Pocket Presence's `-first` reaches 47.31 seconds/−50. Its `-neutral`
+continuation shows 0.31 seconds/−350 at frame 13500 and the −375 result at
+13800. Its `-complete` receiver/avoidance-input window instead reaches an
+out-of-pocket penalty and early End of Drill with time still remaining; a
+later High Scores view reports zero, so that attempt does not establish a
+durable score. The `-exit` and `-restart` probes confirm the normal menu paths.
+The restarted attempt begins with zero score but, unlike rep-based drills,
+its clock runs immediately; by the last capture sacks have reduced it to −50.
+
+`spring-wr-rb-catching-attempt` and `spring-route-running-attempt` start
+from their ready fields, with ten 900-field movement/call/catch-input windows.
+Their result images show −500 and −1,050 respectively. Separate `-exit` and
+`-restart` probes show Game Modes and fresh ten-rep/zero-score fields. These
+attempts establish complete game flow, not successful receiver technique.
+`spring-passing-distance-attempt` reaches two remaining reps after repeated
+scratches; shorter four/five-tap run-ups initially leave five reps. A second
+Circle press after the short run-up also leaves five, so a two-press throwing
+requirement has not been established. Release timing remains under test.
+
+The distance `-finish` continuation completes both remaining attempts and
+shows a 242-point result. Its `-scoring` replay captures every fifteen fields:
+the final throw releases at approximately frame 17145, lands and updates the
+score to 242, then displays “Accuracy Bonus 100” at 17205. Scratch messages
+from earlier attempts remain visible underneath. The successful input window
+keeps tapping Cross while sending Circle at offsets 84 and 144; the latter
+overlaps a Cross tap. The shorter tests stopped tapping before Circle, so
+their failure does not prove a broken throw control. `-exit` returns to Game
+Modes; `-restart` shows five reps/zero. Fresh ready-field reproduction in
+`spring-passing-distance-combined` scores 823, displays “Accuracy Bonus 323”
+and leaves four reps. That verifies the combined sprint/throw action outside
+the earlier scratch sequence. `-manual-five` continues its four remaining
+reps with the same input window and finishes the five-throw attempt at 3,859.
+A field capture shows zero reps, 3,617 points and an accuracy bonus of 450;
+the final leaderboard then records 3,859 points. The attempt remains below
+the 5,433 cutoff. This is manual sprint/throw evidence, not a qualifying-record
+save.
+
+`spring-option-attack-attempt` uses alternating keep/pitch-input windows and
+finishes at −90. Its `-exit` and `-restart` show Game Modes and ten reps/zero.
+`spring-punt-return-attempt` follows the first automatic return through nine
+completed reps; `-finish` continues that checkpoint through its final
+result at −200. Its `-restart` frame 21300 shows ten reps/zero before the
+automatic punt, and frame 21900 shows the new four-yard/40-point return;
+`-exit` returns to Game Modes. This is automatic return-flow evidence, not
+proof of manually controlled punt-return moves.
+
+Storage housekeeping on November 15 preserves 86 older root snapshots as
+verified gzip archives, saving 2,354 MiB. The manifest is
+`games/ncaa11/root-state-archive-20261115-085200.json`; each entry records its
+expanded SHA-256. Browser-linked states and documented raw-state paths were
+excluded. Additional completed PPM captures were converted to PNG only after
+byte-identical PPM round-trip verification; manifests are retained alongside
+the earlier frame archives. The original disc and all memory cards remain.
+
+Ten older, browser-unlinked probe checkpoints are additionally archived in
+`checkpoint-archive-20261115-092447.json`, saving 241 MiB with expanded-hash
+verification. Documentation may retain their original `.state` spelling;
+the native probe automatically resolves the corresponding `.state.gz`.
+Browser symlink targets remain raw. The later completed-frame archive
+`frame-archive-20261115-092442.jsonl` saves another 302.5 MiB with the same
+verified PNG round trip.
+
+`state-repack-20261115-095642.jsonl` recompresses 200 inactive gzip snapshots
+at level six, saving 176 MiB. Every replacement is verified against the old
+archive's expanded SHA-256 before atomic replacement; the journal records
+both compressed-file hashes and sizes. Snapshot contents and existing
+expanded-hash fingerprints remain unchanged. Later frame archive
+`frame-archive-20261115-095644.jsonl` saves another 113.6 MiB.
+
+## Remaining technical work
+
+Stadium loading calls code outside the boot ELF. The first observed addresses
+are `0x01A87C08` and `0x01A88B44`; further callbacks appear during live play.
+Points Pursuit also reaches heap callbacks around `0x01A43F38` and
+`0x01A44E74`, so a fixed address range from one exhibition is insufficient.
+Mascot Matchup reaches another group around `0x018E9A48`, `0x018EA860`
+and `0x018EA984` during stadium loading and live play.
+Road to Glory's college game/role simulation reaches `0x01A6B298`,
+`0x01A6B3BC`, `0x01A6C1D4`, `0x01A6C314` and `0x01A6C4AC`, called from
+`0x005458C4`. Its probes record these additional interpreter entries without
+a halt; they are not evidence of complete static coverage.
+Headless native runs currently need `PS2_INTERP=1` to continue through them.
+Browser builds already enable that fallback. These calls must remain correct
+across different teams, rosters and modes; their capture/recompilation needs
+investigation before claiming comprehensive static coverage.
+
+Seventy-four recorded VU images currently produce 116 AOT programs including
+jump targets. Both the native and current browser builds include that first
+batch; later discoveries must be collected and rebuilt.
+
+Browser stadium performance, sustained audio, remaining mode-specific saves
+and behavior, long sessions, and complete human-controlled matches remain
+open. Synthetic tests and a progressing frame
+counter do not establish these.
+
+The enlarged Golden Boot exposed a render-thread GS readback bug. Reads at
+identical transfer coordinates reused old bytes even after VRAM changed;
+NCAA uses that storage for textures and palettes, not only frame images.
+The coordinate-only byte cache and its asynchronous refresh path have been
+removed. Readback now waits for the ordered render queue to supply current
+pixels. The independent asynchronous GPU source-prefetch mechanism remains.
+The synthetic queued-GIF regression fails against the old path and passes the
+fix. Native and browser builds are rebuilt; all sixteen non-GPU test groups
+pass and all 32 M1 GPU/reference scenes pass separately.
+
+A snapshot-free Chrome boot with the saved rivalry card now renders the
+Golden Boot correctly, including right-stick rotation. Its two texture and
+two palette regions match the native reference byte for byte. Private evidence
+is `browser-readback-fixed-cold`, `browser-readback-fixed-golden-boot`,
+`browser-readback-fixed-trophy-rotated`, `trophy-browser-fixed.state` and
+`trophy-fixed-vram-comparison.json` under `games/ncaa11`. Earlier bad/good
+states remain available for diagnosis. Loading an already corrupted guest
+state does not reconstruct its old texture buffers; verification uses a fresh
+boot. Sustained browser performance with accurate readback remains open.
+
+The earlier capture texture-RGB comparison was not valid texture evidence:
+primary GPU mode does not update the software CLUT used by that diagnostic,
+and the compared indexed-texture dumps were black. The corrected comparison
+uses actual GPU VRAM bytes from machine snapshots. This diagnostic limitation
+remains in the capture tool.
+
+Native scripted input composition also needed correction. Any `--axis`
+schedule previously recentered all four axes every field, erasing left-stick
+commands from `--press` even outside the explicit-axis hold, and continued
+erasing live axes after the script ended. Explicit axes now override their
+own components over the scheduled left-stick base, publish the final release
+and relinquish control afterward. The regression reproduces both failures
+through actual SIO2 replies and passes the fix; native and Wasm builds are
+rebuilt and a fresh browser smoke test retains the earned rivalry card.
+
+Earlier native runs combining `--press` movement and `--axis` right-stick
+commands establish their observed game flow, buttons and scoring, but do not
+prove the requested left-stick movement. This affects the old mixed-stick
+Chase and Tackle, option-defense and Oklahoma windows. Their movement claims
+are superseded by `spring-chase-mixed-sticks-fixed` and
+`spring-oklahoma-mixed-sticks-fixed`; successful hit/strip outcomes remain
+open. Button-only and browser live-input checks do not use that faulty
+composition path. New native reports record runner/ELF and before/after card
+hashes so subsequent checks identify their build and data.
+
+A further 1,251 inactive PPM test captures were losslessly converted to PNG,
+freeing 744.4 MiB. Each PNG was re-encoded to PPM and checked against the
+original file SHA-256 before the PPM was removed; affected report paths were
+updated. The private manifest is
+`games/ncaa11/frame-archive-20261115-074445.jsonl`. This preserves screenshot
+evidence while keeping space available for the remaining modes.
+
+## Local build and test environment
+
+The Apple tools are now configured at `/Library/Developer/CommandLineTools`.
+CMake 3.31.6, Ninja 1.11.1, Bash 5.2, wgpu-native v29.0.1.1 and the pinned
+Emscripten SDK were installed inside this project. `tools/bin` contains local
+tool links. The original source archive and disc remain unchanged.
+
+From the repository root:
+
+```bash
+export PATH="$PWD/tools/bin:$PWD/tools/bash/bin:$PATH"
+cmake --build build/audit-tests --parallel 4
+ctest --test-dir build/audit-tests --output-on-failure
+python3 scripts/test_vu_codegen.py
+node scripts/test_web_audio.mjs
+
+bash scripts/build_web.sh ncaa11
+python3 scripts/serve.py build/web-ncaa11 games/ncaa11/disc.iso --game games/ncaa11
+```
+
+The local server listens only on `127.0.0.1:8620`. The first build and native
+GPU tests needed execution outside the agent sandbox: that sandbox cannot bind
+a listening socket or access the Metal adapter. Browser test output and all
+disc-derived files stay under the ignored `games/`, `generated/` and `build/`
+directories.
+
+For menu automation, tapping Triangle can toggle a navigation menu rather
+than leave the screen. Holding Triangle exits settings and opens Save Changes.
+From the Game Modes main-menu list, a short Triangle tap returns to the parent
+main menu; a long hold did not leave it there in the reward-save route.
+Quarter length can be set before a game (one minute was confirmed); it is
+locked once the match has started. Keep these ordinary game controls in the
+test sequence instead of patching game memory to shorten a match.
+
+Practice pause navigation skips disabled entries: Re-Spot Ball is disabled in
+Kickoff. A traced six-field input probe confirms all five Down presses and the
+Cross press reach SIO2; that route enters Settings rather than Practice Type.
+Use four Down presses for Practice Type in that situation. The inspected
+original practice profile has Quick passing and Auto Throw enabled, so a
+completed pass alone does not verify fully manual quarterback controls. A
+separate profile now has Normal passing and Auto Throw off. The game explains
+that Normal mode requires the user to bring up receiver icons: Cross snaps,
+a second Cross brings up icons, then the receiver button throws. Browser
+milestone captures verify this sequence, the catch, post-catch movement and
+reset. Full human-controlled matches remain open.
+
+The game's controller-help tabs identify defensive Square before the snap as
+Audible, Cross as Jump the Snap and Triangle as Coverage Audible/Cancel. A
+defensive Square intended as a live-play dive opened Select Audible when the
+offensive snap had not yet happened; Triangle cancels it. Keep live-play
+commands after a confirmed snap instead of treating an early ignored press
+as a runtime input failure.
+
+## Private checkpoints
+
+Snapshots do not include the memory-card bytes. Use the matching card and keep
+these local. CLI frame/input offsets on resume are relative to the snapshot.
+
+| Snapshot | Saved field | Matching card | Situation |
+| --- | --- | --- | --- |
+| `games/ncaa11/offline-menu.state` | 6120 | `format.ps2` | Main menu, Play Now selected |
+| `games/ncaa11/modes-menu.state` | 6420 | `modes.ps2` | Game Modes, Road to Glory selected |
+| `games/ncaa11/team-select.state` | 6660 | `exhibition.ps2` | Tulane versus LSU selection |
+| `games/ncaa11/field.state` | 9600 | `exhibition.ps2` | Coin toss |
+| `games/ncaa11/kickoff.state` | 11340 | `exhibition.ps2` | Kickoff formation |
+| `games/ncaa11/drive.state` | 13680 | `exhibition.ps2` | Defensive play selection |
+| `games/ncaa11/dynasty-afterseason.state` | 41160 | `dynasty.ps2` | Week 17 hub after regular-season simulation |
+| `games/ncaa11/dynasty-bowlweek.state` | 46320 | `dynasty.ps2` | Gator Bowl invitation |
+| `games/ncaa11/dynasty-offseasonhub.state` | 56700 | `dynasty.ps2` | Offseason hub, 2010 Week 23 |
+| `games/ncaa11/rtg-pocket-results.state` | 23820 | `rtg.ps2` | Pass Skeleton instructions after first two camp drills |
+| `games/ncaa11/probes/rtg-pass-skeleton-snaps/checkpoint.state` | 38100 | `rtg.ps2` | Passing Distance, five reps remaining, after completing Pass Skeleton |
+| `games/ncaa11/probes/rtg-coldload-glory/checkpoint.state` | 5940 | `rtg.ps2` | Fresh-process loaded Glory1, August calendar after Vanderbilt enrollment |
+| `games/ncaa11/probes/rtg-college-second-quarter/checkpoint.state.gz` | 53820 | `rtg-college.ps2` | Vanderbilt vs Northwestern, Q2 4:37, NU leads 7–0; role simulation ready to return QB #1 to game |
+| `games/ncaa11/probes/rtg-college-postgame-save/checkpoint.state.gz` | 68880 | `rtg-college-postgame.ps2` | Saved August 30 calendar after NU's 14–3 win; browser fresh-load verified |
+| `games/ncaa11/probes/features-sign-coldload-preview/checkpoint.state.gz` | 8280 | `features-sign-coldload.ps2` | Fresh-loaded Prof1's generic sign retaining edited K row |
+| `games/ncaa11/probes/features-coldload-player-info/checkpoint.state.gz` | 9600 | `features-coldload.ps2` | Fresh-loaded RosFBS1, edited LSU HB #24's information |
+| `games/ncaa11/probes/features-school-coldload-fields/checkpoint.state.gz` | 8460 | `features-school-coldload.ps2` | Fresh-loaded GNU school's saved uniform editor |
+| `games/ncaa11/probes/practice-sub-new-play/checkpoint.state` | 38760 | `practice.ps2` | Pass Skeleton field with substituted QB #12 |
+| `games/ncaa11/probes/exhibition-exit/checkpoint.state` | 77880 | `shortgame.ps2` | Main menu after completed four-quarter exhibition |
+| `games/ncaa11/probes/points-kickoff/checkpoint.state` | 12540 | `points.ps2` | Kickoff, ready for right-stick motion |
+| `games/ncaa11/probes/spring-game-field/checkpoint.state` | 106860 | `dynasty.ps2` | Gold/Purple spring scrimmage, defensive selection |
+| `games/ncaa11/probes/family-setup/checkpoint.state` | 78720 | `family.ps2` | Family Play team selection |
+| `games/ncaa11/probes/photo-album-view/checkpoint.state` | 8700 | `family-photo.ps2` | Fresh-boot loaded photo displayed in the album |
+| `games/ncaa11/probes/dynasty-2011/checkpoint.state` | 159000 | `dynasty-nextseason.ps2` | 2011 Preview hub after a complete offseason |
+| `games/ncaa11/probes/mascot-pass-results/checkpoint.state` | 17700 | `mascot.ps2` | Passing JV failure result returned to challenge selection |
+| `games/ncaa11/probes/rivalry-controller/checkpoint.state.gz` | 80460 | `rivalry.ps2` | Arkansas–LSU controller selection, Prof1 on LSU |
+| `games/ncaa11/probes/scrimmage-two-halves/checkpoint.state.gz` | 69240 | `scrimmage.ps2` | Final Scrimmage menu after LSU's 23–11 win |
+| `games/ncaa11/probes/scrimmage-cold-sec-patch/checkpoint.state.gz` | 9420 | `scrimmage.ps2` | Cold-booted Prof1's earned Arkansas victory patch |
+| `games/ncaa11/probes/mascot-matchup-four-quarters/checkpoint.state.gz` | 159480 | `mascot-matchup.ps2` | End-game menu after LSU Mascot's 7–0 win |
+| `games/ncaa11/probes/spring-chase-tackle-guide/checkpoint.state.gz` | 10620 | `drills.ps2` | Chase and Tackle guide, Prof1 assigned to defense |
+| `games/ncaa11/probes/spring-chase-tackle-qualifying/checkpoint.state.gz` | 14760 | `drills.ps2` | Completed neutral comparison, score 250; below qualifying cutoff |
+| Isolated Chrome IndexedDB quick slot | About 133443 | `rivalry-browser-frontier.ps2` | Completed two-player Rivalry, LSU 2–0, final Box Score |
+
+For example, after building the native runner:
+
+```bash
+PS2_INTERP=1 build/native-ncaa11/ps2run games/ncaa11/disc/SLUS_219.32 \
+  --disc games/ncaa11/disc.iso --ntsc --memcard games/ncaa11/exhibition.ps2 \
+  --load-state games/ncaa11/drive.state --run 600 \
+  --press 60:cross --misses games/ncaa11/field-misses.txt
+```
+
+The browser probe requires an isolated Chrome CDP profile. Its `--card URL`
+option loads the matching local card before starting a checkpoint; it returns
+the test tab to `about:blank` afterward unless `--keep-open` is supplied. The
+existing `build/web-ncaa11/field.state` and `field.ps2` are private copies for
+this test, not distributable site assets.
+
+The multiplayer frontier is in `build/chrome-ncaa11` under quick-slot key
+`/|http://127.0.0.1:8620/disc.iso`; `games/ncaa11/browser-local-frontier.json`
+records its digest and matching card hash. Trophy inspection uses
+`?aspect=4:3&pad=keys&state=trophy-browser-fixed.state`. If restoring after a
+reload, import the matching card and connect player two before loading the
+quick save. Prof1 on LSU now has Player Lock off, Normal passing and Auto Throw
+off; Arkansas's virtual controller uses the profile None. Physical-controller
+validation is still separate.
+
+## Audio, controls, speed and storage follow-up — November 15
+
+The current focus is audio recovery, controller support, original game speed
+and loading/saving. No physical gamepads are available; virtual-pad checks
+cannot establish device compatibility or physical vibration behavior.
+
+Audio suspension reproduced a real stall in the previous browser build:
+`browser-audio-suspend-before.json` records only one field in three seconds
+while the AudioContext was suspended. The pacing loop now observes the device's
+active flag while waiting for PCM consumption and falls back to clock pacing.
+Pointer/keyboard interaction and returning to a visible tab retry audio output;
+recovery discards stale queued PCM and resets the worklet fade. The SPU2 PCM
+path and steady sample values are unchanged. Worklet diagnostics count rendered
+and non-silent frames and starvation transitions; the browser probe records
+them alongside AudioContext state and sampling timestamps.
+
+`browser-audio-speed-save-focus.json` records approximately 59.99 fields/s
+with sound, 59.80 during five seconds of deliberately suspended sound and
+60.60 in the five-second recovery interval, which includes prebuffer catch-up.
+Recovered output is non-silent and the starvation counter does not increase
+over this recovery check. This is a paused-stadium functional measurement;
+it does not establish live-play performance or subjective sound fidelity.
+
+An explicitly selected controller now retains its player-one seat when it
+disconnects. The remaining pad stays on player two instead of silently taking
+over player one; reconnecting the selected pad restores its assignment.
+Synthetic tests exercise this behavior, both sticks, analog pressure, keyboard,
+touch, focus loss and scripted-input handoff.
+
+Browser startup now holds its run dependency and retries a failed IndexedDB
+card read. It cannot silently boot with an empty card after such a failure.
+Mount failure also holds startup and displays recovery instructions. Pending
+card writes flush immediately when the page becomes hidden; leaving with
+uncommitted bytes invokes the browser's normal pending-change protection.
+That protection cannot guarantee a write after force-quit. Tests cover retry,
+serialization, read failure and successful recovery, plus pending/durable
+navigation behavior.
+
+The rebuilt browser captures, hashes, stores and reloads a 46,249,113-byte
+quick save, rewinds from field 184428 to 184305 and resumes to 184369. This
+uses a separate QA IndexedDB slot; the existing multiplayer quick slot is
+preserved. The six relevant CTest groups pass: web_audio, web_input, web_card,
+sio2_input, scripted_input and card_persistence.
+
+The unfinished Vanderbilt–LSU career match is preserved paused in
+`rtg-lsu-browser-paused-focus.state`, SHA-256
+`3acc284a7c22ac78bd937cc199ba6e75be55e25a093844073cf27ea19b677987`.
+Its matching card is `rtg-browser-lsu-session.ps2`, SHA-256
+`62b8cd32bb9ebd8c44971c1d356eb60c33651ca5b843565f939d438542a34015`.
+The card alone predates that live match. Normal passing/Auto Throw off were
+verified in this match, but the attempted passes did not establish successful
+unassisted passing. The preceding 1,271-sample observer has no exceptions or
+halt, but mostly menu/pause time makes it unsuitable as a live-play benchmark.
+
+A separate 120-second live CPU exhibition benchmark now measures timestamps
+and actual emulated fields, not only presentation callbacks. From the frozen
+`shortgame-field.state.gz` fixture (expanded SHA-256
+`59647c9eb2aadce60bd4780541800c473eb7e2df527ee3ed6e0c18393d0ab34f`),
+`browser-focus-live-speed.json` averages 57.92 fields/s after excluding the
+first nine samples. Median one-second speed is 59.99, but eighteen intervals
+fall below 55 and the worklet records fifty starvation transitions (forty-nine
+after warm-up). No exceptions or halt occur. No sampled queue is empty,
+showing why occasional queue-depth sampling previously missed audio starvation.
+
+Removing display-refresh waits whenever PCM fell below 60 ms did not improve
+this same fixture: 57.70 fields/s, nineteen intervals below 55, fifty-five total
+starvation transitions (forty-eight after warm-up). The minimum interval also
+worsens from 40.23 to 33.15 fields/s. That experiment is reverted; its private
+`browser-focus-live-speed-pacing` evidence and before/after summary JSON remain
+for diagnosis. These are single runs, not statistically controlled estimates.
+The final build retains the original display-wait policy with the independently
+verified audio-suspension fix. Full-speed live play and sustained audio remain
+open; further work needs worker/GPU profiling rather than assuming more
+presentation catch-up will solve the stalls.
+
+`browser-focus-pad-seat.json` verifies explicit-pad assignment, disconnect
+and reconnect in the actual browser using virtual devices. The independent QA
+quick save survives a page reload, and a copy with one modified byte is rejected
+before loading (`browser-focus-save-durable.json`). Its original valid record
+is restored afterward. The original multiplayer quick slot is untouched.
+The kept-open career page uses `?aspect=4:3&pad=keys&state=rtg-lsu-focus.state`
+with the matching `62b8cd32…4015` card; it is paused, not a completed LSU match.
+
+Final verification after reverting the display-wait experiment:
+`browser-focus-final-restored.json` cold-loads the exact `62b8cd32…4015`
+card from IndexedDB without importing it and restores the paused career with
+no exceptions or halt. `browser-focus-final-audio.json` advances 300 fields
+in 5.002 seconds with sound, 299 in 5.000 seconds while deliberately suspended,
+and 303 in 5.004 seconds during recovery. Output is non-silent, the worklet
+reports zero starvation transitions in this paused-game check, and card
+revisions remain fully stored. Source and final browser-build SHA-256 values
+are recorded in `audio-controls-save-build.json`. The final successful build
+log is `build/ncaa11-audio-controls-save-final-build.log`.
+
+## Timing observation and profiling follow-up
+
+Further speed investigation found that `frame_count()` and `frames_run()`
+read the emulation thread's ordinary `g_frames` value concurrently. They now
+read an atomic published count, updated at vblank and after successful state
+load; the serialized counter and snapshot format remain unchanged. This fixes
+an actual C++ data race, not a demonstrated cause of the 58-field/s slowdown.
+The new `frame_counter` regression checks concurrent bounded/monotonic reads,
+vblank callbacks and rewind to a frame-zero checkpoint. ThreadSanitizer
+reports the original readers racing `vblank()` in an isolated old-reader
+build (`build/frame-counter-tsan-old-run.log`); the fixed test passes without
+that report (`build/frame-counter-tsan-run.log`).
+
+`scripts/profile_web.mjs` captures Chrome CPU profiles and explicitly reports
+unavailable targets. A paused-stadium main-thread sample is about 81% idle;
+a separate ten-second live-stadium main-thread sample is about 73% idle, with
+vertex assembly about 8.5%, GIF processing 4.5% and writeBuffer 3.2%. These are
+main-thread self samples, not emulation-worker or GPU utilization. The busy
+worker targets time out on Profiler.enable through both direct and flattened
+CDP attachment; their absence cannot be interpreted as idle workers. Private
+profiles and explicit failure records are under `games/ncaa11/profiles/`.
+
+The existing GPU profiler produced an empty file despite a timestamp-capable
+adapter and the configured frame window. Inspection found that it excluded
+submissions carrying a surface presentation, omitting compute work bundled
+with those submissions. The diagnostic path now profiles that compute work,
+then retains the normal surface blit, and flushes timing rows to the file.
+No profiling option means the normal submission path remains in use. All 32
+M1 GPU/reference scenes pass both with profiling disabled and enabled; the
+instrumented native capture contains timing rows. Browser verification of the
+presenting path follows the rebuild. GPU timestamps and CPU sampling alter
+execution timing and are diagnostic captures, not new speed benchmarks.
+
+The full rebuilt synthetic suite now has eighteen passing non-GPU groups,
+including frame_counter, and a nineteenth GPU group explicitly skipped in the
+sandbox. Separate M1 GPU/reference runs are recorded in
+`build/gpu-profiler-reference{,-instrumented}.log`.
+
+The rebuilt presenting path now exports 154,669 bytes of browser GPU timing
+rows where the older capture was empty. `browser-gpu-profile-fixed.json`
+records the 30-second live fixture without exceptions or halt. The capture
+`profiles/live-gpu-window-fixed.txt` covers 59 fields in the configured
+20000–20060 window. Its summary attributes about 9.41 ms per field to the
+instrumented compute passes: raster 7.27 ms, decode 1.26 ms, CLUT loads 0.44 ms,
+uploads 0.41 ms and display conversion 0.04 ms. Rasterization is therefore the
+largest measured GPU component in this window; the capture does not establish
+that it alone causes the live-play slowdown. Timestamps are quantized and
+profiling adds passes/waits, so these numbers are diagnostic, not a normal
+frame-budget benchmark. The summary is
+`profiles/live-gpu-window-fixed-summary.txt`; source/native/Wasm hashes are
+recorded in `timing-profile-build.json`.
+
+Final rebuild checks restore the older version-7 career checkpoint in both
+runtimes. Native `probes/timing-native-resume/report.json` advances the requested
+300 fields, captures a new checkpoint and retains the card's exact hash. Its
+`passed` flag covers this bounded paused-game resume only. The browser restores
+the same paused career, and a second fresh page loads the exact saved card from
+IndexedDB without another import (`browser-timing-final-persistence.json`),
+with no exceptions or halt. The career remains paused; the all-offline-modes
+goal and the sustained live-play speed/audio gates remain incomplete.
+
+## Raster setup-order experiment
+
+A bounds-check-first shader experiment attempted to avoid loading a primitive's
+25-word setup for tile pixels outside its bounding rectangle. Four new GPU /
+software-reference scenes exercise small disjoint sprites within one tile,
+consecutive shared setups and changing framebuffer masks across all four
+framebuffer/depth formats. All 36 scenes pass with both the changed and
+restored shader. The four native gameplay runs also produce the same sampled
+image hash at field 19800 and leave their copied cards unchanged.
+
+The speed comparison uses the same snapshot, fields 19320–20420, and GPU
+profiling window 20000–20300. The browser is blanked during the isolated runs.
+Raster cost changes from 7.736 to 7.586 ms per field in the first pair, but
+from 7.537 to 7.562 in the repeated pair. That does not establish a repeatable
+improvement, so the shader change is reverted. The expanded reference tests
+remain. `profiles/raster-bounds-comparison.json` records the four runs, runner
+hashes, timing components and image/card checks. The earlier non-isolated
+`native-raster-before` run overlapped browser GPU work and is excluded.
+
+The restored shader matches `build/web-ncaa11/gs_wgsl.cpp` exactly; the existing
+browser build therefore already contains the restored shader. The native
+runner is rebuilt, its 36 GPU/reference scenes pass, and
+`browser-raster-trial-restored.json` reopens the paused career with the exact
+saved card without importing it. This experiment is diagnostic progress, not
+a verified speed gain or completion of another offline mode.
+
+## Texture pre-decoding investigation
+
+New `gs_texture` reference scenes exercise nine direct/indexed texture formats,
+all four wrap/clamp modes, nearest/bilinear filtering, and texture sizes 1×1,
+8×4, 64×32 and 1024×512. One hundred sprites per scene cross the 64-primitive
+pre-decoding threshold, and edge coordinates cover partial workgroups and
+multi-row dispatches. All 288 scenes match every software-reference VRAM byte
+with decoding enabled or disabled. Enabled runs report 216 decode dispatches;
+the remaining clamp cases correctly use the direct sampling fallback.
+
+The isolated native game fixture measures about 9.75 ms of raster work with
+pre-decoding disabled, versus 7.59 ms of raster plus 1.59 ms of decoding with
+it enabled. That single comparison favors retaining pre-decoding, rather than
+removing its measured cost and shifting more work into rasterization.
+Decode workgroup-size experiments now keep dispatch counts and shader row
+indexing synchronized through the DECODE_THREADS pipeline constant. Sizes
+64, 128 and 256 each pass the same 288 reference scenes. Performance comparison
+is still pending; no faster default is established yet.
+
+## Native widescreen default and player polish
+
+The player uses 16:9 by default and reports the PS2 widescreen console setting.
+The local saved player preference is now 16:9, with no aspect override needed
+in the kept-open URL. The game's own Visual Settings → Screen Format is also
+configured to **Widescreen (16:9 TV)**; presentation shape alone is insufficient.
+
+The audit caught a real settings-selection pitfall: the first Save Changes
+created `Sett2`, while cold boot still used the original standard-format
+`Sett1`. That intermediate card and failed new-match verification are retained
+as evidence, not counted as a successful native-widescreen default. Loading
+`Sett1` explicitly, changing only Screen Format and saving back into that file
+fixes the cold-load result. The temporary audit-created `Sett2` is then deleted
+through the game's file menu (successful deletion confirmed); backups remain.
+
+`widescreen-clean.ps2`, SHA-256
+`e4a8450372a91ba39d704248923303e0fbd9d4db492713af19330e0a6b7b1454`,
+is the final saved card. Read-only FAT/directory inspection compares all live
+files with the original career card: no files are added or removed, and only
+`/BASLUS-21932SSett1/BASLUS-21932SSett1` changes. The profile and career file
+payloads and icons retain their exact hashes (`wide-card-files-clean.json`).
+A fresh page loads that exact card from IndexedDB without another import.
+`browser-wide-corrected-visual.png` verifies native widescreen after restart;
+`browser-wide-match-native-confirmed.png` verifies the locked widescreen row
+inside a fresh Tulane–LSU exhibition, not merely the browser's 16:9 selector.
+
+The rebuilt player identifies NCAA Football 11 on its launch screen and browser
+title, labels the launch action Play, hides statistics by default while keeping
+the menu toggle, and uses a single toolbar row. Quick save / Quick load labels
+separate snapshot actions from in-game memory-card saves. The screen selector
+lists widescreen first and explains matching the game's Visual Settings.
+Existing gamepad, touch and keyboard mappings are retained. The browser audio,
+input and storage tests pass. The full suite has eighteen non-GPU passes and
+two explicit GPU skips in the sandbox; separate M1 runs pass 36 depth/mask
+scenes and all 288 texture scenes for each 64/128/256 decode workgroup variant
+and for direct sampling. These rendering checks do not prove full mode coverage.
+
+Initial player layout inspection finds no off-screen controls or menu bounds
+at 1280×720, 390×844, 844×390 and 568×320. Screen captures and geometry reports
+remain private under `wide-layout-*`; those initial layout captures predate the
+corrected game setting, so native widescreen is established by the later
+in-game verification above. The earlier career snapshot and multiplayer quick
+slot are preserved; older snapshots retain the game settings captured in them.
+
+The final preview remains paused in a fresh native-widescreen Tulane–LSU
+exhibition. Its private checkpoint is `widescreen-field.state`, SHA-256
+`19d256bd8936bc3e84cb7784fbe50194ab2dcca439f298a550748c1e0c477103`,
+with the matching `widescreen-clean.ps2` card above. It is separate from the
+earlier Road to Glory checkpoint and does not replace the browser quick slot.
+The source repository retains the lightweight NCAA entry-address seed list;
+game data, cards, snapshots, generated code, builds and toolchains stay local.
