@@ -635,13 +635,77 @@ behavior have been verified. Additional submenus still need inventory.
 | Road to Glory | Camp/ratings/enrollment; native game finishes NU 14–3 after manual plays and injury substitution; stats/exit/August 30 save; browser load and college practice; normal browser save preserves completed practice through a fresh no-import IndexedDB career reload | Full browser college match, further games, remaining academic/evening features, progression and season transitions |
 | Dynasty Mode | 2010/2011 cold-boot save/load; season/bowls simulated; full offseason through depth-chart edit and rollover | Detailed recruiting/coach-management features and played season games |
 | Spring Drills | All sixteen standalone variants reach results/end menus and pass confirmed exit/restart checks; browser DB Cover and native checks for the others. Passing Distance has five attempts, Pocket Presence a timer, and the other variants ten reps | Successful manual control outcomes, qualifying-record save/load checks and broader browser repetition; see detail table |
-| Points Pursuit | Native one-minute Alabama–LSU audit reaches halftime 51–46; a manual three-yard LSU run adds six points; penalties, instant replay and halftime stats/user stats navigate correctly; earlier browser keyboard/touch kickoffs work | Finish second half, final result/exit and profile point save/cold-load; multiplier event and successful manual defensive bonuses; full browser repetition |
+| Points Pursuit | Native four-quarter Alabama 138–111 LSU match; manual three-yard run awards six points; right-stick kickoff/punt, penalties, replay, final stats/box score/user stats and confirmed exit; Prof1 earns 111 points, saves and cold-loads into native and packaged-browser My Shrine | Multiplier event and successful manual defensive bonuses; full browser match and profile-save repetition |
 | Rivalry Game | Browser Arkansas–LSU two-player match completes four quarters, LSU 2–0; manual plays, punt, No Huddle, spike, missed field goal, timeout coaching, safety/free punt; report cards, final team/user stats and box score; confirmed exit; Arkansas patch and dated Golden Boot save/fresh-browser-load verified; enlarged trophy and rotation render correctly after GS readback fix | Broader manual controls, physical controllers and another rivalry/team combination |
 | Scrimmage | Both CPU-controlled halves complete LSU 23–11; offensive/defensive scoring, final stats, confirmed exit; awarded Arkansas patch saves in Prof1 and displays after a snapshot-free cold boot | Full player controls and substitutions |
 | Practice | All four types play/reset in native and browser builds; native ball re-spotting, QB substitution and exit. Browser Offense Only verifies manual Normal passing with Auto Throw off; browser Normal runs a handoff/tackle/reset, Kickoff kicks/returns/resets and Pass Skeleton catches/resets with QB #12 | Defensive controls, formation-specific substitution edits and further manual-passing coverage |
 | Mascot Matchup | Virginia Tech–LSU selection; CPU-controlled match completes all four quarters, LSU wins 7–0; final stats, box score and confirmed exit to Game Modes | Player controls and user-profile results |
 | Game Features, My NCAA and EA Sports Extras | All seven Game Features entries inventoried; edited HB #24 saves as RosFBS1 and cold-loads with fields intact; custom school saves as GNU and fresh native load reports success; My Shrine entries inventoried; photo/patch/Golden Boot and edited-sign persistence verified | Loaded-school use in games, remaining editor/roster actions, My NCAA/Extras screens, unlocks and browser editor persistence |
 | Local multiplayer | Actual browser/Wasm routing, pressure and disconnect/reconnect pass with keys P1 and one virtual pad P2; separate choices and live controls on both sides complete a four-quarter Rivalry match; quick save/load and matching-card export work | Physical gamepads, broader manual controls and inventory of any multitap-dependent features |
+
+## Points Pursuit completion and persistence audit
+
+The isolated `points-mode-audit.ps2` route uses the game's normal one-minute
+quarter setting, Prof1 controlling LSU and Alabama controlled by the CPU.
+It completes all four quarters with Alabama winning **138–111**. The final box
+score reports Alabama 30/21/79/8 and LSU 0/46/65/0 by quarter. The dedicated
+Points Pursuit result panel reports LSU 59 offensive + 52 defensive points and
+Alabama 59 offensive + 79 defensive points; Prof1 is awarded 111 Points.
+
+A manual three-yard LSU run adds six points. Right-stick kickoff and punt input
+work. Penalties, timeouts/coaching, instant replay, halftime stats, final Game
+Stats, Box Score and User Stats are navigable. Final User Stats report zero
+manual tackles from eight chances, zero sacks from one chance and zero picks
+from one chance. Those results do not prove successful manual defensive bonuses
+or multiplier activation. Repeated snap-button input on defense caused early
+jumps; the later CPU-offense sequence uses neutral input instead.
+
+The end-game menu returns through the normal exit confirmation and offers to
+save changed game files. Accepting saves Prof1 and returns to Game Modes. The
+isolated card changes from
+`bdb95cd0bce91605469a31a77257c66111736f6f7cf289d3733a3b1c21f19d55` to
+`c4e83532e78153e04d1ef51238db8e499a883407121cb56f28d46bb91dae8966`.
+A fresh native boot with no machine snapshot explicitly loads Prof1 through
+Load Profile, accepts the name collision and replaces the active profile slot.
+My NCAA → My Shrine → Points Pursuit then shows **LSU 111 points, Freshman**,
+compared with the recorded zero-point baseline. The card fingerprint remains
+unchanged throughout cold loading and inspection.
+
+Private evidence is under `games/ncaa11/probes/points-audit-*`, including
+`level-before`, `q2-manual-offense`, `q3-return`, `q3-pass`, `q3-sequence`,
+`q3-punt`, `q4-start`, `q4-defense`, `final-result`, `points-award`, `end-menu`,
+`final-menu`, `final-team-stats`, `final-box-user`, `final-exit-confirm`,
+`final-exit-yes`, `final-save-prompt`, `final-save-complete`, `result-coldboot`
+and `result-cold-points-verified`. Each successful probe records its exact
+inputs, frame interval, runner/ELF/card hashes and losslessly compressed
+checkpoint. `result-cold-my-ncaa` accidentally reopens the load-location screen;
+`result-cold-my-ncaa-corrected` supplies the verified route to My NCAA. The
+attempt to reuse the older `exit-confirm` output was rejected before starting;
+its existing report/checkpoint were preserved.
+
+The packaged browser launcher is checked separately on isolated origin
+`http://127.0.0.1:8624/`. Its normal card importer persists the saved card and
+reloads the page. A locally selected ISO then cold-boots without an imported
+machine snapshot. The normal Load Profile route loads Prof1; My Shrine shows
+**LSU 111 points, Freshman**, with the exact saved `c4e83532…ae8966` card
+fingerprint, no halt and no card-storage failure at field 10,745. The initial
+cold-boot audit records 14 GET requests, no ISO/executable requests or uploads,
+and no runtime exceptions. This verifies loading a native-created result in the
+Web/Wasm build; it does not establish a browser-played full match or a newly
+written browser result save.
+
+Private browser evidence: `games/ncaa11/points-browser-cold-audit.json`,
+`points-browser-cold-main.png`, `points-browser-cold-loaded.png` and
+`points-browser-cold-points-verified.{png,json}`. The first scripted Shrine route
+enters Trophy Case because several navigation inputs arrive during its camera
+animation. Its `routeCompleted` field records completion of the input sequence,
+not visual verification. The later observed route returns to the overview and
+advances through Report Card and Pennants to Points Pursuit, with longer waits;
+the `-verified` image supplies the actual point-total evidence.
+
+This closes the native match/result/exit/profile-persistence route. Multiplier
+activation, successful manual defensive bonuses and full browser repetition
+remain open; the mode is not marked fully verified.
 
 ## Game Features coverage
 
