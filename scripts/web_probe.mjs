@@ -16,6 +16,7 @@ const out = option('--out', 'build/web-probe');
 const card = option('--card', null);
 const exportCard = option('--export-card', null);
 const attach = args.includes('--attach');
+const neutralInput = args.includes('--neutral-input');
 const stopFile = option('--stop-file', null);
 if (attach && card) throw new Error('--attach cannot replace the running game’s card');
 const exists = async file => {
@@ -31,6 +32,8 @@ const keysFile = option('--keys', null);
 const keyEvents = keysFile ? JSON.parse(await fs.readFile(keysFile, 'utf8')) : [];
 const touchesFile = option('--touches', null);
 const touchEvents = touchesFile ? JSON.parse(await fs.readFile(touchesFile, 'utf8')) : [];
+if (neutralInput && (keyEvents.length || touchEvents.length || new URL(url).searchParams.has('press')))
+  throw new Error('--neutral-input cannot be combined with scheduled gameplay input');
 const dimensions = option('--viewport', null);
 const screenshotTimes = option('--screens', '').split(',').filter(Boolean).map(Number);
 if (screenshotTimes.some(ms => !Number.isSafeInteger(ms) || ms < 0 || ms > seconds * 1000)
@@ -133,6 +136,23 @@ try {
     await new Promise((resolve, reject) => FS.syncfs(false, error => error ? reject(error) : resolve()));
   })()`);
   const cardBefore = hashCard ? await readCard() : undefined;
+  if (neutralInput) await evaluate(`(() => {
+    const original = publishInput;
+    const prevent = event => {
+      if (!event.metaKey && !event.ctrlKey && (event.code in keyMap || stickKeys.has(event.code) || event.code === 'KeyF')) {
+        event.preventDefault(); event.stopImmediatePropagation();
+      }
+    };
+    window.probeNeutralInput = { original, prevent };
+    window.addEventListener('keydown', prevent, true);
+    window.addEventListener('keyup', prevent, true);
+    publishInput = () => {
+      keys.clear(); fingers.clear(); touchPad = neutralTouch();
+      const focused = inputFocused; inputFocused = false;
+      try { original(); } finally { inputFocused = focused; }
+    };
+    publishInput();
+  })()`);
   if (!attach) await evaluate(`document.getElementById('start').click()`);
   if (keyEvents.length || touchEvents.length) {
     await send('Page.bringToFront');
@@ -188,7 +208,7 @@ try {
         fingers: fingers.size, pads: players.map(p => p.pad) } : null,
       frames: typeof Module._ps2web_frames === 'function' ? Module._ps2web_frames() : 0,
       audioMs: typeof Module._ps2web_audio_queued_ms === 'function' ? Module._ps2web_audio_queued_ms() : 0,
-      audio: typeof audioDiagnostics === 'object' ? { ...audioDiagnostics, state: audio?.state } : null,
+      audio: typeof audioDiagnostics === 'object' ? { ...audioDiagnostics, state: audio?.state, targetMs: Module.audioBufferMs } : null,
       cardStorage: typeof cardRevision === 'number' ? { revision: cardRevision, stored: cardStored, syncing: cardSyncing, failed: cardFailed } : null,
       halted: typeof haltReason === 'string' ? haltReason : '',
       status: document.getElementById('status')?.textContent,
@@ -221,7 +241,7 @@ try {
     await fs.writeFile(exportCard, bytes, { flag: 'wx' });
     exportedCard = { path: path.resolve(exportCard), bytes: bytes.length, sha256 };
   }
-  await fs.writeFile(out + '.json', JSON.stringify({ url, attach, focusEmulated, stopRequested, browser: version.Browser, viewport, cardLoaded, cardBefore, cardAfter,
+  await fs.writeFile(out + '.json', JSON.stringify({ url, attach, neutralInput, focusEmulated, stopRequested, browser: version.Browser, viewport, cardLoaded, cardBefore, cardAfter,
     exportedCard, keyEvents, keyTransitions, touchEvents, deliveredTouches, screenshots, samples, errors, logs }, null, 2));
   if (errors.length) throw new Error(`${errors.length} browser exceptions; see ${out}.json`);
   if (samples.some(sample => sample.halted)) throw new Error(`Emulation halted; see ${out}.json`);
@@ -241,6 +261,14 @@ try {
   if (screenshot) await fs.writeFile(out + '.failure.png', Buffer.from(screenshot.data, 'base64'));
   throw error;
 } finally {
+  if (neutralInput) await evaluate(`(() => {
+    const saved = window.probeNeutralInput;
+    if (!saved) return;
+    publishInput = saved.original;
+    window.removeEventListener('keydown', saved.prevent, true);
+    window.removeEventListener('keyup', saved.prevent, true);
+    delete window.probeNeutralInput; releaseInput();
+  })()`).catch(() => {});
   for (const code of heldKeys) await send('Input.dispatchKeyEvent', { type: 'keyUp', code }).catch(() => {});
   if (touchEvents.length) await send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }).catch(() => {});
   if (!args.includes('--keep-open')) await send('Page.navigate', { url: 'about:blank' }).catch(() => {});

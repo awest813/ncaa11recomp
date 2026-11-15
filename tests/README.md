@@ -42,6 +42,20 @@ prelaunch/live display-setting behavior. Real browser checks additionally cover
 file input/drop events, a local game boot with the hosted ISO missing, no local
 disc uploads, compact layouts and settings-panel repositioning after resize.
 
+`gs_perspective_test` uses twelve independent rational texture-coordinate
+anchors, including both triangle windings and samples just below/at/above a
+texel boundary. It catches the former software-renderer rounding error without
+assuming the GPU is always correct. `spu2_mix_test` drives actual ADPCM voices,
+scheduled SPU ticks and stereo output through quiet/loud mixes, positive/negative
+samples and signed master gains. It catches master-volume overflow before
+final clipping; the old mixer turns a loud positive signal negative.
+
+For repeatable CPU-controlled speed/audio runs, `web_probe.mjs --neutral-input`
+holds both ports neutral and blocks accidental game-key input until the probe
+ends. It cannot be combined with scheduled gameplay input. Reports include the
+chosen audio-buffer target; compare actual emulated fields and starvation
+transitions after warm-up rather than relying on displayed FPS alone.
+
 The input test covers both keyboard sticks, L3/R3 mapping, two virtual
 controllers, analog pressure, controller selection and disconnection, and
 immediate release on focus loss, hidden pages and toolbar menus. It also feeds

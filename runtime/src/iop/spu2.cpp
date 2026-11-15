@@ -248,6 +248,11 @@ void render_input(int core, std::int32_t &left, std::int32_t &right, std::int16_
 }
 
 std::int32_t master(std::uint16_t reg) { return reg & 0x8000u ? 0x7FFF : static_cast<std::int16_t>(reg << 1); }
+std::int32_t scale_mix(std::int32_t sample, std::int32_t gain) {
+    // Several loud voices can exceed 16-bit range before final saturation.
+    // Their master-volume product must not wrap and invert the waveform.
+    return static_cast<std::int32_t>((static_cast<std::int64_t>(sample) * gain) >> 15);
+}
 
 // Each core streams every sample into fixed rings in SPU RAM, per core c at c*0x800: input L/R (core 1's input is core 0's
 // output), voice 1, voice 3; at 0x1000+c*0x800: dry L/R, wet L/R. Those writes trip IRQA, and some games (Burnout 3:
@@ -296,7 +301,7 @@ void tick() {
             for (int s = 0; s < 2; ++s) {
                 const std::int32_t music = sum[c][n][s] - voices[c][n][s], scale = master(g_cores[c].mvol[s]);
                 if (levels) {
-                    const double v = static_cast<double>(voices[c][n][s] * scale >> 15), m = static_cast<double>(music * scale >> 15);
+                    const double v = static_cast<double>(scale_mix(voices[c][n][s], scale)), m = static_cast<double>(scale_mix(music, scale));
                     voice_energy += v * v;
                     music_energy += m * m;
                 }
@@ -313,7 +318,7 @@ void tick() {
     for (unsigned n = 0; n < kBatch; ++n) {
         std::int32_t mix[2] = {};
         for (int c = 0; c < 2; ++c) {
-            const std::int32_t l = sum[c][n][0] * master(g_cores[c].mvol[0]) >> 15, r = sum[c][n][1] * master(g_cores[c].mvol[1]) >> 15;
+            const std::int32_t l = scale_mix(sum[c][n][0], master(g_cores[c].mvol[0])), r = scale_mix(sum[c][n][1], master(g_cores[c].mvol[1]));
             if (!c) {
                 rings[1][0][n] = clamp16(l);
                 rings[1][1][n] = clamp16(r);

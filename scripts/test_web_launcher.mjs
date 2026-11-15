@@ -46,7 +46,9 @@ const change=async id=>{for(const fn of element(id).listeners.get('change'))awai
 element('scale').value='3';await change('scale');assert.equal(context.Module.ENV.PS2_SCALE,'3');assert.match(context.location.href,/PS2_SCALE=2/,'prelaunch changes do not reload away the local file');
 element('aspect').value='4:3';await change('aspect');assert.equal(context.Module.arguments.includes('--widescreen'),false);
 element('aspect').value='16:9';await change('aspect');assert.equal(context.Module.arguments.includes('--widescreen'),true);
-context.Module.running=true;element('aspect').value='4:3';await change('aspect');assert.equal(element('aspect').value,'16:9','canceling reload restores the selected setting');
+element('audio-buffer').value='120';await change('audio-buffer');assert.equal(context.Module.ENV.PS2_AUDIO_BUFFER_MS,'120');
+element('audio-buffer').value='80';await change('audio-buffer');
+context.Module.running=true;element('audio-buffer').value='160';await change('audio-buffer');assert.equal(element('audio-buffer').value,'80','canceling a live audio-buffer reload keeps the current choice');element('aspect').value='4:3';await change('aspect');assert.equal(element('aspect').value,'16:9','canceling reload restores the selected setting');
 allowReload=true;element('scale').value='2';await change('scale');assert.equal(new URL(context.location.href).searchParams.has('PS2_SCALE'),false);
 const abortStart=shell.indexOf('  onAbort: reason => {'),abortEnd=shell.indexOf('  onQuickState:',abortStart);
 assert.ok(abortStart>0&&abortEnd>abortStart);

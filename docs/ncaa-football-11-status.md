@@ -4,6 +4,64 @@ The objective is full playability of every offline mode. Online play is excluded
 The port is in bring-up; the goal remains active. This file records current
 evidence and the next work, supplementing the [audit and plan](ncaa-football-11.md).
 
+## Rendering, sound and speed audit
+
+The software renderer now keeps perspective texture ratios in double precision
+and uses unnormalized triangle edge weights, avoiding a winding-dependent texel
+selection error at exact boundaries. Twelve independent rational-coordinate
+checks cover both windings, subpixel offsets and positions below/at/above the
+boundary; the previous implementation fails and the corrected one passes.
+This improves the software reference, not the browser GPU shader. Actual stadium
+comparison still differs at roughly 15,700–19,500 of 286,720 pixels per sampled
+field, concentrated in the grass. Disabling texture pre-decoding does not remove
+that discrepancy. GPU perspective/minification accuracy remains open; agreement
+between two renderers alone is not evidence of console accuracy.
+
+The SPU2 master-volume multiply now uses a 64-bit intermediate. Previously,
+several loud ADPCM voices could overflow before saturation and invert the PCM:
+one regression emits -16,403 instead of +32,767 in the left channel. Twelve
+scheduled stereo cases now pass across quiet/loud mixes, positive/negative
+samples and signed master gains. This fixes a concrete distortion bug; linear
+voice interpolation and missing reverb still limit sound fidelity. A paired
+300-field real-game run produces identical 48 kHz stereo PCM before and after
+(240,000 frames, no clipped samples), so this fixture does not trigger the
+synthetic overflow bug. It does not explain the browser starvation events.
+Private evidence is `audio-mix-field-comparison.json` and the paired native
+probe reports; both finish their requested interval without card changes.
+
+Settings now include 80, 120 and 160 ms sound-buffer choices. The default stays
+80 ms. Larger choices also raise the low-buffer catch-up threshold, allowing
+more headroom while adding sound delay. Prelaunch changes retain the selected
+ISO; a live change asks before reload and cancellation restores the old choice.
+Actual browser checks pass for these behaviors and the settings panel stays
+within all four previously tested viewport sizes. The original native-widescreen
+card and quick slot retain their exact hashes. Private evidence is
+`audio-settings-audit.json` and `audio-settings-*.png`.
+
+Two sequential, same-build 120-second browser runs use the same frozen CPU
+exhibition, matching card, 4:3/native resolution and forcibly neutral input.
+The first nine samples are excluded, leaving approximately 110 seconds:
+
+| Sound buffer | Emulated fields/sec | Audio starvation transitions | Intervals below 55 fields/sec | Median queued audio |
+| --- | ---: | ---: | ---: | ---: |
+| 80 ms | 58.00 | 54 | 24 | 72.0 ms |
+| 120 ms | 58.66 | 37 | 11 | 110.7 ms |
+
+Both runs have no browser exceptions, emulation halts or card writes. These
+single-machine sequential measurements support offering extra buffering, but
+neither establishes steady native speed or gap-free sound. Earlier neutral
+runs also favored 120 ms, with substantial run-to-run variation; one trial with
+a held gameplay key is excluded. Starvation transitions count gaps, not their
+total duration. Private reports are `render-audio-perf-release80.json` and
+`render-audio-perf-release120.json`; the probe now records the actual runtime
+buffer target and offers `--neutral-input` to prevent accidental gameplay input.
+
+Native and optimized Web builds succeed. All 25 CTest groups pass, including the
+new perspective and SPU2 mix tests and existing GPU scenes. The built/minified
+HTML snapshot regression also passes. Remaining priorities are the stadium GPU
+sampling discrepancy, sustained speed and audio gaps, sound fidelity, and the
+offline-mode/control/save gates recorded below.
+
 ## Launcher and settings audit
 
 The launcher now offers a local ISO picker and drag/drop alongside automatic

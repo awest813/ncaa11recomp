@@ -117,6 +117,10 @@ diagnostics. Display changes before Play retain the selected ISO. During play,
 resolution and screen-format changes ask before reloading; save progress first.
 For NCAA Football 11, match widescreen with the game's own Visual Settings.
 
+Audio settings offer 80, 120 and 160 ms of sound buffering. Extra buffering can
+reduce gaps during temporary stalls, with a longer sound delay; it cannot fix
+a device that consistently runs the game too slowly. The default remains 80 ms.
+
 ## Saves
 
 The page puts a memory card in slot 1 and keeps it in the browser's storage for the address you play from, so progress survives a reload. Games format and use it as they would a real card. **Export card** downloads it as a `.ps2` file in the layout PCSX2 uses, and **Import card** puts such a file back in the slot, so a card can travel between browsers or come from PCSX2. `?nocard` starts with the slot empty.

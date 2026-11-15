@@ -181,6 +181,15 @@
   <p class="muted">Resolution and screen format require a reload during play.</p>
   <p id="screen-help" class="host-only" hidden>For widescreen, also choose Widescreen in the game's Visual Settings.</p>
   <label id="aa-label" title="Smooth jagged edges, applied immediately"><input id="aa" type="checkbox" disabled> Smooth edges</label>
+  </fieldset><fieldset class="host-only"><legend>Audio</legend>
+  <label class="setting" for="audio-buffer">Sound buffering
+    <select id="audio-buffer">
+      <option value="80">Lower delay (80 ms)</option>
+      <option value="120">More buffering (120 ms)</option>
+      <option value="160">Extra buffering (160 ms)</option>
+    </select>
+  </label>
+  <p class="muted">More buffering may reduce gaps, with a longer sound delay. Changes during play require a reload.</p>
   </fieldset><fieldset><legend>Controls</legend>
   <label class="setting" for="pad">Controller assignment
   <select id="pad" aria-label="Local controller assignment" title="Choose a player 1 gamepad, or use keys/touch for player 1 and the first gamepad for player 2. Press a button on a pad if it is missing.">
@@ -642,6 +651,20 @@ aspectSelect.addEventListener('change', () => {
     fitCanvas(); return;
   }
   const url = new URL(location.href); url.searchParams.delete('aspect'); location.href = url.href;
+});
+
+const audioBufferSelect = document.getElementById('audio-buffer');
+let audioBuffer = params.get('PS2_AUDIO_BUFFER_MS');
+if (!audioBuffer) { try { audioBuffer = localStorage.getItem('ps2web-audio-buffer'); } catch (error) {} }
+audioBuffer = ['80', '120', '160'].includes(audioBuffer) ? audioBuffer : '80';
+audioBufferSelect.value = audioBuffer;
+audioBufferSelect.addEventListener('change', () => {
+  const next = audioBufferSelect.value;
+  if (Module.running && !confirm('Reload to change sound buffering? Save your progress first. A local ISO must be selected again.')) { audioBufferSelect.value = audioBuffer; return; }
+  audioBuffer = next;
+  try { localStorage.setItem('ps2web-audio-buffer', audioBuffer); } catch (error) {}
+  if (!Module.running) { if (Module.ENV) Module.ENV.PS2_AUDIO_BUFFER_MS = audioBuffer; return; }
+  const url = new URL(location.href); url.searchParams.delete('PS2_AUDIO_BUFFER_MS'); location.href = url.href;
 });
 
 // One quick save per player URL, kept in this browser's IndexedDB. The state
@@ -1651,6 +1674,7 @@ var Module = {
     }
     for (const [key, value] of params) if (key.startsWith('PS2_')) Module.ENV[key] = value;
     Module.ENV.PS2_SCALE = scale;
+    Module.ENV.PS2_AUDIO_BUFFER_MS = audioBuffer;
     Module.addRunDependency('gpu');
     chooseGpu().then(gpu => { Module.gpuInfo = gpu; }).catch(error => {
       Module.gpuHelp = 'GPU check failed: ' + error.message;

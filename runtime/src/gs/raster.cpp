@@ -33,7 +33,9 @@ struct Setup {
 };
 
 struct Attr {
-    float r, g, b, a, s, t, q, f;
+    float r, g, b, a;
+    double s, t, q;
+    float f;
     double z;
 };
 
@@ -154,7 +156,7 @@ void plot(const Setup &s, int x, int y, const Attr &at) {
             u = at.s / 16.0f;
             v = at.t / 16.0f;
         } else {
-            const float q = at.q != 0.0f ? at.q : 1.0f;
+            const double q = at.q != 0.0 ? at.q : 1.0;
             u = at.s / q * static_cast<float>(1 << s.tw);
             v = at.t / q * static_cast<float>(1 << s.th);
         }
@@ -408,7 +410,19 @@ void triangle(const Setup &s, const Vertex *v) {
             const float w0 = e0 * inv;
             const float w1 = e1 * inv;
             const float w2 = 1.0f - w0 - w1;
-            plot(s, x, y, lerp3(a0, a1, a2, w0, w1, w2));
+            Attr at = lerp3(a0, a1, a2, w0, w1, w2);
+            if (s.tme && !s.fst) {
+                // The common area factor cancels in S/Q and T/Q. Retaining
+                // raw edge weights avoids rounding an exact texel boundary
+                // down to its neighbor, differently for opposite windings.
+                const double q = a0.q * e0 + a1.q * e1 + a2.q * e2;
+                if (q != 0.0) {
+                    at.s = a0.s * e0 + a1.s * e1 + a2.s * e2;
+                    at.t = a0.t * e0 + a1.t * e1 + a2.t * e2;
+                    at.q = q;
+                }
+            }
+            plot(s, x, y, at);
         }
     }
 }

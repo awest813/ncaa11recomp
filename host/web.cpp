@@ -164,6 +164,7 @@ struct AudioRing {
 };
 
 AudioRing g_audio;
+std::uint32_t g_audio_target_ms = 80;
 Slot g_slots[kSlots];
 std::uint64_t g_disc_size = 0, g_use_clock = 0, g_last_chunk = ~0ull, g_run = 0;
 char *g_disc_url = nullptr;
@@ -287,7 +288,7 @@ void pace() {
     if (g_audio.active.load()) {
         // A suspended AudioContext stops consuming PCM. The main thread clears
         // active on suspension so emulation can fall back to wall-clock pacing.
-        while (g_audio.active.load() && audio_queued_ms() > 80.0) usleep(1000);
+        while (g_audio.active.load() && audio_queued_ms() > g_audio_target_ms) usleep(1000);
         if (!g_audio.active.load()) {
             g_next_frame = 0.0;
             // Continue below; a suspended device must not run the game uncapped.
@@ -394,6 +395,12 @@ extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_idle_ms(int which) {
 }
 
 int main(int argc, char **argv) {
+    if (const char *buffer = std::getenv("PS2_AUDIO_BUFFER_MS")) {
+        char *end = nullptr;
+        const auto value = std::strtoul(buffer, &end, 10);
+        if (end != buffer && *end == '\0') g_audio_target_ms = static_cast<std::uint32_t>(std::clamp<unsigned long>(value, 80, 200));
+    }
+    EM_ASM({ Module.audioBufferMs = $0; }, g_audio_target_ms);
     static Launch launch;
     for (int i = 2; i < argc; ++i) {
         const std::string a = argv[i];
@@ -504,7 +511,8 @@ int main(int argc, char **argv) {
             window_start = start;
             window_gpu = gpu;
         }
-        if (++since_skip > 8 && gpu_load < 0.8 && g_audio.active.load() && audio_queued_ms() < 40.0) {
+        const double low_audio = std::max(40.0, static_cast<double>(g_audio_target_ms) - 40.0);
+        if (++since_skip > 8 && gpu_load < 0.8 && g_audio.active.load() && audio_queued_ms() < low_audio) {
             since_skip = 0;
             return;
         }
