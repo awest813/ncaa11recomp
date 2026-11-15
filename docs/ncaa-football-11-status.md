@@ -4,6 +4,31 @@ The objective is full playability of every offline mode. Online play is excluded
 The port is in bring-up; the goal remains active. This file records current
 evidence and the next work, supplementing the [audit and plan](ncaa-football-11.md).
 
+## HD asset plan and initial inventory
+
+The [HD plan](ncaa-football-11-hd-plan.md) follows the requested direction:
+upscale the original images/textures and update school logos, uniforms and
+conference logos. The visual baseline is proposed as 2026; conference membership
+versus logos-only is a separate pending preference.
+
+A read-only fingerprint/index pass covers all 81 disc files, 60 TERF containers,
+30,044 directory slots and 28,627 nonempty records, with no indexing errors.
+Signature probes find 3,932 uncompressed MMAP records, 155 DMF records, 18 FNTS
+records and 148 database records. These are not counts of decoded textures,
+unique models or schools. Compression methods 1 and 5 account for 431 and 6,808
+records; their decoders, nested assets and school/conference/slot mappings remain
+open. Three QKL files yield 74 source-file references; preload aliases remain
+unresolved. HSH1 metadata in `UIS_CRSC.DAT` is bounded and retained in the index.
+
+The reproducible audit script writes the full per-record tracker locally to
+`build/hd-audit-ncaa11/assets.csv` and preserves annotations for matching source
+identity/hash pairs. [Tracked container/work/source registries](hd/README.md)
+record the coverage limits and next tasks. Native image payloads are not added
+to the source repository. No HD asset replacements or renderer changes have
+been implemented in this planning pass. All 29 CTest groups pass, including the
+new bounded-index/annotation regression; these do not establish HD rendering.
+Stock offline-mode work remains active.
+
 ## ISO-only deployment preparation
 
 The NCAA Web build no longer preloads the game's executable. It ships 161 bytes
@@ -610,7 +635,7 @@ behavior have been verified. Additional submenus still need inventory.
 | Road to Glory | Camp/ratings/enrollment; native game finishes NU 14–3 after manual plays and injury substitution; stats/exit/August 30 save; browser load and college practice; normal browser save preserves completed practice through a fresh no-import IndexedDB career reload | Full browser college match, further games, remaining academic/evening features, progression and season transitions |
 | Dynasty Mode | 2010/2011 cold-boot save/load; season/bowls simulated; full offseason through depth-chart edit and rollover | Detailed recruiting/coach-management features and played season games |
 | Spring Drills | All sixteen standalone variants reach results/end menus and pass confirmed exit/restart checks; browser DB Cover and native checks for the others. Passing Distance has five attempts, Pocket Presence a timer, and the other variants ten reps | Successful manual control outcomes, qualifying-record save/load checks and broader browser repetition; see detail table |
-| Points Pursuit | Alabama–LSU field loads; right-stick kickoff works; return awards 16 points and advances to first down | User-action scoring, multipliers, completion and return to menus |
+| Points Pursuit | Native one-minute Alabama–LSU audit reaches halftime 51–46; a manual three-yard LSU run adds six points; penalties, instant replay and halftime stats/user stats navigate correctly; earlier browser keyboard/touch kickoffs work | Finish second half, final result/exit and profile point save/cold-load; multiplier event and successful manual defensive bonuses; full browser repetition |
 | Rivalry Game | Browser Arkansas–LSU two-player match completes four quarters, LSU 2–0; manual plays, punt, No Huddle, spike, missed field goal, timeout coaching, safety/free punt; report cards, final team/user stats and box score; confirmed exit; Arkansas patch and dated Golden Boot save/fresh-browser-load verified; enlarged trophy and rotation render correctly after GS readback fix | Broader manual controls, physical controllers and another rivalry/team combination |
 | Scrimmage | Both CPU-controlled halves complete LSU 23–11; offensive/defensive scoring, final stats, confirmed exit; awarded Arkansas patch saves in Prof1 and displays after a snapshot-free cold boot | Full player controls and substitutions |
 | Practice | All four types play/reset in native and browser builds; native ball re-spotting, QB substitution and exit. Browser Offense Only verifies manual Normal passing with Auto Throw off; browser Normal runs a handoff/tackle/reset, Kickoff kicks/returns/resets and Pass Skeleton catches/resets with QB #12 | Defensive controls, formation-specific substitution edits and further manual-passing coverage |

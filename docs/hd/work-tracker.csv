@@ -1,0 +1,16 @@
+work_id,phase,scope,status,depends_on,acceptance
+HD-001,0,Read-only physical inventory,complete,,81 files and 30044 bounded TERF slots fingerprinted; 74 QKL references
+HD-002,0,Compression methods 1 and 5,not_started,HD-001,Round-trip or independently verified decoded samples for both methods
+HD-003,0,MMAP images palettes mips alpha,not_started,HD-001,RGBA exports with validated dimensions palette and alpha metadata
+HD-004,0,DMF and model bundle graph,not_started,HD-001,Meshes materials UVs rigs LODs and baked-logo exceptions indexed
+HD-005,0,School conference uniform IDs and QKL aliases,not_started,HD-002,Verified per-entity per-slot mappings without guessed school IDs
+HD-006,1,Runtime capture and provenance,not_started,HD-003,Source record to visible use demonstrated; ambiguous aliases quarantined
+HD-007,2,HD sampler loader and fallback,not_started,HD-006,UI logo uniform field examples; tested UV alpha readbacks and cache lifetime
+HD-008,4,School logos modern source registry,in_progress,HD-005,All in-game schools and logo variants mapped to dated official artwork
+HD-009,4,Modern uniform sets,not_started,HD-005,Every slot mapped; home away alternates numbers nameplates patches and gear reviewed
+HD-010,4,Conference logos and patch policy,pending_preference,HD-005,Resolve logos-only versus realignment; cover every conference occurrence
+HD-011,4,LSU Alabama SEC pilot,not_started,HD-007,Home away field UI and close-up comparisons pass
+HD-012,3,Bulk faithful original upscales,not_started,HD-003,Per-asset outputs hashes settings and visual review recorded
+HD-013,5,Matched stock HD performance,not_started,HD-007,Fields GPU time memory loading and audio gap comparison on target hardware
+HD-014,5,Offline modes cards snapshots and created content,not_started,HD-011,All mode and save paths validated with HD and stock fallback
+HD-015,5,Versioned HD static pack and launcher choice,not_started,HD-013,Clean ISO-only launch; cached lazy assets; incomplete-download recovery

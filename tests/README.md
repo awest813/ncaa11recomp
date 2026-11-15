@@ -180,3 +180,9 @@ a card or starting it again; its URL must match the active page. A new
 `--stop-file path` lets the observer finish its report once that file appears.
 Create it after observing the desired result. A stop marker requests the probe
 to stop; it does not establish that a match or mode completed.
+
+`ncaa_asset_audit_test.py` checks independently constructed TERF directories,
+optional HSH1/COMP chunks, relative DATA offsets, compression metadata, invalid
+bounds, QKL source references and preservation of work annotations. The real ISO
+audit additionally validates all 60 TERF directories. Neither test establishes
+MMAP decoding, semantic school mappings or HD rendering.

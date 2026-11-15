@@ -1,0 +1,5 @@
+entity_key,game_entity_id,kind,target_season,source_url,source_revision,checked_on,status,notes
+school:lsu,,school,2026,https://lsusports.net/news/2019/12/9/lsu-athletics-brand-identity-guidelines,current official reference page,2026-11-15,source_identified,Logo variants and modern uniform references still need selection and game-ID mapping
+school:alabama,,school,2026,https://rolltide.com/documents/download/2018/6/28/alabama-logos.pdf,2025-01-30,2026-11-15,source_identified,Official logo sheet; uniform reference and game-ID mapping pending
+conference:sec,,conference,2026,https://www.secsports.com/manual,current official reference page,2026-11-15,source_identified,Exact mark variants and school-colored patches pending
+conference:acc,,conference,2026,https://s3.amazonaws.com/sidearm.sites/acc.sidearmsports.com/documents/2025/12/19/ACC_BrandStandards_Guide_12_2025_web.pdf,2025-12,2026-11-15,source_identified,Includes school-specific conference variants; game-ID mapping pending

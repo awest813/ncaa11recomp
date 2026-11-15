@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+"""Index NCAA 11 ISO files and TERF records without extracting game payloads.
+
+Hashes identify stored bytes, not decoded textures. MMAP/DMF tags are probes;
+archive records may contain several child assets. No school IDs are guessed.
+"""
+import argparse
+from collections import Counter
+import csv
+import hashlib
+import json
+from pathlib import Path
+import struct
+
+from disc import Image
+
+
+def u32(data, offset=0):
+    return struct.unpack_from('<I', data, offset)[0]
+
+
+class Span:
+    def __init__(self, file, start, size):
+        self.file, self.start, self.size = file, start, size
+
+    def read(self, offset, count):
+        if offset < 0 or count < 0 or offset + count > self.size:
+            raise ValueError('read exceeds container bounds')
+        self.file.seek(self.start + offset)
+        data = self.file.read(count)
+        if len(data) != count:
+            raise ValueError('short container read')
+        return data
+
+    def digest(self, offset=0, count=None):
+        count = self.size - offset if count is None else count
+        if offset < 0 or count < 0 or offset + count > self.size:
+            raise ValueError('hash range exceeds container bounds')
+        digest = hashlib.sha256()
+        for at in range(0, count, 1 << 20):
+            digest.update(self.read(offset + at, min(1 << 20, count - at)))
+        return digest.hexdigest()
+
+
+def terf_records(span):
+    header = span.read(0, 16)
+    if header[:4] != b'TERF':
+        raise ValueError('not TERF')
+    count = struct.unpack_from('<H', header, 14)[0]
+    alignment_hint = struct.unpack_from('<H', header, 12)[0]
+    pos, chunks = u32(header, 4), {}
+    for _ in range(32):
+        tag, length = struct.unpack('<4sI', span.read(pos, 8))
+        if tag not in (b'DIR1', b'COMP', b'HSH1', b'DATA') or tag in chunks or length < 8 or pos + length > span.size:
+            raise ValueError('invalid or unsupported TERF chunk')
+        chunks[tag] = (pos, length)
+        if tag == b'DATA':
+            break
+        pos += length
+    if b'DIR1' not in chunks or b'DATA' not in chunks:
+        raise ValueError('missing TERF directory/data chunk')
+    directory, directory_size = chunks[b'DIR1']
+    if 8 + count * 8 > directory_size:
+        raise ValueError('TERF count exceeds directory')
+    table = span.read(directory + 8, count * 8)
+    comp = None
+    if b'COMP' in chunks:
+        at, length = chunks[b'COMP']
+        if 8 + count * 8 > length:
+            raise ValueError('TERF count exceeds compression table')
+        comp = span.read(at + 8, count * 8)
+    data_start, data_size = chunks[b'DATA']
+    result = []
+    for index in range(count):
+        relative, size = struct.unpack_from('<II', table, index * 8)
+        if relative + size > data_size or (size and relative < 8):
+            raise ValueError('TERF record exceeds DATA bounds')
+        method, decoded = struct.unpack_from('<II', comp, index * 8) if comp else (0, size)
+        result.append(dict(index=index, offset=data_start + relative, bytes=size,
+                           compression=method, decoded_bytes=decoded))
+    return result, dict(count=count, alignment_hint=alignment_hint,
+                        chunks={tag.decode(): dict(offset=at, bytes=size) for tag, (at, size) in chunks.items()})
+
+
+def qkl_references(span):
+    if span.read(0, 4) != b'QL01':
+        raise ValueError('not QL01')
+    pos = u32(span.read(4, 4))
+    tag, length, count = struct.unpack('<4sII', span.read(pos, 12))
+    if tag != b'FILS' or length != 12 + count * 48 or pos + length > span.size:
+        raise ValueError('unsupported QL01 FILS layout')
+    return [span.read(pos + 12 + i * 48, 48).split(b'\0', 1)[0].decode('ascii') for i in range(count)]
+
+
+def family(name):
+    base = Path(name).stem
+    if base in ('SPCHDATA', 'SPCHHDRS', 'SOUNDDAT', 'FESNDDAT', 'CMNTDATA'):
+        return 'audio', 'keep_original'
+    if base == 'MOVIEDAT':
+        return 'video', 'review_video_separately'
+    if base == 'UNIFORM':
+        return 'uniform_candidates', 'modern_uniform'
+    if base == 'UIS_TMLO':
+        return 'school_conference_logo_candidates', 'modern_logo_after_mapping'
+    if base in ('UIS_MODL', 'PLYDATA', 'PLADATA', 'STADATA', 'MSCTDATA', 'HEISDATA'):
+        return 'model_bundle_candidates', 'audit_model_dependencies'
+    if base in ('STADIUMS', 'FLDDATA'):
+        return 'stadium_field_candidates', 'upscale_and_map_branding'
+    if base in ('FONTS', 'UIS_FONT'):
+        return 'font_candidates', 'upscale_preserve_glyph_metrics'
+    if base in ('COACFACE', 'PLYRFACE'):
+        return 'portrait_candidates', 'upscale_original'
+    if base in ('ANIMDATA', 'LEAGUE', 'JERSEY', 'EXAMS', 'SUPERSIM', 'STRMDATA'):
+        return 'animation_or_game_data', 'audit_dependencies'
+    if name.startswith('DATA/') and name.endswith('.DAT'):
+        return 'mixed_visual_candidates', 'decode_before_deciding'
+    return 'runtime_or_index', 'audit_dependencies'
+
+
+ANNOTATIONS = ['width', 'height', 'entity_id', 'conference_id', 'uniform_slot', 'variant', 'target_scale', 'owner', 'notes']
+FIELDS = ['asset_id', 'parent_id', 'container', 'record_index', 'offset', 'stored_bytes', 'decoded_bytes',
+          'compression_method', 'signature', 'stored_sha256', 'kind_probe', 'family_hint', 'action',
+          'status', *ANNOTATIONS]
+
+
+def merge_annotations(row, previous):
+    if previous and previous['stored_sha256'] == row['stored_sha256']:
+        for key in ANNOTATIONS:
+            row[key] = previous.get(key, '')
+        if previous.get('status') not in ('indexed', 'needs_decode', 'empty_slot', 'parse_error'):
+            row['status'] = previous['status']
+        row['action'] = previous.get('action', row['action'])
+    return row
+
+
+def audit(iso, output):
+    image = Image(str(iso))
+    iso_hash = Span(image.file, 0, image.size).digest()
+    output.mkdir(parents=True, exist_ok=True)
+    prior = {}
+    csv_path = output / 'assets.csv'
+    if csv_path.exists():
+        with csv_path.open(newline='') as source:
+            prior = {row['asset_id']: row for row in csv.DictReader(source)}
+    assets, containers, references, errors = [], [], [], []
+
+    def add(row):
+        assets.append(merge_annotations(row, prior.get(row['asset_id'])))
+
+    for name, layer, sector, size in image.files():
+        span = Span(image.file, sector * 2048, size)
+        identity = f'{iso_hash}:L{layer.index}:{name}'
+        hint, action = family(name)
+        header = span.read(0, min(16, size))
+        container = dict(path=name, bytes=size, sector=sector, sha256=span.digest(),
+                         format=header[:4].hex(), family_hint=hint, action=action)
+        add(dict(asset_id=identity, parent_id=iso_hash, container=name, record_index='', offset=0,
+                 stored_bytes=size, decoded_bytes='', compression_method='', signature=header[:4].hex(),
+                 stored_sha256=container['sha256'], kind_probe='disc_file', family_hint=hint,
+                 action=action, status='indexed', width='', height=''))
+        try:
+            if header[:4] == b'TERF':
+                records, details = terf_records(span)
+                container['terf'] = details
+                for record in records:
+                    signature = span.read(record['offset'], min(4, record['bytes']))
+                    kind = 'compressed_record' if record['compression'] else {
+                        b'MMAP': 'MMAP_resource', b'DMF\0': 'DMF_resource', b'FNTS': 'FNTS_resource',
+                        b'DB\0\x08': 'database_resource'}.get(signature, 'unidentified_record')
+                    add(dict(asset_id=f"{identity}#{record['index']:05d}", parent_id=identity,
+                             container=name, record_index=record['index'], offset=record['offset'],
+                             stored_bytes=record['bytes'], decoded_bytes=record['decoded_bytes'],
+                             compression_method=record['compression'], signature=signature.hex(),
+                             stored_sha256=span.digest(record['offset'], record['bytes']), kind_probe=kind,
+                             family_hint=hint, action=action,
+                             status='needs_decode' if record['bytes'] else 'empty_slot', width='', height=''))
+            elif header[:4] == b'QL01':
+                names = qkl_references(span)
+                container['referenced_files'] = len(names)
+                references.extend(dict(container=name, file_index=i, reference=value) for i, value in enumerate(names))
+                container['remaining'] = 'DTLS descriptors and packed preload DATA need semantic decoding'
+            elif name.endswith('.QIX'):
+                container['remaining'] = 'module archive; child layout not decoded by this visual audit'
+        except (ValueError, UnicodeError, struct.error) as error:
+            errors.append(dict(container=name, error=str(error)))
+            container['error'] = str(error)
+        containers.append(container)
+    staged_csv = csv_path.with_suffix('.csv.tmp')
+    with staged_csv.open('w', newline='') as target:
+        writer = csv.DictWriter(target, FIELDS, extrasaction='raise')
+        writer.writeheader()
+        writer.writerows(assets)
+    staged_csv.replace(csv_path)
+    with (output / 'qkl-references.csv').open('w', newline='') as target:
+        writer = csv.DictWriter(target, ['container', 'file_index', 'reference'])
+        writer.writeheader()
+        writer.writerows(references)
+    records = [a for a in assets if a['record_index'] != '']
+    summary = dict(format=1, iso_sha256=iso_hash, iso_bytes=image.size, disc_files=len(containers),
+                   terf_containers=sum('terf' in c for c in containers), terf_record_slots=len(records),
+                   nonempty_terf_records=sum(bool(r['stored_bytes']) for r in records),
+                   probed_kinds=dict(Counter(r['kind_probe'] for r in records)),
+                   compression_methods=dict(Counter(r['compression_method'] for r in records)),
+                   qkl_references=len(references), errors=errors, containers=containers,
+                   coverage_note='Physical disc files and validated TERF slots indexed. Nested assets, decoded dimensions, model structure, school/conference mappings and QKL aliases are not yet complete.')
+    (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    image.file.close()
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--iso', required=True, type=Path)
+    parser.add_argument('--out', required=True, type=Path)
+    args = parser.parse_args()
+    summary = audit(args.iso, args.out)
+    print(json.dumps({k: v for k, v in summary.items() if k != 'containers'}, indent=2))
+    return bool(summary['errors'])
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

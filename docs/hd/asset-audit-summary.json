@@ -1,0 +1,1659 @@
+{
+  "format": 1,
+  "iso_sha256": "a8d633c1f0e9d408dbc2adbe86eeca75ff6a84bf1363b18d59dc39eb4444a345",
+  "iso_bytes": 2369945600,
+  "disc_files": 81,
+  "terf_containers": 60,
+  "terf_record_slots": 30044,
+  "nonempty_terf_records": 28627,
+  "probed_kinds": {
+    "unidentified_record": 18552,
+    "compressed_record": 7239,
+    "MMAP_resource": 3932,
+    "DMF_resource": 155,
+    "FNTS_resource": 18,
+    "database_resource": 148
+  },
+  "compression_methods": {
+    "0": 22805,
+    "5": 6808,
+    "1": 431
+  },
+  "qkl_references": 74,
+  "errors": [],
+  "containers": [
+    {
+      "path": "SYSTEM.CNF",
+      "bytes": 57,
+      "sector": 359,
+      "sha256": "bacbf79c4c62226c37d7c946442a7e63d124f0cae64fd6bf9b8a74c97b1d5656",
+      "format": "424f4f54",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SLUS_219.32",
+      "bytes": 5758608,
+      "sector": 360,
+      "sha256": "cc516371eba116f2e3fc39760980814b5be807ef828a3d4cca525349b87b9cdb",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "IOPRP300.IMG",
+      "bytes": 275345,
+      "sector": 3172,
+      "sha256": "02d314464c17c715d7e809297b0aba184173a98616b1fafeac27fe33fc480c82",
+      "format": "52455345",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/IOPRP300.IMG",
+      "bytes": 275345,
+      "sector": 3307,
+      "sha256": "02d314464c17c715d7e809297b0aba184173a98616b1fafeac27fe33fc480c82",
+      "format": "52455345",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/LGKBM.IRX",
+      "bytes": 12217,
+      "sector": 3442,
+      "sha256": "79dec365fbd033dc3c6d6cd827441b7c59d7bdb0a4b73652f9d747cf20bc7417",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/LIBSD.IRX",
+      "bytes": 30085,
+      "sector": 3448,
+      "sha256": "94915a3d9673e8a370e144ae493552d5e1f3956bb9ae5bd91e2da5f36c83ce7d",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/MCMAN.IRX",
+      "bytes": 103677,
+      "sector": 3463,
+      "sha256": "acdfe0f00ac589d1ebcd6e91228b038a28b5a171a518144269ad8f43170de8ae",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/MCSERV.IRX",
+      "bytes": 7713,
+      "sector": 3514,
+      "sha256": "6d39a475a6ef40b5fd7c0ba81b2f0237c10afbd1e5c41a7b1db1cc386e4b04bd",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/MTAPMAN.IRX",
+      "bytes": 10853,
+      "sector": 3518,
+      "sha256": "9ab9bf95f82a0ca71aec04284aee601ce8c4f14cc6d79b5cc62095395d4a3570",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/PADMAN.IRX",
+      "bytes": 45925,
+      "sector": 3524,
+      "sha256": "002d1428e87fcb0a8b99826d408e3bd524898183511a4374603c967fc2df5e01",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/SIO2MAN.IRX",
+      "bytes": 5217,
+      "sector": 3547,
+      "sha256": "739b8de6f3b739ef5036256fecf4d6274ba4caae195e81caa23506084dc83dcd",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/SNDDRV.IRX",
+      "bytes": 81600,
+      "sector": 3550,
+      "sha256": "613ea96a2bb0f16ebcf70c82f0d7f56003290c4dbe32234db63c24f1ddba62cc",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/USBD.IRX",
+      "bytes": 34993,
+      "sector": 3590,
+      "sha256": "3e443c652b3bf639139706ef8b6b8c11dc5a03308af956b05f97e69a4840fd8c",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "SYSTEM/USBKB.IRX",
+      "bytes": 12853,
+      "sector": 3608,
+      "sha256": "6226bfccb35a8d26bbbe5f139a6a87986e1cc37329a3ce84291d0e0b162a95bc",
+      "format": "7f454c46",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "DATA/ALLIRX.QIX",
+      "bytes": 1705977,
+      "sector": 3615,
+      "sha256": "44f11cfd25615948d8356e7ce9e8552471fcd29aeedc2d676720ce485e08525e",
+      "format": "01000000",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies",
+      "remaining": "module archive; child layout not decoded by this visual audit"
+    },
+    {
+      "path": "DATA/ANIMDATA.DAT",
+      "bytes": 24556480,
+      "sector": 4448,
+      "sha256": "daf360ef6b75624c14a064e44c212e86d3efcb78d0b4880a4c91bbe35fe4514c",
+      "format": "54455246",
+      "family_hint": "animation_or_game_data",
+      "action": "audit_dependencies",
+      "terf": {
+        "count": 1130,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 9088
+          },
+          "DATA": {
+            "offset": 9152,
+            "bytes": 24547328
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/CMNTDATA.DAT",
+      "bytes": 223552,
+      "sector": 16439,
+      "sha256": "ced363313e8328cadf9716c60038da79f03321ace6b2fb0ca1c72955bcb3c778",
+      "format": "54455246",
+      "family_hint": "audio",
+      "action": "keep_original",
+      "terf": {
+        "count": 30,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 256
+          },
+          "COMP": {
+            "offset": 320,
+            "bytes": 256
+          },
+          "DATA": {
+            "offset": 576,
+            "bytes": 222976
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/COACFACE.DAT",
+      "bytes": 411648,
+      "sector": 16549,
+      "sha256": "bfef6256ba2595ebe703e870674626e7b88caa104fafd0937d975bae54aab2ea",
+      "format": "54455246",
+      "family_hint": "portrait_candidates",
+      "action": "upscale_original",
+      "terf": {
+        "count": 18,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 2048
+          },
+          "DATA": {
+            "offset": 4096,
+            "bytes": 407552
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/CREDITS.DAT",
+      "bytes": 28672,
+      "sector": 16750,
+      "sha256": "1ff149c243c1ba6d58a3f916c4a7e43bde7242899471eac1ec0e9362c98bcc44",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 1,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 2048
+          },
+          "DATA": {
+            "offset": 4096,
+            "bytes": 24576
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/EXAMS.DAT",
+      "bytes": 182740,
+      "sector": 16764,
+      "sha256": "ca5ecc70d63d69ef1008b5f8d661fc7871360b23ef4befc6165a6db0910efe56",
+      "format": "54455246",
+      "family_hint": "animation_or_game_data",
+      "action": "audit_dependencies",
+      "terf": {
+        "count": 1238,
+        "alignment_hint": 4,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 9912
+          },
+          "DATA": {
+            "offset": 9928,
+            "bytes": 172812
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/FANDATA.DAT",
+      "bytes": 5906688,
+      "sector": 16854,
+      "sha256": "fa734a865bfe541131ec6799b18048b3e16202e52f6df43d25c883dc9f9f4a13",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 257,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 2112
+          },
+          "DATA": {
+            "offset": 2176,
+            "bytes": 5904512
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/FE.QKL",
+      "bytes": 9977300,
+      "sector": 19739,
+      "sha256": "d1216187e3844bacb27b7dfb1624a44ce7cec49b45089d1e13cbc7204cfd43b7",
+      "format": "514c3031",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies",
+      "referenced_files": 37,
+      "remaining": "DTLS descriptors and packed preload DATA need semantic decoding"
+    },
+    {
+      "path": "DATA/FESNDDAT.DAT",
+      "bytes": 67551232,
+      "sector": 24611,
+      "sha256": "9aec4e2dd96aa9798f4a7762d716dd8ab75772633933cedef18d635997945547",
+      "format": "54455246",
+      "family_hint": "audio",
+      "action": "keep_original",
+      "terf": {
+        "count": 16,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 2048
+          },
+          "DATA": {
+            "offset": 4096,
+            "bytes": 67547136
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/FLDDATA.DAT",
+      "bytes": 11944320,
+      "sector": 57595,
+      "sha256": "08e410b08df0a268e8f85d18b2ab8425001c7d798004fd6d3d548bc2e9daba95",
+      "format": "54455246",
+      "family_hint": "stadium_field_candidates",
+      "action": "upscale_and_map_branding",
+      "terf": {
+        "count": 1425,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 11456
+          },
+          "COMP": {
+            "offset": 11520,
+            "bytes": 11456
+          },
+          "DATA": {
+            "offset": 22976,
+            "bytes": 11921344
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/FONTS.DAT",
+      "bytes": 54384,
+      "sector": 63428,
+      "sha256": "a045cd73224d056d1c16ba91cfe0846e8a950ee910c894c086e34d561db94669",
+      "format": "54455246",
+      "family_hint": "font_candidates",
+      "action": "upscale_preserve_glyph_metrics",
+      "terf": {
+        "count": 5,
+        "alignment_hint": 4,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 48
+          },
+          "DATA": {
+            "offset": 64,
+            "bytes": 54320
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/GAME.QKL",
+      "bytes": 16324248,
+      "sector": 63455,
+      "sha256": "ddf642361516d9d31708e65830a500b0c717667b8051900487ec9a10b94cbbd7",
+      "format": "514c3031",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies",
+      "referenced_files": 28,
+      "remaining": "DTLS descriptors and packed preload DATA need semantic decoding"
+    },
+    {
+      "path": "DATA/GAMEDATA.DAT",
+      "bytes": 3851008,
+      "sector": 71426,
+      "sha256": "2cdb50e9795617b978a3902f4c34196d0ad523189b22e6f24dc8dcd6886846f1",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 150,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 1216
+          },
+          "DATA": {
+            "offset": 1280,
+            "bytes": 3849728
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/GCDATA.DAT",
+      "bytes": 2945344,
+      "sector": 73307,
+      "sha256": "fe613961f0f000480a080130184dca457361371a50b71b878fb85021c88cf47a",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 76,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 640
+          },
+          "COMP": {
+            "offset": 704,
+            "bytes": 640
+          },
+          "DATA": {
+            "offset": 1344,
+            "bytes": 2944000
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/HEISDATA.DAT",
+      "bytes": 322176,
+      "sector": 74746,
+      "sha256": "d8ad36cc6382d0bbf0aff0baab74b53bf0427d62a2638fa07e39f60a895fe268",
+      "format": "54455246",
+      "family_hint": "model_bundle_candidates",
+      "action": "audit_model_dependencies",
+      "terf": {
+        "count": 1,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 64
+          },
+          "DATA": {
+            "offset": 128,
+            "bytes": 322048
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/ICONS.DAT",
+      "bytes": 364928,
+      "sector": 74904,
+      "sha256": "f522c9539b669c023a844a23e466d4fd56461d93491053853feafe70b35bfb34",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 11,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 128
+          },
+          "DATA": {
+            "offset": 192,
+            "bytes": 364736
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/JERSEY.DAT",
+      "bytes": 20336,
+      "sector": 75083,
+      "sha256": "85f478f1a0a7cc91a158a972be4290d250c10ff28bed794a5176d81841489d90",
+      "format": "54455246",
+      "family_hint": "animation_or_game_data",
+      "action": "audit_dependencies",
+      "terf": {
+        "count": 7,
+        "alignment_hint": 4,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 64
+          },
+          "DATA": {
+            "offset": 80,
+            "bytes": 20256
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/LEAGUE.DAT",
+      "bytes": 1866692,
+      "sector": 75093,
+      "sha256": "cf430adceb0c3a14f04e4b0ee685cdbab342ec145cbbb873e33cffa6c82860e2",
+      "format": "54455246",
+      "family_hint": "animation_or_game_data",
+      "action": "audit_dependencies",
+      "terf": {
+        "count": 455,
+        "alignment_hint": 4,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 3648
+          },
+          "COMP": {
+            "offset": 3664,
+            "bytes": 3648
+          },
+          "DATA": {
+            "offset": 7312,
+            "bytes": 1859380
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/LOADDATA.DAT",
+      "bytes": 12763072,
+      "sector": 76005,
+      "sha256": "804693e0e20385c0d0bb4c9a0d63e835683b859216b955764f731160c0e7dc21",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 44,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 384
+          },
+          "COMP": {
+            "offset": 448,
+            "bytes": 384
+          },
+          "DATA": {
+            "offset": 832,
+            "bytes": 12762240
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/MOVIEDAT.DAT",
+      "bytes": 552709952,
+      "sector": 82237,
+      "sha256": "98bca95705278fec83dfb8a5e639bc3f1f65fa61e103daf5b26a4d7b300e9572",
+      "format": "54455246",
+      "family_hint": "video",
+      "action": "review_video_separately",
+      "terf": {
+        "count": 12,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 128
+          },
+          "DATA": {
+            "offset": 192,
+            "bytes": 552709760
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/MSCTDATA.DAT",
+      "bytes": 31667904,
+      "sector": 352115,
+      "sha256": "f9e8419d9baceb9e561e2e6b06fd998286c965a109f8c3cd3d4f94782416f3ce",
+      "format": "54455246",
+      "family_hint": "model_bundle_candidates",
+      "action": "audit_model_dependencies",
+      "terf": {
+        "count": 641,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 5184
+          },
+          "COMP": {
+            "offset": 5248,
+            "bytes": 5184
+          },
+          "DATA": {
+            "offset": 10432,
+            "bytes": 31657472
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/PL.QKL",
+      "bytes": 3123206,
+      "sector": 367578,
+      "sha256": "f8c16876da9801a9bf2187cf45e71989e3db00056cd60e8308b127259520329f",
+      "format": "514c3031",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies",
+      "referenced_files": 9,
+      "remaining": "DTLS descriptors and packed preload DATA need semantic decoding"
+    },
+    {
+      "path": "DATA/PLADATA.DAT",
+      "bytes": 1524608,
+      "sector": 369104,
+      "sha256": "1d0abc06baad8ed0bffc69f47c0ed3649b982564ad84483245405718a77b9a64",
+      "format": "54455246",
+      "family_hint": "model_bundle_candidates",
+      "action": "audit_model_dependencies",
+      "terf": {
+        "count": 891,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 7168
+          },
+          "COMP": {
+            "offset": 7232,
+            "bytes": 7168
+          },
+          "DATA": {
+            "offset": 14400,
+            "bytes": 1510208
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/PLYDATA.DAT",
+      "bytes": 1375488,
+      "sector": 369849,
+      "sha256": "9d3dce7d63ce3e2223ef14254d093979d5d75549e0bdf60134806573ad65a4ac",
+      "format": "54455246",
+      "family_hint": "model_bundle_candidates",
+      "action": "audit_model_dependencies",
+      "terf": {
+        "count": 35,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 320
+          },
+          "COMP": {
+            "offset": 384,
+            "bytes": 320
+          },
+          "DATA": {
+            "offset": 704,
+            "bytes": 1374784
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/PLYRFACE.DAT",
+      "bytes": 1480704,
+      "sector": 370521,
+      "sha256": "6b4810effb9684712e39810c6a6cb0999c96b0e20fd8991a7acbea3139abe662",
+      "format": "54455246",
+      "family_hint": "portrait_candidates",
+      "action": "upscale_original",
+      "terf": {
+        "count": 80,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 2048
+          },
+          "DATA": {
+            "offset": 4096,
+            "bytes": 1476608
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/SOUNDDAT.DAT",
+      "bytes": 540166144,
+      "sector": 371244,
+      "sha256": "2d0b27d6225efc5db70b167b5b21109a429fba01b758394bd293f37e3b73e8d8",
+      "format": "54455246",
+      "family_hint": "audio",
+      "action": "keep_original",
+      "terf": {
+        "count": 1160,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 10240
+          },
+          "DATA": {
+            "offset": 12288,
+            "bytes": 540153856
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/SPCHDATA.DAT",
+      "bytes": 631087104,
+      "sector": 634997,
+      "sha256": "2245a23cff8be6c21cbd441f46d0bb28b89bacbbe7d9eb27f74111b518755c18",
+      "format": "54455246",
+      "family_hint": "audio",
+      "action": "keep_original",
+      "terf": {
+        "count": 7614,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 61440
+          },
+          "DATA": {
+            "offset": 63488,
+            "bytes": 631023616
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/SPCHHDRS.DAT",
+      "bytes": 205496,
+      "sector": 943145,
+      "sha256": "52d14f4c72499ea078031e94de5b206d1deef7dc93b0bf7723e5e1b35c7fb5a4",
+      "format": "54455246",
+      "family_hint": "audio",
+      "action": "keep_original",
+      "terf": {
+        "count": 5816,
+        "alignment_hint": 4,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 46536
+          },
+          "DATA": {
+            "offset": 46552,
+            "bytes": 158944
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/STADATA.DAT",
+      "bytes": 19544128,
+      "sector": 943246,
+      "sha256": "42825224133ecf5bddd928b8ebef3e88fa68aa985503506b0bda7527123d0051",
+      "format": "54455246",
+      "family_hint": "model_bundle_candidates",
+      "action": "audit_model_dependencies",
+      "terf": {
+        "count": 1289,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 10368
+          },
+          "COMP": {
+            "offset": 10432,
+            "bytes": 10368
+          },
+          "DATA": {
+            "offset": 20800,
+            "bytes": 19523328
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/STADIUMS.DAT",
+      "bytes": 196780608,
+      "sector": 952790,
+      "sha256": "aa1fc008ef52315d2c8d4f21aaad7266ca3fd31d059627c093d91383de18fed6",
+      "format": "54455246",
+      "family_hint": "stadium_field_candidates",
+      "action": "upscale_and_map_branding",
+      "terf": {
+        "count": 2914,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 23360
+          },
+          "COMP": {
+            "offset": 23424,
+            "bytes": 23360
+          },
+          "DATA": {
+            "offset": 46784,
+            "bytes": 196733824
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/STRMDATA.DB",
+      "bytes": 2010096,
+      "sector": 1048875,
+      "sha256": "dc1910260d7250437b46f1c9e68ee2a48f649702a8c656ed7722483a57f11994",
+      "format": "44420008",
+      "family_hint": "animation_or_game_data",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "DATA/SUPERSIM.DAT",
+      "bytes": 12188,
+      "sector": 1049857,
+      "sha256": "1c586353977d305b08aae7668c58350b6d703e4052b9bc3a47ad287788cdc43b",
+      "format": "54455246",
+      "family_hint": "animation_or_game_data",
+      "action": "audit_dependencies",
+      "terf": {
+        "count": 12,
+        "alignment_hint": 4,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 104
+          },
+          "DATA": {
+            "offset": 120,
+            "bytes": 12068
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/TEMPLATE.DAT",
+      "bytes": 3532800,
+      "sector": 1049863,
+      "sha256": "fe2039ce4ea38840e199fe6faec1c7bc8c282000e54cde2b6672ca8a7f93db56",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 12,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 2048
+          },
+          "DATA": {
+            "offset": 4096,
+            "bytes": 3528704
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_ALL.DAT",
+      "bytes": 5802112,
+      "sector": 1051588,
+      "sha256": "8e987780c95b6c685fdb9ea20c8c7516eab06ea1862f6463e45a9ed345ef297f",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 31,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 256
+          },
+          "DATA": {
+            "offset": 320,
+            "bytes": 5801792
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_BGSP.DAT",
+      "bytes": 12607920,
+      "sector": 1054422,
+      "sha256": "59e519e132ac7191169df90a595c935c48a103485f5283136cca0000bc50e179",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 849,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 6800
+          },
+          "DATA": {
+            "offset": 6816,
+            "bytes": 12601104
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_CALI.DAT",
+      "bytes": 35936,
+      "sector": 1060579,
+      "sha256": "3dd40d32731f13caa9a22830a199c1c97ee61df74903f54250ceb3e45c34b5a8",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 17,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 144
+          },
+          "DATA": {
+            "offset": 160,
+            "bytes": 35776
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_CLBG.DAT",
+      "bytes": 628992,
+      "sector": 1060597,
+      "sha256": "f63300443061ed4bd57effb46433c2f2763c0c846c1fa1a0c275bfb81fe84df2",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 20,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 176
+          },
+          "DATA": {
+            "offset": 192,
+            "bytes": 628800
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_CLRS.DAT",
+      "bytes": 4240,
+      "sector": 1060905,
+      "sha256": "bad47d8a7e7fb926d695b0b273c0ca4fbe4b4315e0bdf69ea70cd05d4a205a09",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 5,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 48
+          },
+          "DATA": {
+            "offset": 64,
+            "bytes": 4176
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_COMN.DAT",
+      "bytes": 199760,
+      "sector": 1060908,
+      "sha256": "23ee8aaf49c843bd9b729b288daf6d058cf204337a4f91a977d4c9a45ef3f6bb",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 89,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 720
+          },
+          "DATA": {
+            "offset": 736,
+            "bytes": 199024
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_CRSC.DAT",
+      "bytes": 128160,
+      "sector": 1061006,
+      "sha256": "75b93963dcbdbaf24a8021a7330de2e64644f4431627525003627c2e24ba783e",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 23,
+        "alignment_hint": 16,
+        "chunks": {
+          "HSH1": {
+            "offset": 16,
+            "bytes": 128
+          },
+          "DIR1": {
+            "offset": 144,
+            "bytes": 192
+          },
+          "DATA": {
+            "offset": 336,
+            "bytes": 127824
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_DORM.DAT",
+      "bytes": 3026224,
+      "sector": 1061069,
+      "sha256": "ca2b524a5a97ab03a8efa0805ea1153ca9fbcf8d990b65d972138a0039508c8a",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 3,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 32
+          },
+          "DATA": {
+            "offset": 48,
+            "bytes": 3026176
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_FE.DAT",
+      "bytes": 507872,
+      "sector": 1062547,
+      "sha256": "5163bcb5f0374932607d5be4d3d724fcb8ef13d550cda083a16d70c3392c2754",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 56,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 464
+          },
+          "DATA": {
+            "offset": 480,
+            "bytes": 507392
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_FMV.DAT",
+      "bytes": 240,
+      "sector": 1062795,
+      "sha256": "4246e65616b9b7a95bf1955cc2d483defd2f4c7d1c6ca5ecd00d04702fd51532",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 8,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 80
+          },
+          "DATA": {
+            "offset": 96,
+            "bytes": 144
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_FONT.DAT",
+      "bytes": 318432,
+      "sector": 1062796,
+      "sha256": "3836d224d1b7b621cbbb90d6728341cb1d841ff53b80f049183ef0f1e032acf0",
+      "format": "54455246",
+      "family_hint": "font_candidates",
+      "action": "upscale_preserve_glyph_metrics",
+      "terf": {
+        "count": 14,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 128
+          },
+          "DATA": {
+            "offset": 144,
+            "bytes": 318288
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_GEAR.DAT",
+      "bytes": 6941136,
+      "sector": 1062952,
+      "sha256": "c62e4853d49ba5763fa708f2d931be9c7e37ad2013f547c265c98b26157ff792",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 396,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 3184
+          },
+          "DATA": {
+            "offset": 3200,
+            "bytes": 6937936
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_HEIS.DAT",
+      "bytes": 403632,
+      "sector": 1066342,
+      "sha256": "3ae51a7194792269cfaaad2a30a70170a1c27e96acce4ec987aeb4015c17e27a",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 13,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 112
+          },
+          "DATA": {
+            "offset": 128,
+            "bytes": 403504
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_IG.DAT",
+      "bytes": 72192,
+      "sector": 1066540,
+      "sha256": "713e919178915da7ec9b4caf67c2cf058de8b339982aea7735db9e2aa0cabbe0",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 24,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 208
+          },
+          "DATA": {
+            "offset": 224,
+            "bytes": 71968
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_LIBS.DAT",
+      "bytes": 864512,
+      "sector": 1066576,
+      "sha256": "2b43b907a0115d30c5896339f0843a8a31a8cc9ec8851db602d0d4a8d51ccea6",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 23,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 192
+          },
+          "DATA": {
+            "offset": 256,
+            "bytes": 864256
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_MAGT.DAT",
+      "bytes": 1276048,
+      "sector": 1066999,
+      "sha256": "c2391d74b6082e0ea3aad0dd703db1abe87816c63f89e1bd03c2aff009cbcaa6",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 67,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 544
+          },
+          "DATA": {
+            "offset": 560,
+            "bytes": 1275488
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_MCFL.DAT",
+      "bytes": 13470320,
+      "sector": 1067623,
+      "sha256": "05d845f1462ebf41f0c6a7cb8b1ccfd0db0286e6be16df65a0b0ea63e41888b8",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 411,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 3296
+          },
+          "DATA": {
+            "offset": 3312,
+            "bytes": 13467008
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_MMBG.DAT",
+      "bytes": 881200,
+      "sector": 1074201,
+      "sha256": "fb72714d9c50c14341287793c8987a083b760b32be4365b45e19e58f6215d088",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 34,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 288
+          },
+          "DATA": {
+            "offset": 304,
+            "bytes": 880896
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_MODL.DAT",
+      "bytes": 29987760,
+      "sector": 1074632,
+      "sha256": "ca36c662de0c23f087b2df5af85f5df0008323cbfe6216e281700e08bd464238",
+      "format": "54455246",
+      "family_hint": "model_bundle_candidates",
+      "action": "audit_model_dependencies",
+      "terf": {
+        "count": 114,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 928
+          },
+          "DATA": {
+            "offset": 944,
+            "bytes": 29986816
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_MYSH.DAT",
+      "bytes": 1014112,
+      "sector": 1089275,
+      "sha256": "ffc330b4ef99f397871b045906d9a1abb8dd3a82d56c5d0a979cc2f06fe814ba",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 1,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 16
+          },
+          "DATA": {
+            "offset": 32,
+            "bytes": 1014080
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_PDST.DAT",
+      "bytes": 37008,
+      "sector": 1089771,
+      "sha256": "df6ad24c42afdca8e8e3411ba8cfa239a8b3cd42d525012807e45235e8ecf493",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 74,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 608
+          },
+          "DATA": {
+            "offset": 624,
+            "bytes": 36384
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_POPS.DAT",
+      "bytes": 459372,
+      "sector": 1089790,
+      "sha256": "345fe25dbf27b818b3c172aeae55233f92c3b7d6ece3e3ab2f0b4e3710f2e6e8",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 45,
+        "alignment_hint": 4,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 368
+          },
+          "COMP": {
+            "offset": 384,
+            "bytes": 368
+          },
+          "DATA": {
+            "offset": 752,
+            "bytes": 458620
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_RCIC.DAT",
+      "bytes": 21664,
+      "sector": 1090015,
+      "sha256": "636e50bf13df2f20d0e18f402add8306c375b0550fe16b088a663c3a50a92ccf",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 8,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 80
+          },
+          "DATA": {
+            "offset": 96,
+            "bytes": 21568
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_SHPH.DAT",
+      "bytes": 1591168,
+      "sector": 1090026,
+      "sha256": "cfaccf5b7161ff11d27902108689dcd473e407206e5c4a6c716e00deb62d8aa6",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 205,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 1664
+          },
+          "DATA": {
+            "offset": 1728,
+            "bytes": 1589440
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_SMAP.DAT",
+      "bytes": 32784,
+      "sector": 1090803,
+      "sha256": "2524275efd0c03a300ddfca160b0ea562ddd1f785bc225be5b41a166dd7e51a6",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 52,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 432
+          },
+          "DATA": {
+            "offset": 448,
+            "bytes": 32336
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_STAD.DAT",
+      "bytes": 3280656,
+      "sector": 1090820,
+      "sha256": "3d4108f06e851dad54404106c50d281f2138514f188a9f86d750a8701e1cc926",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 245,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 1968
+          },
+          "DATA": {
+            "offset": 1984,
+            "bytes": 3278672
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_STIM.DAT",
+      "bytes": 3737728,
+      "sector": 1092422,
+      "sha256": "f2ce2cdfbda9b40aa0c528867caf888b9bbed71a51192fd877031c16aab35432",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 120,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 1024
+          },
+          "DATA": {
+            "offset": 1088,
+            "bytes": 3736640
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_SWOI.DAT",
+      "bytes": 8192,
+      "sector": 1094248,
+      "sha256": "252a372b3093e7e723e9004512775c4b1ef3d584c5f01367718352c8366ad426",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 1,
+        "alignment_hint": 2048,
+        "chunks": {
+          "DIR1": {
+            "offset": 2048,
+            "bytes": 2048
+          },
+          "DATA": {
+            "offset": 4096,
+            "bytes": 4096
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_TMLO.DAT",
+      "bytes": 862768,
+      "sector": 1094252,
+      "sha256": "af94281abe4cca120cffd0ff9b8d2091431fc89face57996ed7c60447b307943",
+      "format": "54455246",
+      "family_hint": "school_conference_logo_candidates",
+      "action": "modern_logo_after_mapping",
+      "terf": {
+        "count": 401,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 3216
+          },
+          "COMP": {
+            "offset": 3232,
+            "bytes": 3216
+          },
+          "DATA": {
+            "offset": 6448,
+            "bytes": 856320
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_TRPH.DAT",
+      "bytes": 990432,
+      "sector": 1094674,
+      "sha256": "aff31cc6c5432b701501eed1383cb05694a612cd7b9dce7ef6765eaec2d59462",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 129,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 1040
+          },
+          "DATA": {
+            "offset": 1056,
+            "bytes": 989376
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UIS_UGBG.DAT",
+      "bytes": 67184,
+      "sector": 1095158,
+      "sha256": "c46e83c9b9ea82a8adb1f2ee375fc00d4572e6b2712b9fb736bae0b238429cc4",
+      "format": "54455246",
+      "family_hint": "mixed_visual_candidates",
+      "action": "decode_before_deciding",
+      "terf": {
+        "count": 20,
+        "alignment_hint": 16,
+        "chunks": {
+          "DIR1": {
+            "offset": 16,
+            "bytes": 176
+          },
+          "DATA": {
+            "offset": 192,
+            "bytes": 66992
+          }
+        }
+      }
+    },
+    {
+      "path": "DATA/UNIFORM.DAT",
+      "bytes": 126945472,
+      "sector": 1095191,
+      "sha256": "1687437e4155e330422b7379565c31f6d485618ea165597be4b5706586418b30",
+      "format": "54455246",
+      "family_hint": "uniform_candidates",
+      "action": "modern_uniform",
+      "terf": {
+        "count": 1206,
+        "alignment_hint": 64,
+        "chunks": {
+          "DIR1": {
+            "offset": 64,
+            "bytes": 9664
+          },
+          "COMP": {
+            "offset": 9728,
+            "bytes": 9664
+          },
+          "DATA": {
+            "offset": 19392,
+            "bytes": 126926080
+          }
+        }
+      }
+    },
+    {
+      "path": "CNF/ICON_EN.SYS",
+      "bytes": 964,
+      "sector": 1157177,
+      "sha256": "c16b6c289ed4bfe689a946a472b3a6538c728af8b97e89a61e6826429f4ec407",
+      "format": "50533244",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    },
+    {
+      "path": "CNF/SYS_NET.ICO",
+      "bytes": 33688,
+      "sector": 1157178,
+      "sha256": "81a1ca7be743bbeea91f0674cde930f8ab956458151d9525ba7dd89ce32a0157",
+      "format": "00000100",
+      "family_hint": "runtime_or_index",
+      "action": "audit_dependencies"
+    }
+  ],
+  "coverage_note": "Physical disc files and validated TERF slots indexed. Nested assets, decoded dimensions, model structure, school/conference mappings and QKL aliases are not yet complete."
+}
