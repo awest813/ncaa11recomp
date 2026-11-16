@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <stdexcept>
 #include <string>
@@ -648,9 +649,35 @@ void kick(bool draw) {
     const int needed = prim == 0 ? 1 : (prim == 1 || prim == 2 || prim == 6) ? 2 : prim == 7 ? 1 : 3;
     if (s.count < needed) return;
     if (draw) {
-        if (cpu_raster()) raster::draw(s, s.queue, needed);
+        const Vertex *vertices = s.queue;
+        Vertex rounded[3];
+        const auto attr = (s.prmodecont & 1u) ? s.prim : ((s.prim & 7u) | (s.prmode & ~7ull));
+        bool equal_z = true;
+        for (int i = 1; i < needed; ++i) equal_z &= s.queue[i].z == s.queue[0].z;
+        if ((attr & 16u) && !(attr & 256u) && (prim == 6 || equal_z)) {
+            // Hardware-derived GS input precision (PCSX2 v2.8.2,
+            // GSState::FlushPrim). Preserve strip/fan and snapshot input state.
+            std::copy_n(s.queue, needed, rounded);
+            for (int i = needed - 1; i >= 0; --i) {
+                auto &v = rounded[i];
+                if (prim == 6 && i == 0) v.q = rounded[1].q;
+                const auto q = std::bit_cast<std::uint32_t>(v.q);
+                const int eq = (q >> 23) & 255;
+                const auto truncate = [eq](float f) {
+                    const auto bits = std::bit_cast<std::uint32_t>(f);
+                    const int exponent = (bits >> 23) & 255;
+                    const int amount = std::min(23, 9 + std::max(0, eq - exponent));
+                    return std::bit_cast<float>(bits & ~((1u << amount) - 1));
+                };
+                v.s = truncate(v.s);
+                v.t = truncate(v.t);
+                v.q = std::bit_cast<float>(q & ~255u);
+            }
+            vertices = rounded;
+        }
+        if (cpu_raster()) raster::draw(s, vertices, needed);
 #ifdef PS2_GPU
-        if (gpu_on()) gpu::draw(s, s.queue, needed);
+        if (gpu_on()) gpu::draw(s, vertices, needed);
 #endif
         capture::prim(s, needed);
         ++g_primitives;

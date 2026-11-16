@@ -35,8 +35,14 @@ def make_dump():
               (1, 0x80302010), (5, 0), (5, (64 * 16) | ((64 * 16) << 16))]
     packet = struct.pack('<QQ', len(values) | (1 << 15) | (1 << 60), 14)
     packet += b''.join(struct.pack('<QQ', value, register) for register, value in values)
-    result += struct.pack('<BBI', 0, 2, len(packet)) + packet
     for frame in range(4):
+        # Change the image before every VSync to calibrate screenshot labels.
+        # GSRunner updates its filename counter after posting that VSync, so
+        # frame00001 is the second VSync, not the first.
+        color = 0x80000000 | ((frame + 1) * 32) | (((frame + 1) * 16) << 8) | (((frame + 1) * 8) << 16)
+        changing_packet = bytearray(packet)
+        struct.pack_into('<Q', changing_packet, 16 + 8 * 16, color)
+        result += struct.pack('<BBI', 0, 2, len(changing_packet)) + changing_packet
         reg(0x1000, 0x551B4000 | ((frame & 1) << 13))
         result += b'\3' + regs + bytes([1, frame & 1])
     return result
@@ -126,16 +132,19 @@ def smoke(runner, workdir):
     if [p.name for p in files] != ['sprite_frame00001.png', 'sprite_frame00002.png', 'sprite_frame00003.png']:
         raise ValueError('Missing or unexpected reference frames')
     frames = []
-    for path in files:
+    for vsync_ordinal, path in enumerate(files, 2):
         width, height, rgb = read_png(path)
-        if (width, height) != (64, 64) or rgb != bytes([16, 32, 48]) * (64 * 64):
+        expected = bytes([vsync_ordinal * 32, vsync_ordinal * 16, vsync_ordinal * 8])
+        if (width, height) != (64, 64) or rgb != expected * (64 * 64):
             raise ValueError('Reference sprite pixels differ: ' + str(path))
         frames.append(dict(path=str(path), width=width, height=height,
                            sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                           rgb_sha256=hashlib.sha256(rgb).hexdigest(), exact_pixels=64 * 64))
+                           rgb_sha256=hashlib.sha256(rgb).hexdigest(), exact_pixels=64 * 64,
+                           vsync_ordinal=vsync_ordinal, expected_rgb=list(expected)))
     report = dict(kind='synthetic_gs_dump_transport_smoke', passed=True, command=command,
                   runner_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
                   dump_sha256=hashlib.sha256(source.read_bytes()).hexdigest(), frames=frames,
+                  screenshot_label_equals_vsync_ordinal_minus_one=True,
                   game_rendering_accuracy_proven=False, hardware_rendering_accuracy_proven=False)
     (workdir / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return report

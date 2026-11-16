@@ -94,6 +94,13 @@ integer edge tests. Constant channels must remain exact even while another
 channel varies; an alpha gradient must retain its range. The old CPU and GPU
 controls fail this same test. See `fixtures/gs-constant-color-reference.json`.
 Constant depth must neither drift nor reject coplanar pixels.
+`gs_stq_precision` and its GPU variant exercise actual GS register submission,
+not direct raster calls. Twenty-four scenes cover triangles, strips, fans,
+sprites, both PRMODE selectors, varying-depth/fixed-UV controls, sprite Q2 and
+unchanged shared input vertices. The old GS input path fails both backends.
+`scripts/gs_stq_reference.py --runner <gsrunner> --workdir <new-directory>`
+checks the same 24 texel-boundary anchors in three independently rendered frames.
+See `fixtures/gs-stq-reference.json` for provenance and coverage limits.
 `spu2_mix_test` drives actual ADPCM voices,
 scheduled SPU ticks and stereo output through quiet/loud mixes, positive/negative
 samples and signed master gains. It catches master-volume overflow before
@@ -335,8 +342,11 @@ The optional `scripts/gs_reference_smoke.py` uses an external PCSX2 GSRunner,
 not CTest's internal rasterizer. See `fixtures/gs-full-frame-reference.json`.
 It generates a ROM-free v8 GS dump, forces software/surfaceless replay into a
 new directory, checks PNG CRCs/encoding and requires three exact 64×64 RGB
-outputs. It rejects missing/stale output; no-op-renderer and corrupt-PNG negative
-controls were exercised. Its game-frame audit is provisional and currently
-fails 99%; it must not be counted as another passing internal GPU test group.
+outputs, using a different color at every VSync. This calibrates screenshot
+labels: file label N contains VSync N+1. It rejects missing/stale output;
+no-op-renderer and corrupt-PNG negative controls were exercised. Four calibrated
+cold-boot game samples now exceed 99%; broader independent scene/hardware
+qualification remains open. These optional external checks are separate from
+the internal CTest groups.
 The one-line reference-runner host patch selects the current `Backend=Null`
 setting so graphics validation does not open device audio.

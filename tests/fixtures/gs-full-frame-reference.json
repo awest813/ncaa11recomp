@@ -17,14 +17,14 @@
     "precompiled_headers": false
   },
   "smoke_script": "scripts/gs_reference_smoke.py",
-  "smoke_script_sha256": "c84528c412191408f2b8fa466eb27d7121987dd9f14183800f0fcd69e7f4eb85",
-  "smoke_report": "build/reference-smoke-final/report.json",
+  "smoke_script_sha256": "fff04e5ca5f4c0a80e57eda331404c4bc621a44d7b84bcedfa55882aa5a6cd66",
+  "smoke_report": "build/reference-smoke-vsync-labels/report.json",
   "smoke_exact_pixels": 12288,
   "smoke_negative_controls": [
     "No-op runner with exit zero rejected for missing frames",
     "PNG with corrupt chunk CRC rejected"
   ],
-  "capture_report": "games/ncaa11/constant-color-audit.json",
+  "capture_report": "games/ncaa11/stq-audit.json",
   "capture_first_field": 38,
   "captured_vsyncs": 1162,
   "captured_transfers": 70195,
@@ -38,9 +38,9 @@
   "aligned_samples": [
     {
       "field": 300,
-      "reference_frame": 262,
+      "reference_frame": 261,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00262.png",
+      "reference_path": "build/reference-ncaa-cold-stq/reference-ntsc-output/ncaa-cold-ntsc_frame00261.png",
       "reference_sha256": "6580ad19512f9515fcbd6a8be9be63541971ab8b4af8b2145d29b6f0254fc5f6",
       "pixels": 286720,
       "exact_pixels": 286720,
@@ -49,246 +49,249 @@
       "worst_channel_error": 0,
       "mean_absolute_channel_error": 0.0,
       "error_bounds": null,
-      "worst_tiles": []
+      "worst_tiles": [],
+      "legacy_field_offset": -1
     },
     {
       "field": 600,
-      "reference_frame": 562,
+      "reference_frame": 561,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00562.png",
-      "reference_sha256": "0422a0b9e1b07e2d83bed20e00d358d25e70e0ac0e77e9781c5a4344c7b9a0d5",
+      "reference_path": "build/reference-ncaa-cold-stq/reference-ntsc-output/ncaa-cold-ntsc_frame00561.png",
+      "reference_sha256": "e84d274d1ee67bbbe4c859b4a721404cbe9fcc989bbd370c3123dedad06044a4",
       "pixels": 286720,
-      "exact_pixels": 102266,
-      "pixels_over_tolerance": 130282,
-      "agreement_percent": 54.561244419642854,
-      "worst_channel_error": 182,
-      "mean_absolute_channel_error": 5.336328125,
+      "exact_pixels": 286326,
+      "pixels_over_tolerance": 128,
+      "agreement_percent": 99.95535714285714,
+      "worst_channel_error": 10,
+      "mean_absolute_channel_error": 0.002076357886904762,
       "error_bounds": [
-        0,
-        0,
-        639,
-        447
+        338,
+        50,
+        585,
+        407
       ],
       "worst_tiles": [
-        {
-          "tile": [
-            6,
-            1
-          ],
-          "errors": 3344
-        },
-        {
-          "tile": [
-            6,
-            4
-          ],
-          "errors": 3198
-        },
         {
           "tile": [
             8,
             2
           ],
-          "errors": 3188
+          "errors": 24
         },
         {
           "tile": [
-            6,
+            8,
             3
           ],
-          "errors": 3092
+          "errors": 22
         },
         {
           "tile": [
-            5,
-            3
+            8,
+            6
           ],
-          "errors": 3088
+          "errors": 22
         },
         {
           "tile": [
-            6,
+            8,
             5
           ],
-          "errors": 3076
-        },
-        {
-          "tile": [
-            7,
-            3
-          ],
-          "errors": 3068
+          "errors": 20
         },
         {
           "tile": [
             8,
             4
           ],
-          "errors": 2998
+          "errors": 16
+        },
+        {
+          "tile": [
+            8,
+            0
+          ],
+          "errors": 4
+        },
+        {
+          "tile": [
+            6,
+            3
+          ],
+          "errors": 4
+        },
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 4
         }
-      ]
+      ],
+      "legacy_field_offset": -1
     },
     {
       "field": 900,
-      "reference_frame": 862,
+      "reference_frame": 861,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00862.png",
-      "reference_sha256": "ddabaf28e76510c4455be52de9132595558bf2d16ee9f8306becc79b0082fc1d",
+      "reference_path": "build/reference-ncaa-cold-stq/reference-ntsc-output/ncaa-cold-ntsc_frame00861.png",
+      "reference_sha256": "9832127ea435ed6143ea9a97bf57efd4d5deb91bf3d38f229e4d7122ec19eb86",
       "pixels": 286720,
-      "exact_pixels": 97202,
-      "pixels_over_tolerance": 142464,
-      "agreement_percent": 50.31250000000001,
-      "worst_channel_error": 175,
-      "mean_absolute_channel_error": 6.537295386904762,
+      "exact_pixels": 285970,
+      "pixels_over_tolerance": 202,
+      "agreement_percent": 99.92954799107143,
+      "worst_channel_error": 11,
+      "mean_absolute_channel_error": 0.004094587053571429,
       "error_bounds": [
-        0,
-        0,
-        639,
+        239,
+        14,
+        618,
         447
       ],
       "worst_tiles": [
         {
           "tile": [
-            6,
-            4
+            9,
+            2
           ],
-          "errors": 3314
+          "errors": 42
         },
         {
           "tile": [
             6,
             1
           ],
-          "errors": 3296
+          "errors": 30
         },
         {
           "tile": [
             9,
-            2
+            7
           ],
-          "errors": 3260
+          "errors": 28
         },
         {
           "tile": [
-            9,
+            3,
             4
           ],
-          "errors": 3244
+          "errors": 18
         },
         {
           "tile": [
-            7,
+            9,
+            1
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            9,
             3
           ],
-          "errors": 3210
+          "errors": 10
         },
         {
           "tile": [
-            5,
-            3
+            6,
+            7
           ],
-          "errors": 3160
+          "errors": 10
         },
         {
           "tile": [
-            7,
-            5
-          ],
-          "errors": 3140
-        },
-        {
-          "tile": [
-            8,
+            6,
             2
           ],
-          "errors": 2988
+          "errors": 8
         }
-      ]
+      ],
+      "legacy_field_offset": -1
     },
     {
       "field": 1200,
-      "reference_frame": 1162,
+      "reference_frame": 1161,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame01162.png",
+      "reference_path": "build/reference-ncaa-cold-stq/reference-ntsc-output/ncaa-cold-ntsc_frame01161.png",
       "reference_sha256": "b8b5ebb0a81e5011695033db7932da2a3692c7394a8558f4da26d9b2b60bb66a",
       "pixels": 286720,
-      "exact_pixels": 271322,
-      "pixels_over_tolerance": 4710,
-      "agreement_percent": 98.35728236607143,
-      "worst_channel_error": 14,
-      "mean_absolute_channel_error": 0.10251116071428572,
+      "exact_pixels": 285970,
+      "pixels_over_tolerance": 202,
+      "agreement_percent": 99.92954799107143,
+      "worst_channel_error": 11,
+      "mean_absolute_channel_error": 0.004094587053571429,
       "error_bounds": [
-        33,
-        10,
-        639,
+        239,
+        14,
+        618,
         447
       ],
       "worst_tiles": [
         {
           "tile": [
-            1,
-            7
+            9,
+            2
           ],
-          "errors": 294
-        },
-        {
-          "tile": [
-            4,
-            4
-          ],
-          "errors": 196
-        },
-        {
-          "tile": [
-            7,
-            1
-          ],
-          "errors": 194
-        },
-        {
-          "tile": [
-            7,
-            5
-          ],
-          "errors": 190
-        },
-        {
-          "tile": [
-            7,
-            4
-          ],
-          "errors": 184
-        },
-        {
-          "tile": [
-            2,
-            3
-          ],
-          "errors": 178
-        },
-        {
-          "tile": [
-            2,
-            7
-          ],
-          "errors": 174
+          "errors": 42
         },
         {
           "tile": [
             6,
+            1
+          ],
+          "errors": 30
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 28
+        },
+        {
+          "tile": [
+            3,
             4
           ],
-          "errors": 152
+          "errors": 18
+        },
+        {
+          "tile": [
+            9,
+            1
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            9,
+            3
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            6,
+            2
+          ],
+          "errors": 8
         }
-      ]
+      ],
+      "legacy_field_offset": -1
     }
   ],
-  "all_samples_reach_99_percent": false,
+  "all_samples_reach_99_percent": true,
   "open_findings": [
-    "HLE SetGsCrt does not supply GS SMODE1; renderer replay needs traced NTSC metadata",
-    "Field/display parity remains unresolved on intermediate captures",
-    "Stable title-screen sample remains below 99 percent even with NTSC metadata",
-    "Gameplay, replay, uniforms, weather and other scene coverage not yet captured"
+    "HLE SetGsCrt does not supply GS SMODE1; independent replay still needs traced NTSC metadata",
+    "Gameplay, replay, uniforms, weather and mixed-depth batch independent coverage remains incomplete",
+    "Physical field/interlacing and console rendering qualification remain open"
   ],
   "hardware_accuracy_proven": false,
   "hardware_audio_accuracy_proven": false,
@@ -558,5 +561,267 @@
     "manifest": "tests/fixtures/gs-constant-color-reference.json",
     "report": "games/ncaa11/constant-color-audit.json"
   },
-  "capture_input_note": "After correction, six readback-dependent image uploads differ; new reference replay uses the corrected capture. Original source/captures are retained."
+  "capture_input_note": "Fresh STQ-corrected replay includes 65433 changed image bytes; all register/control and nontransfer events match the previous capture. Prior uncalibrated reports remain preserved.",
+  "pre_stq_uncalibrated_samples": [
+    {
+      "field": 300,
+      "reference_frame": 262,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00262.png",
+      "reference_sha256": "6580ad19512f9515fcbd6a8be9be63541971ab8b4af8b2145d29b6f0254fc5f6",
+      "pixels": 286720,
+      "exact_pixels": 286720,
+      "pixels_over_tolerance": 0,
+      "agreement_percent": 100.0,
+      "worst_channel_error": 0,
+      "mean_absolute_channel_error": 0.0,
+      "error_bounds": null,
+      "worst_tiles": []
+    },
+    {
+      "field": 600,
+      "reference_frame": 562,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00562.png",
+      "reference_sha256": "0422a0b9e1b07e2d83bed20e00d358d25e70e0ac0e77e9781c5a4344c7b9a0d5",
+      "pixels": 286720,
+      "exact_pixels": 102266,
+      "pixels_over_tolerance": 130282,
+      "agreement_percent": 54.561244419642854,
+      "worst_channel_error": 182,
+      "mean_absolute_channel_error": 5.336328125,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            6,
+            1
+          ],
+          "errors": 3344
+        },
+        {
+          "tile": [
+            6,
+            4
+          ],
+          "errors": 3198
+        },
+        {
+          "tile": [
+            8,
+            2
+          ],
+          "errors": 3188
+        },
+        {
+          "tile": [
+            6,
+            3
+          ],
+          "errors": 3092
+        },
+        {
+          "tile": [
+            5,
+            3
+          ],
+          "errors": 3088
+        },
+        {
+          "tile": [
+            6,
+            5
+          ],
+          "errors": 3076
+        },
+        {
+          "tile": [
+            7,
+            3
+          ],
+          "errors": 3068
+        },
+        {
+          "tile": [
+            8,
+            4
+          ],
+          "errors": 2998
+        }
+      ]
+    },
+    {
+      "field": 900,
+      "reference_frame": 862,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00862.png",
+      "reference_sha256": "ddabaf28e76510c4455be52de9132595558bf2d16ee9f8306becc79b0082fc1d",
+      "pixels": 286720,
+      "exact_pixels": 97202,
+      "pixels_over_tolerance": 142464,
+      "agreement_percent": 50.31250000000001,
+      "worst_channel_error": 175,
+      "mean_absolute_channel_error": 6.537295386904762,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            6,
+            4
+          ],
+          "errors": 3314
+        },
+        {
+          "tile": [
+            6,
+            1
+          ],
+          "errors": 3296
+        },
+        {
+          "tile": [
+            9,
+            2
+          ],
+          "errors": 3260
+        },
+        {
+          "tile": [
+            9,
+            4
+          ],
+          "errors": 3244
+        },
+        {
+          "tile": [
+            7,
+            3
+          ],
+          "errors": 3210
+        },
+        {
+          "tile": [
+            5,
+            3
+          ],
+          "errors": 3160
+        },
+        {
+          "tile": [
+            7,
+            5
+          ],
+          "errors": 3140
+        },
+        {
+          "tile": [
+            8,
+            2
+          ],
+          "errors": 2988
+        }
+      ]
+    },
+    {
+      "field": 1200,
+      "reference_frame": 1162,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame01162.png",
+      "reference_sha256": "b8b5ebb0a81e5011695033db7932da2a3692c7394a8558f4da26d9b2b60bb66a",
+      "pixels": 286720,
+      "exact_pixels": 271322,
+      "pixels_over_tolerance": 4710,
+      "agreement_percent": 98.35728236607143,
+      "worst_channel_error": 14,
+      "mean_absolute_channel_error": 0.10251116071428572,
+      "error_bounds": [
+        33,
+        10,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            1,
+            7
+          ],
+          "errors": 294
+        },
+        {
+          "tile": [
+            4,
+            4
+          ],
+          "errors": 196
+        },
+        {
+          "tile": [
+            7,
+            1
+          ],
+          "errors": 194
+        },
+        {
+          "tile": [
+            7,
+            5
+          ],
+          "errors": 190
+        },
+        {
+          "tile": [
+            7,
+            4
+          ],
+          "errors": 184
+        },
+        {
+          "tile": [
+            2,
+            3
+          ],
+          "errors": 178
+        },
+        {
+          "tile": [
+            2,
+            7
+          ],
+          "errors": 174
+        },
+        {
+          "tile": [
+            6,
+            4
+          ],
+          "errors": 152
+        }
+      ]
+    }
+  ],
+  "pre_stq_capture_report": "games/ncaa11/constant-color-audit.json",
+  "mapping": "For a capture starting after native field38, native field F maps to VSync ordinal F-38 and GSRunner screenshot F-39. Synthetic unique-color calibration fixes this before comparisons, not by selecting the nearest image.",
+  "mapping_calibration_report": "build/reference-smoke-vsync-labels/report.json",
+  "original_smoke_script_sha256": "c84528c412191408f2b8fa466eb27d7121987dd9f14183800f0fcd69e7f4eb85",
+  "original_smoke_report": "build/reference-smoke-final/report.json",
+  "stq_correction": "tests/fixtures/gs-stq-reference.json",
+  "all_four_cold_samples_reach_99_percent": true,
+  "whole_game_target_met": false,
+  "pre_stq_open_findings": [
+    "HLE SetGsCrt does not supply GS SMODE1; renderer replay needs traced NTSC metadata",
+    "Field/display parity remains unresolved on intermediate captures",
+    "Stable title-screen sample remains below 99 percent even with NTSC metadata",
+    "Gameplay, replay, uniforms, weather and other scene coverage not yet captured"
+  ]
 }

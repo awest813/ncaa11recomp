@@ -14,9 +14,18 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Twelve current internal stadium comparisons reach 99.639%; independent stable-title agreement improves to 98.357% after constant-color correction | Correct remaining pixels and field/presentation behavior, expand independent scene coverage and qualify console capture; target is unmet |
+| Rendering ≥99% | Four calibrated independent cold-boot samples reach 99.930% or better after ST/Q precision correction; twelve internal stadium comparisons reach 99.976% | Expand independent stadium/replay/weather/mixed-depth coverage, bound residual errors and qualify console captures; whole-game target remains unmet |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
+
+Current reference calibration uses distinct colors at successive VSyncs:
+GSRunner screenshot `frame00001` contains the second VSync. Therefore native
+field F maps to screenshot F−39 for the cold trace beginning at field 38.
+This replaces the earlier F−38 assumption, with the original reports retained.
+No best-neighbor selection or image transform is used. The fresh replay includes
+65,433 changed image-upload bytes after ST/Q correction; all register/control
+traffic and nontransfer events match. The title has 202 pixels outside tolerance
+two, maximum channel error 11. See `tests/fixtures/gs-stq-reference.json`.
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
 48,000 Hz, two-channel SDL device with 1,024-frame buffers. Its observed throughput

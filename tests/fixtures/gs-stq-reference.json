@@ -1,0 +1,76 @@
+{
+  "correction": "Hardware-derived ST/Q input precision before CPU and GPU draws",
+  "source_hashes": {
+    "runtime/src/gs/gs.cpp": "46fc4f34740e9fa105cdb57c456ce3d99463d7a5961d4238513f8fd42ad9c2d3",
+    "tests/gs_stq_precision_test.cpp": "fb4d23edebd60f7bb91f99d5c9cd41746daee0dcff2e281a794413e04fd415b7",
+    "scripts/gs_reference_smoke.py": "fff04e5ca5f4c0a80e57eda331404c4bc621a44d7b84bcedfa55882aa5a6cd66",
+    "scripts/gs_stq_reference.py": "4dcd5ce09da13609a13a6ed640b510f356aeb95a470c159ccabc5cf8e5c2104c"
+  },
+  "reference_source_url": "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSState.cpp",
+  "reference_methods": [
+    "CalcMask",
+    "FlushPrim"
+  ],
+  "reference_source_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
+  "report": "games/ncaa11/stq-audit.json",
+  "cpu_scenes": 24,
+  "gpu_scenes": 24,
+  "independent_reference_scenes": 24,
+  "independent_reference_frames": 3,
+  "ctest_groups": 55,
+  "negative_controls": [
+    {
+      "args": [],
+      "returncode": 1,
+      "stderr": "CPU STQ primitive 3 PRMODE 0 control 0: 80302010 expected 80605040\n"
+    },
+    {
+      "args": [
+        "--gpu"
+      ],
+      "returncode": 1,
+      "stderr": "[gpu] Apple M1 ()\nGPU STQ primitive 3 PRMODE 0 control 0: 80302010 expected 80605040\n"
+    }
+  ],
+  "screenshot_calibration": "scripts/gs_reference_smoke.py",
+  "screenshot_label_equals_vsync_ordinal_minus_one": true,
+  "mapping": "For a capture starting after native field38, native field F maps to VSync ordinal F-38 and GSRunner screenshot F-39. Synthetic unique-color calibration fixes this before comparisons, not by selecting the nearest image.",
+  "rgb_channel_tolerance": 2,
+  "calibrated_cold_samples": [
+    {
+      "field": 300,
+      "before_percent": 100.0,
+      "after_percent": 100.0,
+      "pixels_over_tolerance": 0,
+      "worst_channel_error": 0
+    },
+    {
+      "field": 600,
+      "before_percent": 98.6669921875,
+      "after_percent": 99.95535714285714,
+      "pixels_over_tolerance": 128,
+      "worst_channel_error": 10
+    },
+    {
+      "field": 900,
+      "before_percent": 98.35728236607143,
+      "after_percent": 99.92954799107143,
+      "pixels_over_tolerance": 202,
+      "worst_channel_error": 11
+    },
+    {
+      "field": 1200,
+      "before_percent": 98.35728236607143,
+      "after_percent": 99.92954799107143,
+      "pixels_over_tolerance": 202,
+      "worst_channel_error": 11
+    }
+  ],
+  "all_four_cold_samples_reach_99_percent": true,
+  "minimum_internal_stadium_agreement_percent": 99.97628348214286,
+  "pcm_stereo_frames_unchanged": 1120832,
+  "eligibility_limit": "Reference checks flat depth across a batch; this runtime checks each immediate primitive. Mixed-depth batch coverage remains open.",
+  "native_runner_sha256": "b367ab9abd6a3c7ad30c3cbeb87f43a7a28125eb3c7251ef04a2e477a52dfbac",
+  "whole_game_target_met": false,
+  "hardware_accuracy_proven": false
+}

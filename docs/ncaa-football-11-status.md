@@ -9,6 +9,38 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+GS input preparation now truncates ST/Q precision for textured sprites and
+equal-depth primitives before either renderer receives them. Submitted strip/fan
+vertices and snapshot input state remain intact. The bit limits follow PCSX2
+v2.8.2's hardware-derived `GSState::FlushPrim` behavior; its eligibility is
+batch-wide, whereas this runtime checks one primitive at a time. Mixed-depth
+batches still need independent coverage.
+
+The reference transport now calibrates screenshot labels with a different solid
+color at every VSync. GSRunner's screenshot label is **VSync ordinal minus one**.
+The former `native field - 38` mapping was one field late; the calibrated mapping
+is `native field - 39`, fixed before comparisons rather than selected by error.
+Original results remain preserved. With fresh same-input replay, fields
+300/600/900/1200 agree at **100%, 99.955%, 99.930%, 99.930%** within two RGB levels.
+The title improves from 4,710 failing pixels to 202, with maximum channel error
+11. These four cold-boot samples pass; whole-game/console accuracy is unproven.
+
+All **55 CTest groups pass**. Twenty-four synthetic STQ scenes pass separately
+on CPU, WebGPU and the independent PCSX2 runner. Both old-code controls fail.
+The twelve stadium CPU/WebGPU comparisons now reach **99.976%** or better, but
+sparse exhibition errors still reach 182. All 1,120,832 common stereo PCM frames
+remain exact, and isolated cards stay unchanged. Isolated fenced headless means
+are 7.231 before and 7.221 ms/field; this establishes no meaningful speed change
+and does not qualify interactive playback. See `tests/fixtures/gs-stq-reference.json`.
+
+Native/Web builds, the built HTML snapshot validator and package checks pass.
+The current unpublished ISO-only candidate is `build/deploy-ncaa11-stq/public`,
+archived as `build/ncaa11-launcher-stq.tar.gz`. Interactive validation awaits the
+unlocked Mac. Broader native execution, independent stadium/replay/weather
+coverage and hardware audio qualification remain open before HD production.
+
+### Previous constant-color correction
+
 CPU and WebGPU now preserve each constant triangle RGBA component exactly;
 rounding the barycentric weights previously darkened constant and flat colors.
 The current 512-scene regression passes on each backend, including constant RGB
