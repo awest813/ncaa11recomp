@@ -18,6 +18,14 @@
     "spu2-legacy-v10.pcm.gz": {
       "bytes": 256,
       "sha256": "c30a20c7c82bcec9ba6cbb6306bcb40824270565f0c3c56196e28072133d6c3e"
+    },
+    "spu2-legacy-v13.state.gz": {
+      "bytes": 4216907,
+      "sha256": "ce65e35751f0c25e8f87ea4a1ce3a251752d9eba15e098f07c4188258dbb274d"
+    },
+    "spu2-legacy-v13.pcm.gz": {
+      "bytes": 256,
+      "sha256": "02c2e4ed616ef0e4d0a02107b13b1c04d994e029bc678cec0b2a6162d6265a6f"
     }
   },
   "setup": {
@@ -35,5 +43,13 @@
     "warmup_samples": 64,
     "capture_samples": 64,
     "capture_after_reloading_same_version": true
+  },
+  "version_13_envelope_fixture": {
+    "spu2_source_commit": "a198bae",
+    "spu2_source_sha256": "558e5c7c8a9e69cbd75728cc589101b3a25a9645c3195ebd1a04296d3d1ed747",
+    "capture_source_sha256": "0e4203e1f8e4dd4a3b4cc3709136deb15984c52c3396d3ce0f9896cd29cb7174",
+    "description": "Synthetic core 1 looping constant filter-zero/shift-zero +4096 voice, pitch 0x1000, ADSR1 0x00FF and ADSR2 0x1100. Run 32 frames, write ENVX 20000, run 32 frames. Old elapsed envelope counter is 63 of its 64-tick interval. Save version-13 IOP component state and capture next 64 stereo frames using the old SPU2 object linked into the audit runtime. No game data.",
+    "spu2_object_sha256": "d5bc623218e79cbd08323b2e8b4111f014705620f30642a685a10b5f462a98f9",
+    "capture_runner_sha256": "b819fe3ddabd25ba608035db8416160e544b42dbc30adfdb28857142fc7d4e05"
   }
 }

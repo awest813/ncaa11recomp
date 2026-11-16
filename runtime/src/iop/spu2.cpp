@@ -34,14 +34,19 @@ static_assert(kRingWords % kBatch == 0, "a batch must not straddle the ring end"
 enum Phase { kOff, kAttack, kDecay, kSustain, kRelease };
 
 struct Envelope {
-    int counter = 0;
+    int counter = 0; // Q15 phase clock; versions through 13 stored elapsed ticks
     std::int32_t level = 0;
+
+    static int increment(int rate, bool exponential, std::int32_t level) {
+        int value = 0x8000 >> std::max(0, (rate >> 2) - 11);
+        if (exponential && level > 0x6000) value >>= 2;
+        return std::max(1, value);
+    }
 
     void step(int rate, bool decrease, bool exponential) {
         const int shift = rate >> 2;
-        int cycles = 1 << std::max(0, shift - 11);
-        if (exponential && !decrease && level > 0x6000) cycles *= 4;
-        if (++counter < cycles) return;
+        counter += increment(rate, exponential && !decrease, level);
+        if (counter < 0x8000) return;
         counter = 0;
         int delta = (decrease ? -8 + (rate & 3) : 7 - (rate & 3)) * (1 << std::max(0, 11 - shift));
         if (exponential && decrease) {
@@ -55,7 +60,7 @@ struct Envelope {
 };
 
 struct Sweep {
-    int counter = 0; // Q15 clock accumulator, distinct from ADSR's elapsed ticks
+    int counter = 0; // Q15 volume-slide clock accumulator
     std::int32_t level = 0;
 
     void set(std::uint16_t reg) {
@@ -255,6 +260,7 @@ void update_envelope(Voice &v) {
         break;
     case kSustain:
         e.step((v.adsr2 >> 6) & 0x7F, v.adsr2 & 0x4000u, v.adsr2 & 0x8000u);
+        if (!e.level) v.phase = kOff;
         break;
     case kRelease:
         e.step((v.adsr2 & 0x1F) << 2, true, v.adsr2 & 0x20u);
@@ -262,6 +268,16 @@ void update_envelope(Voice &v) {
         break;
     default:
         break;
+    }
+}
+
+int envelope_increment(const Voice &v) {
+    switch (v.phase) {
+    case kAttack: return Envelope::increment((v.adsr1 >> 8) & 0x7F, v.adsr1 & 0x8000u, v.env.level);
+    case kDecay: return Envelope::increment(((v.adsr1 >> 4) & 0xF) << 2, false, v.env.level);
+    case kSustain: return Envelope::increment((v.adsr2 >> 6) & 0x7F, (v.adsr2 & 0xC000u) == 0x8000u, v.env.level);
+    case kRelease: return Envelope::increment((v.adsr2 & 0x1F) << 2, false, v.env.level);
+    default: return 0x8000;
     }
 }
 
@@ -612,7 +628,7 @@ void key(Core &k, std::uint32_t mask, bool on) {
         Voice &v = k.voices[i];
         if (on) v.key_on = true;
         else if (v.key_on) v.key_on = false;
-        else if (v.phase != kOff) v.phase = kRelease;
+        else if (v.phase != kOff) { v.phase = kRelease; v.env.counter = 0; }
     }
 }
 
@@ -833,7 +849,21 @@ void state(ps2::state::Stream &s) {
     s.tag("spu2");
     s.vec(g_ram);
     for (Core &k : g_cores) {
-        s.pod(k.voices);
+        if (s.saving() && s.version() < 14) {
+            // Legacy formats cannot represent progress accumulated at more
+            // than one rate. Export whole ticks at the current rate without
+            // mutating the live Q15 clock.
+            Voice voices[24];
+            std::memcpy(voices, k.voices, sizeof voices);
+            for (auto &v : voices) v.env.counter /= envelope_increment(v);
+            s.pod(voices);
+        } else {
+            s.pod(k.voices);
+            if (s.loading() && s.version() < 14)
+                for (auto &v : k.voices)
+                    v.env.counter = static_cast<int>(std::clamp<std::int64_t>(
+                        std::int64_t(v.env.counter) * envelope_increment(v), 0, 0x7FFF));
+        }
         s.pod(k.attr);
         s.pod(k.admas);
         s.pod(k.irqa);

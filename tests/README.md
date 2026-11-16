@@ -30,6 +30,14 @@ The GPU/reference raster test skips explicitly if no adapter is available.
 including an actual synthetic ELF/RAM capture whose checksum excludes mutable
 neighboring data. Exact ranges are useful for runtime-generated code that shares
 a 16 KiB unit with writable objects; integrity guards remain enabled.
+`spu2_envelope_clock` checks 12,304 scheduled PCM/ENVX observations on both cores
+against independently executed ADSR methods, including all 128 attack/sustain
+rates, live register changes, key-on, repeated release and 131,072-frame slow
+attacks. Another 28 cases check exact version-14 reload and that legacy export
+does not mutate live state. `spu2_legacy_audio` additionally loads an actual
+version-13 synthetic snapshot with a partially elapsed envelope and checks the
+next 64 stereo frames. Numeric provenance and limits are pinned in
+`fixtures/spu2-envelope-clock-reference.json` and `fixtures/spu2-legacy.json`.
 The browser audio and input tests run the embedded handlers from `web/shell.html`
 under Node, without game files:
 

@@ -9,6 +9,18 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+ADSR now preserves fractional Q15 clock progress across live rate changes,
+resets release timing on every key-off, and stops a silent sustain voice.
+Independent emulator trajectories cover all attack/sustain rates, scheduled
+register changes and long slow attacks: 12,304 PCM/ENVX cases on both cores,
+plus 28 snapshot/export checks. A real version-13 synthetic save retains its
+next 64 stereo frames after migration. New version-14 saves preserve the exact
+clock; older saves remain readable. All 48 CTest groups pass (the browser
+fixture-count assertion was updated and its group rerun). Native/Web builds,
+the built snapshot validator, strict EE cold boot and snapshot reload pass.
+Matched stadium and cold-boot PCM remain identical, with unchanged isolated
+card and stadium captures. This does not qualify hardware PCM or live playback.
+
 Signed texture coordinates now convert through 16.16 integers before nearest
 sampling or the bilinear half-texel bias. Both renderers pass 41,488 sample
 comparisons and two framebuffer-feedback checks per backend against independent

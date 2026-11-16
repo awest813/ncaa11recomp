@@ -42,13 +42,13 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 47,
+    "all_ctest_groups": 48,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
     "gaussian_regressions": 18,
     "gaussian_rom_phases_cross_checked": 256,
-    "snapshot_version": 13,
+    "snapshot_version": 14,
     "gaussian_game_comparison": "games/ncaa11/audio-gaussian-field-comparison.json",
     "gaussian_real_game_pcm_changed": true,
     "gaussian_real_game_render_captures_identical": true,
@@ -87,7 +87,8 @@
     "fifo_reference_manifest": "tests/fixtures/spu2-fifo-reference.json",
     "legacy_audio_fixtures": [
       8,
-      10
+      10,
+      13
     ],
     "legacy_fixture_next_64_stereo_samples_exact": true,
     "fifo_game_comparison": "games/ncaa11/audio-fifo-field-comparison.json",
@@ -131,7 +132,18 @@
     "modulation_coldboot_pcm_report": "games/ncaa11/probes/audio-modulation-coldboot/pcm-report.json",
     "modulation_coldboot_title_identical": true,
     "modulation_coldboot_clipped_samples": 0,
-    "modulation_negative_control_report": "build/modulation-negative-control/report.json"
+    "modulation_negative_control_report": "build/modulation-negative-control/report.json",
+    "envelope_phase_clock": "Q15 progress accumulator",
+    "envelope_clock_reference": "tests/fixtures/spu2-envelope-clock-reference.json",
+    "envelope_clock_scheduled_cases": 12304,
+    "envelope_clock_snapshot_export_cases": 28,
+    "envelope_clock_hardware_accuracy_proven": false,
+    "envelope_clock_game_comparison": "games/ncaa11/envelope-clock-game-comparison.json",
+    "envelope_clock_stadium_pcm_identical": true,
+    "envelope_clock_coldboot_pcm_identical": true,
+    "version_14_native_game_reload_passed": true,
+    "legacy_envelope_elapsed_ticks_migrated": true,
+    "legacy_fractional_rate_change_history_available": false
   },
   "native_window": {
     "field_start": 19320,
@@ -173,8 +185,8 @@
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "b0e1d62bceb57d0ff09301faf7b7487f2e7d4550926d67971d1db2a8196fe4b2",
-  "web_wasm_sha256": "4c3afbfb3501c177ee8c422ca481bff6be899cbd54ae13412166225e03c0f6d7",
+  "native_runner_sha256": "b023625f4cca3748e4fc726ccda94c27c1fa884e9f66fad708775b18cc496eb1",
+  "web_wasm_sha256": "fe3de4a26b39f9c4482bb6cd2b0172bafa047da76c3e27b751fe40b174fabbe1",
   "headless_diagnostic": {
     "report": "games/ncaa11/gs-fog-headless-timing.json",
     "after_mean_ms_per_field": 9.475000000000001,
@@ -316,25 +328,14 @@
     "arbitrary_scanline_stepping_qualified": false
   },
   "release_candidate": {
-    "archive": "build/ncaa11-launcher-coordinates-readers.tar.gz",
-    "archive_bytes": 16996061,
-    "archive_sha256": "cf07957afa60baba3db557a5e19dd43f679835985874ed54a19389a2a9a17833",
-    "public_directory": "build/deploy-ncaa11-coordinates-readers/public",
+    "archive": "build/ncaa11-launcher-envelope-clock.tar.gz",
+    "archive_bytes": 16997798,
+    "archive_sha256": "510ceff071f493f62f245bfa6a0c9956fc7d40666517ad72ef6ce3010d6b1974",
+    "public_directory": "build/deploy-ncaa11-envelope-clock/public",
     "iso_only": true,
     "preloaded_bytes": 161,
-    "snapshot_version": 13,
+    "snapshot_version": 14,
     "static_http_and_manifest_checks_passed": true,
-    "checked_files": [
-      "_headers",
-      "index.html",
-      "ps2web.data",
-      "ps2web.data.gz",
-      "ps2web.html",
-      "ps2web.js",
-      "ps2web.js.gz",
-      "ps2web.wasm",
-      "ps2web.wasm.gz"
-    ],
     "interactive_browser_qualified": false,
     "published": false
   },
@@ -368,17 +369,94 @@
     "matched_pcm_stereo_frames": 96000,
     "matched_render_captures": 4,
     "state_equal_except_cpu_base_and_crc": true,
-    "memory_card_unchanged": true
+    "memory_card_unchanged": true,
+    "additional_strict_offline_snapshot_routes": [
+      {
+        "source": "main-menu.state.gz",
+        "report": "games/ncaa11/probes/strict-offline-main-menu/report.json",
+        "passed": true,
+        "initial_frame": 5820,
+        "final_frame": 5940,
+        "reason": "frame limit reached",
+        "interpreted_entries": []
+      },
+      {
+        "source": "exhibition-gameplay.state.gz",
+        "report": "games/ncaa11/probes/strict-offline-exhibition-gameplay/report.json",
+        "passed": false,
+        "initial_frame": 17040,
+        "final_frame": 17040,
+        "reason": "missing code at 0x01A891C0 (ra 0x005458C4)",
+        "interpreted_entries": []
+      },
+      {
+        "source": "dynasty-recruitcentral.state.gz",
+        "report": "games/ncaa11/probes/strict-offline-dynasty-recruitcentral/report.json",
+        "passed": true,
+        "initial_frame": 72600,
+        "final_frame": 72720,
+        "reason": "frame limit reached",
+        "interpreted_entries": []
+      },
+      {
+        "source": "rtg-dash-played.state.gz",
+        "report": "games/ncaa11/probes/strict-offline-rtg-dash-played/report.json",
+        "passed": true,
+        "initial_frame": 15000,
+        "final_frame": 15120,
+        "reason": "frame limit reached",
+        "interpreted_entries": []
+      },
+      {
+        "source": "option-attack-played.state.gz",
+        "report": "games/ncaa11/probes/strict-offline-option-attack-played/report.json",
+        "passed": true,
+        "initial_frame": 10980,
+        "final_frame": 11100,
+        "reason": "frame limit reached",
+        "interpreted_entries": []
+      },
+      {
+        "source": "trophy-native-good.state",
+        "report": "games/ncaa11/probes/strict-offline-trophy-native-good/report.json",
+        "passed": true,
+        "initial_frame": 4740,
+        "final_frame": 4860,
+        "reason": "frame limit reached",
+        "interpreted_entries": []
+      }
+    ],
+    "exhibition_reader_variant_diagnostic": {
+      "snapshot": "games/ncaa11/exhibition-gameplay.state.gz",
+      "snapshot_version": 7,
+      "missing_entry": "0x01A891C0",
+      "same_window_base_image_crc32": "491F0521",
+      "compiled_image_crc32": "E94559E4",
+      "same_image": false,
+      "captured_to_canonical_inputs": false,
+      "next_action": "Determine the executable range and observe roots for this reader variant; do not disable code guards."
+    }
   },
   "previous_release_candidate": {
-    "archive": "build/ncaa11-launcher-gs-fidelity.tar.gz",
-    "archive_bytes": 17101224,
-    "archive_sha256": "9001368cea9a6a203e29d99e49b0ccdbabab53c19aedd0ae61ccf755fbb051b6",
-    "public_directory": "build/deploy-ncaa11-gs-fidelity/public",
+    "archive": "build/ncaa11-launcher-coordinates-readers.tar.gz",
+    "archive_bytes": 16996061,
+    "archive_sha256": "cf07957afa60baba3db557a5e19dd43f679835985874ed54a19389a2a9a17833",
+    "public_directory": "build/deploy-ncaa11-coordinates-readers/public",
     "iso_only": true,
     "preloaded_bytes": 161,
     "snapshot_version": 13,
     "static_http_and_manifest_checks_passed": true,
+    "checked_files": [
+      "_headers",
+      "index.html",
+      "ps2web.data",
+      "ps2web.data.gz",
+      "ps2web.html",
+      "ps2web.js",
+      "ps2web.js.gz",
+      "ps2web.wasm",
+      "ps2web.wasm.gz"
+    ],
     "interactive_browser_qualified": false,
     "published": false
   }

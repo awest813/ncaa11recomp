@@ -1,0 +1,37 @@
+{
+  "classification": "independently executed emulator ADSR component proxy, not console hardware or whole-game PCM qualification",
+  "source_urls": [
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/SPU2/ADSR.cpp",
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/SPU2/defs.h",
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/SPU2/Mixer.cpp"
+  ],
+  "source_sha256": {
+    "ADSR.cpp": "faea787bf4f132aeb111ac646b0ae4da898e160b602c3e3ae0e9f779d1b86ef9",
+    "defs.h": "c99bb3de5ed27243abdaf18384f2d3cf6ce7578fb01fd2b6616da2d99c418960",
+    "Mixer.cpp": "94a43b48c65cd724661ffa29668428d00041bc7e55fd81934315a9dd82220791"
+  },
+  "methods_executed": [
+    "V_ADSR::UpdateCache",
+    "V_ADSR::Calculate",
+    "V_ADSR::Attack",
+    "V_ADSR::Release"
+  ],
+  "private_harness_sha256": "abc4eec49940d63ace09bc9abff941bb0674cabc75b7a5fc704afd215884ac44",
+  "golden_fixture_sha256": "7a50013ff95ff137beb06b1fcd7d14aca2b836267204a064d090ee0f1f79ce05",
+  "event_sequences": 512,
+  "events_per_sequence": 12,
+  "pcm_frames_per_event": 32,
+  "independent_event_observations": 6144,
+  "independent_long_trajectories": 8,
+  "long_trajectory_frames": 131072,
+  "scheduled_pcm_envx_cases_both_cores": 12304,
+  "version_14_snapshot_and_nonmutating_legacy_export_cases": 28,
+  "covered": "All 128 attack/sustain rates, linear/exponential and both sustain directions, ENVX writes, live ADSR rate/threshold changes, key-on, repeated key-off, release and silent sustain termination. Scheduled constant filter-zero looping PCM on both cores. Slow shift-31 attacks run for 131072 samples.",
+  "not_qualified": "Hardware timing, infinite-rate uncertainties in the emulator reference, batch MMIO timing, complete hardware audio capture, SPDIF/bitstream and hardware mute.",
+  "negative_controls": {
+    "prior_runtime": "core 0 case 0 batch 3 release ENVX expected 32767, got 32759; PCM bbdfac17 vs 6424a08e",
+    "elapsed_clock_with_release_reset_and_silent_stop_fixed": "core 0 case 1 batch 7 ENVX agrees but PCM expected 3c4a15ac got 0579b550",
+    "missing_legacy_clock_migration": "Version 13 synthetic snapshot changes the next 64 stereo samples when clock migration is removed"
+  },
+  "hardware_accuracy_proven": false
+}

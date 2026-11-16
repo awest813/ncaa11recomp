@@ -22,7 +22,7 @@ std::vector<std::uint8_t> read_fixture(unsigned version, const char *kind) {
     return bytes;
 }
 int main() {
-    for (unsigned version : {8u, 10u}) {
+    for (unsigned version : {8u, 10u, 13u}) {
         ps2::iop::reset();
         const auto state = read_fixture(version, "state"), expected = read_fixture(version, "pcm");
         ps2::state::Reader reader(state.data(), state.size()); reader.set_version(version); ps2::iop::state(reader);
@@ -34,5 +34,5 @@ int main() {
             std::fprintf(stderr, "version %u migration changed the next 64 stereo samples\n", version); return 1;
         }
     }
-    std::puts("Actual pre-FIFO version 8/10 synthetic snapshots retain their audible sample windows");
+    std::puts("Actual version 8/10/13 synthetic snapshots retain their audible sample windows and envelope timing");
 }

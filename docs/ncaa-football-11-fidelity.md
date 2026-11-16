@@ -532,3 +532,69 @@ and Wasm MIME headers, and missing-game-data 404s pass on a temporary localhost
 server. It contains 161 bytes of preload metadata, no ISO/ELF/card/snapshot,
 and remains unpublished and unqualified in an interactive browser. Private
 package evidence: `games/ncaa11/coordinate-reader-release-candidate.json`.
+
+
+## ADSR phase clock and release timing
+
+The previous envelope counted elapsed samples at the currently selected rate.
+It carried that count through key-off and could reinterpret previous progress
+when ADSR registers changed. Release now starts with a cleared phase clock on
+every key-off; attack and sustain advance a Q15 clock, preserving progress when
+rates or exponential thresholds change. Silent sustain stops the voice. Very
+slow clocks match the independent emulator's minimum increment rather than
+waiting the old longer elapsed interval. The reference itself marks infinite
+settings as uncertain; hardware qualification remains open.
+
+A private harness executes the unmodified reference `V_ADSR::UpdateCache`,
+`Calculate`, `Attack` and `Release` methods. Numeric observations cover all 128
+attack/sustain rate values with four sustain direction/mode combinations, live
+ADSR/ENVX changes, repeated release and new attacks. There are 512 twelve-batch
+sequences, plus eight 131,072-sample slow-rate trajectories. Scheduled runtime
+PCM and ENVX on both cores pass 12,304 checks. The prior runtime fails a release
+case (ENVX 32,759 instead of 32,767); fixing only key-off and silent termination
+still fails a live clock/threshold PCM comparison. Another 28 cases verify
+version-14 reloads and that legacy export leaves the live clock untouched.
+Provenance and negative controls:
+`tests/fixtures/spu2-envelope-clock-reference.json`. Reference:
+[PCSX2 ADSR operations](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/ADSR.cpp).
+This is an emulator component proxy, not console PCM or a batch-MMIO timing
+qualification. Hardware mute and SPDIF behavior remain open; the emulator's
+ATTR mute handling is deliberately disabled, so copying that behavior would
+not establish hardware accuracy.
+
+Version 14 records the fractional clock in the existing voice field without
+adding bytes. Versions 2–13 remain readable: elapsed ticks are mapped to phase
+progress using the saved rate/level. Historical rate changes were not retained
+by those formats, so their exact fractional history cannot be reconstructed.
+An actual pre-change version-13 synthetic IOP snapshot, saved with 63 elapsed
+ticks in a 64-tick sustain interval, reproduces its next 64 stereo frames after
+migration. Existing version-8/10 sample-history fixtures also still pass. New
+snapshots preserve exact clock progress across reload. Older runtimes reject
+version 14 rather than misreading its counter semantics.
+
+All 48 CTest groups pass, including the browser snapshot group rerun after its
+expected legacy-version count was updated. Native and optimized Web builds
+and the built snapshot validator pass. A matched 120-field stadium route keeps
+four captured images and 96,000 stereo PCM frames identical, with no clipping;
+1,200 cold-boot fields preserve all 852,032 prior PCM frames. Strict EE cold
+boot and a version-14 checkpoint reload advance successfully, and isolated
+cards remain unchanged. These observed game routes do not expose the synthetic
+envelope defect. Evidence: `games/ncaa11/envelope-clock-game-comparison.json`.
+
+
+The version-14 ISO-only candidate is staged at
+`build/deploy-ncaa11-envelope-clock/public`, with archive
+`build/ncaa11-launcher-envelope-clock.tar.gz`. Hash/MIME/isolation and missing
+game-data checks pass; no game data is preloaded. It remains unpublished and
+needs interactive qualification. Provenance:
+`games/ncaa11/envelope-clock-release-candidate.json`.
+
+A broader strict EE audit advances five additional 120-field saved routes:
+main menu, recruiting central, Road to Glory dash, option-attack drill and
+trophies. The older exhibition-gameplay snapshot stops immediately at
+`0x01A891C0`. Its bytes at the existing capture base differ from the compiled
+reader image (diagnostic CRC `491F0521` versus `E94559E4`); simply adding an
+entry to the existing image would not cover it. A bounded capture of this
+variant and its observed roots is the next native-coverage step, with all code
+guards retained. Report: `games/ncaa11/strict-offline-coverage.json`. Advancing a
+saved route is narrower than qualifying an entire mode.
