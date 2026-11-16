@@ -13,12 +13,24 @@ Desktop input parity now includes both keyboard sticks, L3/R3, numpad right
 stick controls, focus release and refresh after reset/state load. A dedicated
 test uses an SDL virtual controller and actual SIO2 replies, including analog
 trigger pressure, two ports and CLI script handoff after snapshot rebasing.
-All 37 CTest groups pass and the native SDL player builds. Physical controllers
+All 38 CTest groups pass and the native SDL player builds. Physical controllers
 and the interactive desktop remain unverified; the Mac is still locked.
 Window diagnostics now report emulated field rates, logical/drawable sizes and
 audio queue errors/dropped frames. These counters do not prove gap-free playback.
 The independent GS runner setup and its dependency/storage limitation are
 recorded in the fidelity notes; no independent rendering percentage is claimed.
+
+Shared per-core noise and PMON pitch modulation now work, including muted
+modulators, chained/high-numbered voices and continued ADPCM address progression.
+The 2,820-case suite agrees with 448 independent short emulator trajectories
+and 64 long noise trajectories (131,072 samples each); these are proxy results,
+not console captures. Version 13 snapshots preserve 208 bytes of LFSR/OutX
+history. Older states clear unavailable history. Native and optimized Web
+builds and the built snapshot validator pass. Matched 300-field game runs have
+identical PCM and five render captures; a version-13 reload advances 120 more
+fields, and a fresh 1,200-field boot retains the prior title/PCM exactly. The
+observed game fixture has PMON/NON cleared, so it does not qualify audible game
+use of these features. The isolated memory card remains unchanged.
 
 Exponential SPU2 attenuation now floors signed fixed-point products instead of
 truncating them toward zero. A scheduled regression fails on the prior code
@@ -647,7 +659,7 @@ Evidence: `state-v8-browser-cold-reload.{json,png}` and
   correct date and Arkansas 0–LSU 2 result text. The enlarged view initially
   exposed stale GS readback bytes that corrupted its surface colors. After
   the readback fix, a fresh browser boot displays the trophy correctly and
-  right-stick rotation retains correct textures. Both 65,536-byte indexed
+  right-stick rotation retains correct textures. Both 131,072-byte indexed
   textures and both 1,024-byte palettes match the native reference exactly;
   the pre-fix comparison had 132,640 differing bytes in those regions.
 - The readback-fixed browser also passes a separate 25-second Points Pursuit

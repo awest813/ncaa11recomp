@@ -140,6 +140,25 @@ std::int16_t g_sample_history[2][24][3] = {};
 Sweep g_master_volume[2][2];
 ReverbState g_effects[2];
 std::uint32_t g_effect_clock = 0;
+struct NoiseState { std::uint32_t counter = 0, shift = 0; };
+NoiseState g_noise[2];
+std::int32_t g_voice_output[2][24] = {};
+
+std::int16_t clock_noise(NoiseState &state, unsigned clock) {
+    // Shared per-core LFSR, clocked even when no voice selects noise. The
+    // six-bit ATTR clock has a coarse divider and a fractional increment.
+    constexpr unsigned fraction[4] = {0, 84, 140, 180};
+    const auto extra = fraction[clock & 3];
+    state.counter += 0x10000u + extra;
+    if ((state.counter & 0xFFFFu) >= 210u) state.counter += 0x10000u - extra;
+    const auto period = (0x8000u >> (clock >> 2)) << 16;
+    if (state.counter >= period) {
+        state.counter %= period;
+        const unsigned feedback = 1u ^ (state.shift >> 15) ^ (state.shift >> 12) ^ (state.shift >> 11) ^ (state.shift >> 10);
+        state.shift = (state.shift << 1) | (feedback & 1u);
+    }
+    return static_cast<std::int16_t>(state.shift);
+}
 
 unsigned voice_core(const Voice &v) { return std::less<const Voice *>{}(&v, g_cores[1].voices) ? 0 : 1; }
 DecodeFifo &decoder(const Voice &v) {
@@ -258,21 +277,28 @@ std::int32_t interpolate(const Voice &v) {
     return out;
 }
 
-void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], const std::uint32_t *gates, unsigned bit, std::int16_t *raw) {
+void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], const std::uint32_t *gates, unsigned bit, std::int16_t *raw,
+                  const std::int16_t *noise, bool modulated, std::int32_t *previous, std::int32_t &last_output) {
     if (v.key_on) key_on(v);
-    const std::uint32_t step = std::min<std::uint32_t>(v.pitch, 0x3FFFu);
     for (unsigned n = 0; n < kBatch; ++n) {
         // Volume sweeps keep clocking even without an active ADSR/sample.
         const auto gain_l = v.vol[0].advance(v.voll), gain_r = v.vol[1].advance(v.volr);
         fetch_samples(v);
         std::int32_t out = 0;
         if (v.phase != kOff) {
-            const auto sample = interpolate(v);
+            const auto sample = noise ? noise[n] : interpolate(v);
             update_envelope(v);
             out = sample * v.env.level >> 15;
+            last_output = out;
         }
         if (raw) raw[n] = clamp16(out);
-        v.position += step;
+        const auto step = modulated
+            ? std::clamp<std::int64_t>((static_cast<std::int64_t>(v.pitch) * (32768 + previous[n])) >> 15, 0, 0x3FFF)
+            : std::min<std::uint32_t>(v.pitch, 0x3FFFu);
+        v.position += static_cast<std::uint32_t>(step);
+        // OutX precedes voice volume/routing. A stopped voice retains its
+        // last OutX, as in the independent emulator reference.
+        previous[n] = last_output;
         const unsigned consumed = v.position >> 12;
         v.position &= 0xFFFu;
         DecodeFifo &fifo = decoder(v);
@@ -429,13 +455,18 @@ void tick() {
             for (int s = 0; s < 2; ++s) master_gain[c][n][s] = g_master_volume[c][s].advance(core.mvol[s]);
         const auto mask = [&](unsigned at) { return core.regs[at / 2] | ((core.regs[at / 2 + 1] & 0xFFu) << 16); };
         const std::uint32_t gates[4] = {mask(0x188), mask(0x190), mask(0x18C), mask(0x194)};
+        const auto modulation = mask(0x180), noise_mask = mask(0x184);
+        std::int16_t noise[kBatch];
+        std::int32_t previous[kBatch] = {};
+        for (auto &value : noise) value = clock_noise(g_noise[c], (core.attr >> 8) & 63u);
         for (int i = 0; i < 24; ++i) {
             Voice &v = g_cores[c].voices[i];
             if (count && (v.key_on || v.phase != kOff)) {
                 ++active;
                 ++phases[v.phase];
             }
-            render_voice(v, sum[c], wet[c], gates, 1u << i, i == 1 ? rings[c][2] : i == 3 ? rings[c][3] : nullptr);
+            render_voice(v, sum[c], wet[c], gates, 1u << i, i == 1 ? rings[c][2] : i == 3 ? rings[c][3] : nullptr,
+                         (noise_mask & (1u << i)) ? noise : nullptr, i && (modulation & (1u << i)), previous, g_voice_output[c][i]);
         }
         // Voice buses saturate before MMIX/input mixing and master gain.
         // Wet capture is the selected voice bus, not the reverb return.
@@ -706,6 +737,8 @@ void reset() {
     std::memset(g_sample_history, 0, sizeof g_sample_history);
     for (auto &fx : g_effects) fx = ReverbState{};
     g_effect_clock = 0;
+    for (auto &noise : g_noise) noise = NoiseState{};
+    std::memset(g_voice_output, 0, sizeof g_voice_output);
     g_spdif_out = g_spdif_mode = g_spdif_media = 0;
     g_audio.clear();
     g_record = std::getenv("PS2_DUMP_AUDIO") != nullptr;
@@ -864,6 +897,13 @@ void state(ps2::state::Stream &s) {
     else if (s.loading()) {
         for (auto &fx : g_effects) fx = ReverbState{};
         g_effect_clock = g_next_tick >= kBatch * kCyclesPerSample ? static_cast<std::uint32_t>(g_next_tick / kCyclesPerSample - kBatch) : 0;
+    }
+    if (s.version() >= 13) { s.pod(g_noise); s.pod(g_voice_output); }
+    else if (s.loading()) {
+        // Earlier runtimes did not generate noise or apply PMON, so their
+        // historical LFSR/OutX state cannot be recovered.
+        for (auto &noise : g_noise) noise = NoiseState{};
+        std::memset(g_voice_output, 0, sizeof g_voice_output);
     }
     if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
         for (int c = 0; c < 2; ++c) {

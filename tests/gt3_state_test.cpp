@@ -4,6 +4,7 @@
 #include "kernel.hpp"
 #include "ps2/memory.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "ps2/system.hpp"
 
 #include <chrono>
@@ -51,7 +52,7 @@ int main() {
     if (bytes.size() < 12) return 1;
     std::uint32_t version;
     std::memcpy(&version, bytes.data() + 8, sizeof version);
-    check(version == 12, "new snapshot layout uses version 12");
+    check(version == ps2::state::kFileVersion, "new snapshot layout uses current version");
     hw::reset();
     iop::hw::reset();
     g_cpu.pc = 0x20000;
@@ -62,7 +63,7 @@ int main() {
     iop::hw::write(0x1F808414, 0x84000000, 4);
     check((iop::hw::read(0x1F808414, 4) & 0xFFFF) == 0x04A5, "snapshot restores the PHY register");
     // Unsupported versions must fail at the header, not after mutating RAM.
-    for (const std::uint32_t unsupported : {0u, 1u, 13u}) {
+    for (const std::uint32_t unsupported : {0u, 1u, ps2::state::kFileVersion + 1}) {
         std::memcpy(bytes.data() + 8, &unsupported, sizeof unsupported);
         g_cpu.pc = 0x30000;
         st32(0x9000, 0x12345678);

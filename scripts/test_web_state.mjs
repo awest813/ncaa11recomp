@@ -22,7 +22,7 @@ const run=code=>vm.runInContext(code,context);
 context.stateSlot=async(value,key='main')=>{if(value===undefined)return slots.get(key);if(failRecovery&&key.includes('card-before'))throw Error('Recovery storage failed');slots.set(key,value);};
 context.requestState=async loading=>{if(loading){++loads;if(files.get('/quicksave.state')[8]>=8)files.set('/memcard/Mcd001.ps2',oldCard.slice());}else files.set('/quicksave.state',fixture.slice());};
 const crc=bytes=>{context.crcInput=bytes;return run('stateChecksum(crcInput)');};
-function snapshot(version=12){
+function snapshot(version=13){
  const b=new Uint8Array((32<<20)+64),v=new DataView(b.buffer),text=(at,s)=>[...s].forEach((c,i)=>b[at+i]=c.charCodeAt(0));
  text(0,'PS2STATE');v.setUint32(8,version,true);text(12,'ee');text(b.length-(version>=8?24:8),'end');
  if(version>=8){v.setUint32(b.length-16,crc(core),true);v.setUint32(b.length-12,crc(oldCard),true);v.setUint32(b.length-8,3,true);v.setUint32(b.length-4,crc(b.subarray(0,-4)),true);}
@@ -49,12 +49,12 @@ failRecovery=false;await context.loadState();assert.equal(loads,1);assert.equal(
 const recovery=[...slots].find(([k])=>k.includes('card-before'))?.[1];assert.equal(recovery.bytes[0],42,'newer card is retained before restoration');
 assert.equal(element('recovery-card').hidden,false);assert.equal(run('aspect'),'16:9');
 assert.equal(element('save-state').disabled,false);assert.equal(element('import-state').disabled,false);
-const future=snapshot(13);await importFile(future);assert.equal(slots.get('main'),good,'future schema is rejected even with a valid checksum');
-const previous=snapshot(11), sweepPrevious=snapshot(10), gaussianPrevious=snapshot(9), olderPaired=snapshot(8);
-for (const old of [previous,sweepPrevious,gaussianPrevious,olderPaired]) { await importFile(old);assert.equal(slots.get('main').bytes[8],old[8],'previous paired versions remain importable');await context.loadState(); }
-assert.equal(loads,5,'versions 8–11 restore paired cards');
+const future=snapshot(14);await importFile(future);assert.equal(slots.get('main'),good,'future schema is rejected even with a valid checksum');
+const reverbPrevious=snapshot(12), previous=snapshot(11), sweepPrevious=snapshot(10), gaussianPrevious=snapshot(9), olderPaired=snapshot(8);
+for (const old of [reverbPrevious,previous,sweepPrevious,gaussianPrevious,olderPaired]) { await importFile(old);assert.equal(slots.get('main').bytes[8],old[8],'previous paired versions remain importable');await context.loadState(); }
+assert.equal(loads,6,'versions 8–12 restore paired cards');
 const legacy=snapshot(7);await importFile(legacy);assert.equal(slots.get('main').bytes[8],7,'older snapshots remain importable');
-await context.loadState();assert.equal(loads,6);assert.ok(notes.at(-1).includes('Older snapshots'));
+await context.loadState();assert.equal(loads,7);assert.ok(notes.at(-1).includes('Older snapshots'));
 console.log('Browser snapshots: integrity, game binding, safe import, rollback cancellation/recovery, shape and legacy compatibility passed');
 
 // Startup URL states use the same checks/rollback recovery before launching.
@@ -72,7 +72,7 @@ await element('start').click();assert.equal(boots,0);assert.equal(element('overl
 download=fixture;files.set('/memcard/Mcd001.ps2',newer.slice());accept=false;
 await element('start').click();assert.equal(boots,0,'canceling a startup rollback retains the launch screen');
 accept=true;await element('start').click();assert.equal(boots,1);assert.equal(audioStarts,1);
-assert.equal(context.Module.startStateFile,'/startup.state');assert.equal(files.get('/startup.state')[8],12);
+assert.equal(context.Module.startStateFile,'/startup.state');assert.equal(files.get('/startup.state')[8],13);
 assert.equal(context.Module.stateUrl,undefined,'validated bytes are staged, avoiding an unchecked second fetch');
 assert.equal(element('overlay').removed,true);
 let canceled=false,released=false;
@@ -88,8 +88,9 @@ if(builtAt>=0){
  const compiled=html.match(/function inspectState\([\s\S]*?(?=(?:let|var|const) stateGameChecksum)/)?.[0];
  assert.ok(compiled,'built HTML contains snapshot validation');
  vm.runInContext(compiled,context);
- context.compiledSweepPrevious=sweepPrevious;context.compiledGaussianPrevious=gaussianPrevious;context.compiledOlderPaired=olderPaired;context.compiledPrevious=previous;context.compiledFuture=future;context.compiledFixture=fixture;context.compiledLegacy=legacy;context.compiledDamaged=damaged;
- assert.equal(run('inspectState(compiledFixture).version'),12);
+ context.compiledReverbPrevious=reverbPrevious;context.compiledSweepPrevious=sweepPrevious;context.compiledGaussianPrevious=gaussianPrevious;context.compiledOlderPaired=olderPaired;context.compiledPrevious=previous;context.compiledFuture=future;context.compiledFixture=fixture;context.compiledLegacy=legacy;context.compiledDamaged=damaged;
+ assert.equal(run('inspectState(compiledFixture).version'),13);
+ assert.equal(run('inspectState(compiledReverbPrevious).version'),12);
  assert.equal(run('inspectState(compiledPrevious).version'),11);
  assert.equal(run('inspectState(compiledSweepPrevious).version'),10);
  assert.equal(run('inspectState(compiledGaussianPrevious).version'),9);

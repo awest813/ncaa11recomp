@@ -42,13 +42,13 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 37,
+    "all_ctest_groups": 38,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
     "gaussian_regressions": 18,
     "gaussian_rom_phases_cross_checked": 256,
-    "snapshot_version": 12,
+    "snapshot_version": 13,
     "gaussian_game_comparison": "games/ncaa11/audio-gaussian-field-comparison.json",
     "gaussian_real_game_pcm_changed": true,
     "gaussian_real_game_render_captures_identical": true,
@@ -112,7 +112,26 @@
     "reverb_coldboot_observed_coefficients": "all zero on both cores",
     "reverb_coldboot_pcm_report": "games/ncaa11/probes/audio-reverb-coldboot/pcm-report.json",
     "reverb_coldboot_register_report": "games/ncaa11/probes/audio-reverb-coldboot/effect-registers.json",
-    "reverb_coldboot_clipped_samples": 0
+    "reverb_coldboot_clipped_samples": 0,
+    "noise_implemented": true,
+    "pitch_modulation_implemented": true,
+    "noise_modulation_hardware_accuracy_proven": false,
+    "noise_modulation_regressions": 2820,
+    "noise_modulation_reference_cases": 448,
+    "noise_long_reference_cases": 64,
+    "noise_long_reference_frames": 131072,
+    "noise_modulation_reference_manifest": "tests/fixtures/spu2-modulation-reference.json",
+    "noise_modulation_game_comparison": "games/ncaa11/audio-modulation-field-comparison.json",
+    "noise_modulation_game_pcm_changed": false,
+    "noise_modulation_game_render_captures_identical": true,
+    "noise_modulation_observed_source_masks": "both zero on both cores",
+    "version_13_native_game_reload_passed": true,
+    "legacy_noise_and_outx_history_available": false,
+    "modulation_coldboot_fields": 1200,
+    "modulation_coldboot_pcm_report": "games/ncaa11/probes/audio-modulation-coldboot/pcm-report.json",
+    "modulation_coldboot_title_identical": true,
+    "modulation_coldboot_clipped_samples": 0,
+    "modulation_negative_control_report": "build/modulation-negative-control/report.json"
   },
   "native_window": {
     "field_start": 19320,
@@ -136,11 +155,13 @@
     "diagnostics_now_record_audio_drops_and_errors": true
   },
   "sources": {
-    "runtime/src/iop/spu2.cpp": "25848b9583f9465c636fc57d690a4e0b05d17d006169f2af3c97b7de514e7b14",
+    "runtime/src/iop/spu2.cpp": "558e5c7c8a9e69cbd75728cc589101b3a25a9645c3195ebd1a04296d3d1ed747",
     "host/window.cpp": "73be3a01c3819a5f9643bc361f8bcf27bf9ce30f2fb3135d8566fb0a329d4adc",
     "runtime/src/iop/spu2_reverb.hpp": "3124e85b02e2527feca93f54cd261e200bb16dc09f8201481cd8ef59d2b4e83e",
     "host/window_input.hpp": "612339c0840fc83be87a180de8875ccb5208893889c2961d6011ea1300f9204d",
-    "host/main.cpp": "a1931ea0ef631bcf96cf3b7ae8f29f4b5dd00fec9ff93e3c43f3f481b9f96360"
+    "host/main.cpp": "a1931ea0ef631bcf96cf3b7ae8f29f4b5dd00fec9ff93e3c43f3f481b9f96360",
+    "runtime/include/ps2/state_file.hpp": "055e5c25d69399a48b71f8381f49b5ca465da81b467158d92c60dbc292cdc0bc",
+    "web/shell.html": "7835a3b0c5d9f4ed84a8ec3c7f43075d91915c10febbb7d5e1dd01ac1e8e9bea"
   },
   "pending": [
     "independent console rendering reference corpus",
@@ -150,8 +171,8 @@
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "ef7a42f96fafa6d626d2b4c38c384f8a4e7d4a25ad3137b0d60dc673d736c646",
-  "web_wasm_sha256": "db6a0d5b5714d30130146ff13c50d7a7955ed44f5027baa6dcb45b0692c57fb6",
+  "native_runner_sha256": "7e0eb5b98e21778cd340a2adb0cf7cd38d824b360bd3e0afec80df302bc3caf3",
+  "web_wasm_sha256": "6ad47bcf767aa635a6df96d3d7381877042af1406c08af7f46af1a5b39baae71",
   "headless_diagnostic": {
     "report": "games/ncaa11/native-headless-fidelity-timing.json",
     "timed_fields": 600,

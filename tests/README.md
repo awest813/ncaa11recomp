@@ -237,6 +237,17 @@ Additional cases check FIFO fill at pitch zero, no IRQ for an unfetched word,
 cross-core fetch IRQs, NAX write alignment and address processing while stopped.
 Reserved predictors match proxy behavior; hardware qualification remains open.
 
+`spu2_modulation_test.cpp` checks 2,820 scheduled noise/PMON and snapshot cases.
+It compares 448 independent short emulator trajectories, repeated on both
+cores and voice groups 0–2, 15–17 and 21–23, plus 64 long noise trajectories
+of 131,072 samples each on both cores. PCM checksums and decoder addresses cover
+shared noise, muted/cascaded modulators, high mask words, live clock/loop flag
+changes and late key-on. Version-13 snapshots retain the next 96 stereo samples
+exactly; legacy states initialize unavailable history consistently. The
+reference methods, hashes and scope are in `fixtures/spu2-modulation-reference.json`.
+The prior implementation fails both noise-selection PCM and ADPCM-only PMON
+address trajectories. This is emulator proxy evidence, not hardware qualification.
+
 `spu2_legacy_audio_test.cpp` uses Zlib when available to load actual synthetic
 component-state streams emitted by pre-FIFO commit `af3f109`, in formats 8/10.
 Their next 64 stereo samples match the original runtime exactly after migration.

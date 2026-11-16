@@ -15,7 +15,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
 | Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
-| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO and 2,258 reverb cases pass | Hardware PCM/timing qualification, remaining routing/modulation and independent PCM/timing references |
+| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
@@ -180,7 +180,8 @@ unchanged. Evidence:
 `games/ncaa11/audio-routing-field-comparison.json`, `audio-routing-after` and
 `audio-routing-coldboot` / `audio-routing-title-resume` probe reports. The stadium fixture sets wet voice masks and
 EVOL to zero and does not validate audible effects. Wet MMIX and reverb are
-now implemented as described below; noise/modulation, mute/SPDIF and detailed
+now implemented as described below; noise/modulation is implemented and proxy-tested
+as described at the end of this document. Mute/SPDIF and detailed
 hardware timing remain unfinished.
 
 Routing references: [PS2SDK register map](https://github.com/ps2dev/ps2sdk/blob/master/iop/sound/libsd/include/spu2regs.h),
@@ -345,3 +346,50 @@ platform plugin. No GUI workaround was attempted. Building the separate runner
 requires additional dependencies; with about 1.2 GiB free, that build has not
 been started. No independent rendering comparison has been executed, and the
 99% hardware accuracy gate remains open. Local reference downloads stay ignored.
+
+## Shared noise and pitch modulation (snapshot version 13)
+
+NON selects a shared per-core noise generator instead of the voice's ADPCM
+sample. Each core's six-bit ATTR noise clock advances its LFSR once per sample,
+including while voices are off; all selected voices observe the same sample.
+ADPCM fetching, envelopes, pitch progression and IRQ checks continue. PMON
+uses the preceding voice's output after ADSR and before volume or routing to
+scale the next voice's pitch, bounded to 0–0x3FFF. Voice zero ignores PMON.
+Muted modulators still drive later voices, including cascades and high-numbered
+voice masks. Stopped OutX retention matches the tested emulator proxy; hardware
+bus ordering and extreme PMON arithmetic remain unqualified.
+
+The 2,820-case suite pins PCM and decoder addresses from 448 independently
+executed 512-sample emulator trajectories, repeated on both cores and voice
+slots 0–2, 15–17 and 21–23. Another 64 independent 131,072-sample noise
+trajectories exercise the slowest oscillator transitions and long-term
+counter/LFSR arithmetic on both cores. It covers live clock/loop-flag changes,
+late key-on, shared noise, ADPCM/noise modulation chains and muted modulators.
+The reference source/harness/trace hashes and scope are pinned in
+`tests/fixtures/spu2-modulation-reference.json`; only numeric observations are
+committed, with no reference implementation or game data shipped.
+
+Version 13 appends 208 bytes for the two noise generators and 48 OutX values.
+Earlier snapshots load with unavailable history cleared: their runtimes did
+not implement these features, so exact historical LFSR/OutX cannot be recovered.
+New snapshots preserve the next 96 stereo frames exactly in synthetic tests.
+The browser accepts versions 2–13 and rejects version 14, including its built,
+minified validator. A general state regression now derives the supported and
+future version from the schema constant rather than hard-coding them.
+
+The real version-12 stadium checkpoint advances 300 fields, creates version 13,
+and reloads for another 120 fields. Both matched runs retain identical PCM
+(240,000 stereo frames, peak 8,844, zero clipped samples), five identical render
+captures and the isolated card hash. The source has PMON/NON cleared on both
+cores, so this proves stability on the observed route, not audible game use of
+these features. Private evidence: `games/ncaa11/audio-modulation-field-comparison.json`
+and the `audio-modulation-before/after/reload` probes. All 38 CTest groups pass;
+the SDL native and optimized Web builds succeed. Interactive speed, independent
+rendering accuracy and console audio qualification remain open.
+
+A fresh 1,200-field version-13 cold boot also reaches the same title frame and
+retains the prior 852,032-frame PCM stream exactly (peak 26,345, zero clipping).
+Private report: `games/ncaa11/probes/audio-modulation-coldboot/pcm-report.json`.
+Negative controls linked with the prior SPU2 implementation fail independently:
+noise-selection PCM differs, and an ADPCM-only PMON cascade reports the wrong
+NAX trajectory. Report: `build/modulation-negative-control/report.json`.
