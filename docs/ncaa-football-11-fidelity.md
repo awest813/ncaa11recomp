@@ -14,7 +14,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Twelve internal stadium comparisons reach 99.057%; first independent cold-boot replay has one exact sample and a stable title sample at 94.219% | Correct remaining pixels and field/presentation behavior, expand independent scene coverage and qualify console capture; target is unmet |
+| Rendering ≥99% | Twelve current internal stadium comparisons reach 99.639%; independent stable-title agreement improves to 98.357% after constant-color correction | Correct remaining pixels and field/presentation behavior, expand independent scene coverage and qualify console capture; target is unmet |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -857,6 +857,78 @@ exposes a separate constant-color failure: input RGBA (128,128,128,128) becomes
 (127,127,127,127) at pixel (11,9), while depth remains exactly 1. It checks the
 actual CPU rasterizer output, not only an arithmetic model. The current weighted
 sum does not preserve a constant attribute when float weights round separately.
-This defect is uncorrected; its contribution to the title-screen differences
-still needs isolation. Report: `build/constant-color-negative.json`. The normal
+At that stage the defect was uncorrected. The correction below now verifies its
+contribution using a fresh same-input reference replay. Report: `build/constant-color-negative.json`. The normal
 existing test checks nonzero color and therefore does not catch this failure.
+
+
+## Preserve constant triangle color components
+
+CPU and WebGPU triangle interpolation now return the exact vertex value for each
+RGBA component shared by all three vertices. Separately rounded barycentric
+weights previously darkened flat and constant Gouraud channels. Varying channels
+keep the previous weighted calculation; this does not flatten an alpha gradient
+when RGB happens to be constant. Texture-coordinate interpolation is unchanged.
+
+The strengthened depth/color regression covers 512 scenes per backend: four
+RGBA vectors, flat/Gouraud shading, constant/varying alpha, four integer depths,
+both coplanar depth tests, subpixel offsets and both windings. Interior coverage
+comes from independent integer edge tests. Both old-code controls fail against
+the current test: CPU RGBA `01010101` becomes zero, while a flat GPU alpha of
+192 becomes 191. Both corrected backends pass. All **53 CTest groups** pass,
+including the new GPU variant. One earlier full-suite run suffered temporary-card
+write failures during low-space validation; unchanged code passes after verified
+filesystem compression of build-only binaries. The failed log remains retained.
+
+A new 1,200-field strict-EE cold boot is independently replayed after the fix.
+The raw trace differs from its predecessor in six image-upload records following
+readbacks (391,310 image bytes); all non-image register/control traffic and all
+other event types match. Reusing the old reference would therefore compare
+different inputs. The accepted after-result uses a fresh PCSX2 replay of the new
+trace, retaining the same explicit NTSC metadata and no image transforms.
+
+| Native field | Before agreement | After agreement | After pixels over tolerance 2 |
+| --- | --- | --- | --- |
+| 300 | 100% | 100% | 0 |
+| 600 | 51.974% | 54.561% | 130,282 |
+| 900 | 47.923% | 50.313% | 142,464 |
+| 1200 | 94.219% | 98.357% | 4,710 |
+
+The stable title sample removes 11,864 failing pixels, but still misses 99%.
+Worst-channel error remains 14. Intermediate field/presentation differences
+remain open; adjacent images diagnose them and are not substituted for the
+nominal samples. Manifest: [constant-color correction](../tests/fixtures/gs-constant-color-reference.json).
+Private full audit: `games/ncaa11/constant-color-audit.json`.
+
+All three saved stadium routes pass with EE fallback disabled. Their twelve
+internal CPU/GPU comparisons range from 99.639% to 99.994%; maximum local error
+still reaches 182 in the exhibition route. These are regression diagnostics,
+not independent console qualification. A new title checkpoint loads successfully
+in mirror mode and produces one exact internal frame and a second with 230 pixels
+over tolerance (maximum 12). The checkpoint is
+`build/reference-title-after-color/title.state`, SHA-256
+`f68a7307801cdc582b18ee2ebcc5953225b7c16ebec399cd85534f41c86b91a4`.
+Its frame matches the fresh cold capture, and 25 draw/texture files preserve the
+remaining failure for further sampling investigation.
+
+Four isolated, GPU-complete threaded trials in ABBA order measure 7.185 ms/field
+before and 7.210 after, over 600 measured fields per trial and 60 warm-up fields.
+Both use the same current probe object/runtime; the control overrides only the
+old raster and embedded shader objects. The small difference does not establish
+a meaningful performance change. This excludes window presentation, audio
+playback, frame readback and pacing and cannot qualify live FPS. The Mac is still locked.
+
+The cold boot, canonical and exhibition stadium intervals and the first 96 fields
+of the older-wide route preserve **1,120,832 stereo PCM frames** exactly against
+their earlier baselines. The isolated cards are unchanged. This is an audio
+regression check; hardware audio accuracy remains unproven. Snapshot format 14
+and the built HTML snapshot preflight/import/rollback checks remain unchanged.
+
+The current unpublished ISO-only candidate is
+`build/deploy-ncaa11-constant-color/public`, archived as
+`build/ncaa11-launcher-constant-color.tar.gz` (17,019,740 bytes, SHA-256
+`f3699de57fa4934949109cec128f7fb9ae51fe012948423d86e991041dee0dc2`).
+The 161-byte preload, manifest hashes, gzip payloads, archive contents, isolation
+and MIME headers, and game-file/room 404 checks pass. Validation report:
+`games/ncaa11/constant-color-web-package.json`. Interactive browser qualification
+and the overall native/rendering/audio gates remain open.

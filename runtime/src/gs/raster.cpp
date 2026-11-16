@@ -368,12 +368,18 @@ Attr attr_of(const Setup &s, const Vertex &v) {
     return a;
 }
 
+float color3(float a, float b, float c, float wa, float wb, float wc) {
+    // Rounded barycentric weights can darken a constant channel, even when
+    // flat shading has already copied the provoking vertex to all vertices.
+    return a == b && a == c ? a : a * wa + b * wb + c * wc;
+}
+
 Attr lerp3(const Attr &a, const Attr &b, const Attr &c, float wa, float wb, float wc) {
     Attr r;
-    r.r = a.r * wa + b.r * wb + c.r * wc;
-    r.g = a.g * wa + b.g * wb + c.g * wc;
-    r.b = a.b * wa + b.b * wb + c.b * wc;
-    r.a = a.a * wa + b.a * wb + c.a * wc;
+    r.r = color3(a.r, b.r, c.r, wa, wb, wc);
+    r.g = color3(a.g, b.g, c.g, wa, wb, wc);
+    r.b = color3(a.b, b.b, c.b, wa, wb, wc);
+    r.a = color3(a.a, b.a, c.a, wa, wb, wc);
     r.s = a.s * wa + b.s * wb + c.s * wc;
     r.t = a.t * wa + b.t * wb + c.t * wc;
     r.q = a.q * wa + b.q * wb + c.q * wc;

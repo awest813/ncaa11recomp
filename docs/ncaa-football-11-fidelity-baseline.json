@@ -2,104 +2,104 @@
   "target_rendering_percent": 99,
   "reference_kind": "internal_cpu_rasterizer_diagnostic",
   "hardware_rendering_accuracy_proven": false,
-  "independent_reference_status": "Provisional independent full-frame cold-boot proxy established: one sampled field exact, stable title 94.2194475%; NTSC HLE metadata and field/presentation differences identified; target and hardware qualification remain open",
+  "independent_reference_status": "Independent cold-boot proxy after constant-color correction: first field exact, stable title 98.3572824%; intermediate presentation/field issues and broader scene/hardware qualification remain open",
   "rgb_channel_tolerance": 2,
   "renderer_samples": [
     {
       "route": "shortgame",
       "field": 19350,
+      "pixels_over_tolerance": 18,
       "pixels": 286720,
-      "pixels_over_tolerance": 1856,
-      "worst_channel_error": 54,
-      "agreement_percent": 99.35267857142858
+      "worst_channel_error": 6,
+      "agreement_percent": 99.99372209821429
     },
     {
       "route": "shortgame",
       "field": 19380,
+      "pixels_over_tolerance": 30,
       "pixels": 286720,
-      "pixels_over_tolerance": 1950,
-      "worst_channel_error": 86,
-      "agreement_percent": 99.31989397321429
+      "worst_channel_error": 8,
+      "agreement_percent": 99.98953683035714
     },
     {
       "route": "shortgame",
       "field": 19410,
+      "pixels_over_tolerance": 22,
       "pixels": 286720,
-      "pixels_over_tolerance": 1790,
-      "worst_channel_error": 33,
-      "agreement_percent": 99.37569754464286
+      "worst_channel_error": 8,
+      "agreement_percent": 99.99232700892857
     },
     {
       "route": "shortgame",
       "field": 19440,
+      "pixels_over_tolerance": 16,
       "pixels": 286720,
-      "pixels_over_tolerance": 1826,
-      "worst_channel_error": 28,
-      "agreement_percent": 99.36314174107143
+      "worst_channel_error": 6,
+      "agreement_percent": 99.99441964285715
     },
     {
       "route": "exhibition",
       "field": 17070,
+      "pixels_over_tolerance": 1034,
       "pixels": 286720,
-      "pixels_over_tolerance": 2506,
       "worst_channel_error": 182,
-      "agreement_percent": 99.1259765625
+      "agreement_percent": 99.63936941964285
     },
     {
       "route": "exhibition",
       "field": 17100,
+      "pixels_over_tolerance": 1012,
       "pixels": 286720,
-      "pixels_over_tolerance": 2492,
       "worst_channel_error": 182,
-      "agreement_percent": 99.130859375
+      "agreement_percent": 99.64704241071428
     },
     {
       "route": "exhibition",
       "field": 17130,
+      "pixels_over_tolerance": 998,
       "pixels": 286720,
-      "pixels_over_tolerance": 2510,
       "worst_channel_error": 182,
-      "agreement_percent": 99.12458147321429
+      "agreement_percent": 99.65192522321429
     },
     {
       "route": "exhibition",
       "field": 17160,
+      "pixels_over_tolerance": 730,
       "pixels": 286720,
-      "pixels_over_tolerance": 2220,
       "worst_channel_error": 182,
-      "agreement_percent": 99.22572544642857
+      "agreement_percent": 99.74539620535714
     },
     {
       "route": "third",
       "field": 36900,
+      "pixels_over_tolerance": 276,
       "pixels": 286720,
-      "pixels_over_tolerance": 2704,
       "worst_channel_error": 30,
-      "agreement_percent": 99.05691964285714
+      "agreement_percent": 99.90373883928572
     },
     {
       "route": "third",
       "field": 36930,
+      "pixels_over_tolerance": 276,
       "pixels": 286720,
-      "pixels_over_tolerance": 2704,
       "worst_channel_error": 30,
-      "agreement_percent": 99.05691964285714
+      "agreement_percent": 99.90373883928572
     },
     {
       "route": "third",
       "field": 36960,
+      "pixels_over_tolerance": 276,
       "pixels": 286720,
-      "pixels_over_tolerance": 2704,
       "worst_channel_error": 30,
-      "agreement_percent": 99.05691964285714
+      "agreement_percent": 99.90373883928572
     },
     {
       "route": "third",
       "field": 36990,
+      "pixels_over_tolerance": 276,
       "pixels": 286720,
-      "pixels_over_tolerance": 2704,
       "worst_channel_error": 30,
-      "agreement_percent": 99.05691964285714
+      "agreement_percent": 99.90373883928572
     }
   ],
   "worst_sample_agreement_percent": 99.05691964285714,
@@ -412,18 +412,18 @@
     "arbitrary_scanline_stepping_qualified": false
   },
   "release_candidate": {
-    "archive": "build/ncaa11-launcher-disc-boot.tar.gz",
-    "archive_bytes": 17020284,
-    "archive_sha256": "8875528be5c7f86acaf38b29c09c8d8b2d23a833d9fcfafaa53b51eda0c18e60",
-    "public_directory": "build/deploy-ncaa11-disc-boot/public",
+    "archive": "build/ncaa11-launcher-constant-color.tar.gz",
+    "archive_bytes": 17019740,
+    "archive_sha256": "f3699de57fa4934949109cec128f7fb9ae51fe012948423d86e991041dee0dc2",
+    "public_directory": "build/deploy-ncaa11-constant-color/public",
     "iso_only": true,
     "preloaded_bytes": 161,
     "snapshot_version": 14,
     "static_http_and_manifest_checks_passed": true,
     "interactive_browser_qualified": false,
     "published": false,
-    "validation_report": "games/ncaa11/disc-boot-web-package.json",
-    "wasm_sha256": "1eaf3b8a4a8ae34b41fc7433ee96721999f96eddd5d34867971c93dd53cd5797"
+    "validation_report": "games/ncaa11/constant-color-web-package.json",
+    "wasm_sha256": "a51faab451d4cc0559e0e5c7f2d74643ad78ca79f3054e46c656f57295b8f35a"
   },
   "coordinates_reference": {
     "manifest": "tests/fixtures/gs-coordinates-reference.json",
@@ -659,20 +659,20 @@
     }
   },
   "previous_release_candidate": {
-    "archive": "build/ncaa11-launcher-reader-templates.tar.gz",
-    "archive_bytes": 17021101,
-    "archive_sha256": "3774f83ff70ef1f847986738af9685ce1624493883c651189998f10f6ceee8b0",
-    "public_directory": "build/deploy-ncaa11-reader-templates/public",
+    "archive": "build/ncaa11-launcher-disc-boot.tar.gz",
+    "archive_bytes": 17020284,
+    "archive_sha256": "8875528be5c7f86acaf38b29c09c8d8b2d23a833d9fcfafaa53b51eda0c18e60",
+    "public_directory": "build/deploy-ncaa11-disc-boot/public",
     "iso_only": true,
     "preloaded_bytes": 161,
     "snapshot_version": 14,
     "static_http_and_manifest_checks_passed": true,
     "interactive_browser_qualified": false,
     "published": false,
-    "native_wakeup_fix_web_package_unchanged": true,
-    "package_equality_report": "games/ncaa11/queue-wake-web-package-comparison.json"
+    "validation_report": "games/ncaa11/disc-boot-web-package.json",
+    "wasm_sha256": "1eaf3b8a4a8ae34b41fc7433ee96721999f96eddd5d34867971c93dd53cd5797"
   },
-  "renderer_sample_scope": "12 fields from three saved stadium routes; internal CPU/GPU diagnostic, not console reference",
+  "renderer_sample_scope": "12 fields from three saved stadium routes; CPU/GPU diagnostic, not independent accuracy qualification",
   "source_states": {
     "exhibition": {
       "path": "games/ncaa11/exhibition-gameplay.state.gz",
@@ -787,6 +787,157 @@
   },
   "full_frame_reference": {
     "manifest": "tests/fixtures/gs-full-frame-reference.json",
+    "report": "games/ncaa11/constant-color-audit.json",
+    "initial_vram_all_zero": true,
+    "cold_capture_vsyncs": 1162,
+    "cold_capture_transfers": 70195,
+    "cold_capture_read_fifo_events": 13,
+    "nominal_samples": [
+      {
+        "field": 300,
+        "agreement_percent": 100.0,
+        "pixels_over_tolerance": 0,
+        "worst_channel_error": 0
+      },
+      {
+        "field": 600,
+        "agreement_percent": 54.561244419642854,
+        "pixels_over_tolerance": 130282,
+        "worst_channel_error": 182
+      },
+      {
+        "field": 900,
+        "agreement_percent": 50.31250000000001,
+        "pixels_over_tolerance": 142464,
+        "worst_channel_error": 175
+      },
+      {
+        "field": 1200,
+        "agreement_percent": 98.35728236607143,
+        "pixels_over_tolerance": 4710,
+        "worst_channel_error": 14
+      }
+    ],
+    "all_samples_reach_99_percent": false,
+    "presentation_metadata": "SMODE1.CMOD=2 supplied from three traced SetGsCrt(mode 2) calls; runtime HLE leaves SMODE1 zero. Original capture and first replay retained. No image transforms.",
+    "field_phase_qualified": false,
+    "hardware_accuracy_proven": false,
+    "title_repro_checkpoint": "build/reference-title-after-color/title.state",
+    "title_repro_sha256": "f68a7307801cdc582b18ee2ebcc5953225b7c16ebec399cd85534f41c86b91a4",
+    "original_constant_color_diagnostic": {
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "Constant-depth mismatch: depth 1, greater 0, sub 0, winding 0 at 11,9: z 1, color 7f7f7f7f\n",
+      "change": "Existing depth fixture additionally requires the exact constant RGBA (128,128,128,128)",
+      "source_sha256": "448aeb7c53a679deb122fe7f9093f7e805aaa0f6bc5b8cfe430a4a44f0368c93",
+      "source": "build/constant-color-negative.cpp",
+      "original_test": "tests/gs_depth_interpolation_test.cpp",
+      "original_test_sha256": "1de72ce10e64e9215e174b09bc2d2f51239539459678081e981815399c1e5c45",
+      "fixed": false,
+      "relationship_to_title_mismatch": "Not yet isolated; this independently demonstrates loss of a constant interpolated RGBA value."
+    },
+    "constant_color_correction": "tests/fixtures/gs-constant-color-reference.json"
+  },
+  "renderer_samples_before_constant_color": [
+    {
+      "route": "shortgame",
+      "field": 19350,
+      "pixels": 286720,
+      "pixels_over_tolerance": 1856,
+      "worst_channel_error": 54,
+      "agreement_percent": 99.35267857142858
+    },
+    {
+      "route": "shortgame",
+      "field": 19380,
+      "pixels": 286720,
+      "pixels_over_tolerance": 1950,
+      "worst_channel_error": 86,
+      "agreement_percent": 99.31989397321429
+    },
+    {
+      "route": "shortgame",
+      "field": 19410,
+      "pixels": 286720,
+      "pixels_over_tolerance": 1790,
+      "worst_channel_error": 33,
+      "agreement_percent": 99.37569754464286
+    },
+    {
+      "route": "shortgame",
+      "field": 19440,
+      "pixels": 286720,
+      "pixels_over_tolerance": 1826,
+      "worst_channel_error": 28,
+      "agreement_percent": 99.36314174107143
+    },
+    {
+      "route": "exhibition",
+      "field": 17070,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2506,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.1259765625
+    },
+    {
+      "route": "exhibition",
+      "field": 17100,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2492,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.130859375
+    },
+    {
+      "route": "exhibition",
+      "field": 17130,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2510,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.12458147321429
+    },
+    {
+      "route": "exhibition",
+      "field": 17160,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2220,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.22572544642857
+    },
+    {
+      "route": "third",
+      "field": 36900,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
+    },
+    {
+      "route": "third",
+      "field": 36930,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
+    },
+    {
+      "route": "third",
+      "field": 36960,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
+    },
+    {
+      "route": "third",
+      "field": 36990,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
+    }
+  ],
+  "full_frame_reference_before_constant_color": {
+    "manifest": "tests/fixtures/gs-full-frame-reference.json",
     "report": "games/ncaa11/gs-reference-first-frames.json",
     "initial_vram_all_zero": true,
     "cold_capture_vsyncs": 1162,
@@ -836,5 +987,46 @@
       "fixed": false,
       "relationship_to_title_mismatch": "Not yet isolated; this independently demonstrates loss of a constant interpolated RGBA value."
     }
+  },
+  "constant_color_correction": {
+    "correction": "Exact preservation of constant triangle RGBA channels",
+    "runtime_source_hashes": {
+      "runtime/src/gs/raster.cpp": "4fdc1d5f00c79fcb185c5f4fc7856e9d6364c34897b961b5ba4ac0819b918d0e",
+      "runtime/src/gs/gpu/gs.wgsl": "7f296c4cb73f7bf7211ac845e55ff0b744c2ba4b8dcf99edfbbb0227e944ffd5",
+      "tests/gs_depth_interpolation_test.cpp": "c132249dec1804994c5f911fdf4e852c6c1b279c9fedc2bb0ca07aa5ab841c83"
+    },
+    "regression": "tests/gs_depth_interpolation_test.cpp",
+    "cpu_cases": 512,
+    "gpu_cases": 512,
+    "full_ctest_groups": 53,
+    "negative_controls": [
+      {
+        "mode": "cpu",
+        "returncode": 1,
+        "log": "build/constant-color-cpu-final-negative.log",
+        "output": "CPU constant depth/color mismatch: depth 1, greater 0, sub 0, winding 0, gouraud 0 at 11,9: z 1, RGBA 00000000 expected 01010101\n"
+      },
+      {
+        "mode": "gpu",
+        "returncode": 1,
+        "log": "build/constant-color-gpu-final-negative.log",
+        "output": "[gpu] Apple M1 ()\nGPU constant depth/color mismatch: depth 1, greater 0, sub 0, winding 0, gouraud 0 at 5,3: z 1, RGBA bf010101 expected c0010101\n"
+      }
+    ],
+    "native_runner_sha256": "dd4a72e801e14b57aaf0a15423b0dc679fa752bebff832ec5360e78a9e1095b5",
+    "independent_reference_report": "games/ncaa11/constant-color-audit.json",
+    "independent_title_before_percent": 94.21944754464285,
+    "independent_title_after_percent": 98.35728236607143,
+    "independent_title_before_pixels_over_tolerance": 16574,
+    "independent_title_after_pixels_over_tolerance": 4710,
+    "rgb_channel_tolerance": 2,
+    "worst_title_channel_error": 14,
+    "fresh_after_reference": true,
+    "changed_image_upload_bytes": 391310,
+    "changed_control_or_register_bytes": 0,
+    "pcm_stereo_frames_unchanged": 1120832,
+    "internal_stadium_min_agreement_percent": 99.63936941964285,
+    "independent_rendering_target_met": false,
+    "hardware_accuracy_proven": false
   }
 }

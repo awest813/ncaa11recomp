@@ -86,10 +86,14 @@ anchors, including both triangle windings and samples just below/at/above a
 texel boundary. It catches the former software-renderer rounding error without
 assuming the GPU is always correct. The same anchors run separately on the GPU
 as `gs_perspective_gpu` (explicitly skipped when no adapter is available).
-`gs_depth_interpolation_test` checks 32 constant-depth scenes at small and large
-integer depths, both greater/greater-or-equal tests, subpixel offsets and
-windings. Strict interior coverage comes from independent integer edge tests;
-constant depth must neither drift nor reject coplanar pixels.
+`gs_depth_interpolation_test` and `gs_depth_interpolation_gpu` each check 512
+constant-depth/color scenes: four RGBA vectors, flat/Gouraud shading, constant
+and varying alpha, small/large integer depths, both coplanar depth tests,
+subpixel offsets and windings. Strict interior coverage comes from independent
+integer edge tests. Constant channels must remain exact even while another
+channel varies; an alpha gradient must retain its range. The old CPU and GPU
+controls fail this same test. See `fixtures/gs-constant-color-reference.json`.
+Constant depth must neither drift nor reject coplanar pixels.
 `spu2_mix_test` drives actual ADPCM voices,
 scheduled SPU ticks and stereo output through quiet/loud mixes, positive/negative
 samples and signed master gains. It catches master-volume overflow before

@@ -942,6 +942,13 @@ fn fat(i: u32) -> f32 {
     return bitcast<f32>(data[i]);
 }
 
+fn color3(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, wa: f32, wb: f32, wc: f32) -> vec4<f32> {
+    // Preserve each constant channel independently, including alpha.
+    let same = vec4<bool>(a.x == b.x && a.x == c.x, a.y == b.y && a.y == c.y,
+                          a.z == b.z && a.z == c.z, a.w == b.w && a.w == c.w);
+    return select(a * wa + b * wb + c * wc, a, same);
+}
+
 fn vertex_attr(p: u32, n: u32) -> vec4<f32> {
     let c = data[p + 12u + n];
     return vec4<f32>(f32(c & 0xFFu), f32((c >> 8u) & 0xFFu), f32((c >> 16u) & 0xFFu), f32(c >> 24u));
@@ -987,7 +994,7 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
                 return;
             }
             let w2 = 1.0 - w0 - w1;
-            let c = vertex_attr(p, 0u) * w0 + vertex_attr(p, 1u) * w1 + vertex_attr(p, 2u) * w2;
+            let c = color3(vertex_attr(p, 0u), vertex_attr(p, 1u), vertex_attr(p, 2u), w0, w1, w2);
             var t = vertex_tex(p, 0u) * w0 + vertex_tex(p, 1u) * w1 + vertex_tex(p, 2u) * w2;
             if (has(s, F_TME) && !has(s, F_FST)) {
                 let raw = vertex_tex(p, 0u).xyz * e0 + vertex_tex(p, 1u).xyz * e1 + vertex_tex(p, 2u).xyz * e2;

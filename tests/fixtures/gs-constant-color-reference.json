@@ -1,0 +1,41 @@
+{
+  "correction": "Exact preservation of constant triangle RGBA channels",
+  "runtime_source_hashes": {
+    "runtime/src/gs/raster.cpp": "4fdc1d5f00c79fcb185c5f4fc7856e9d6364c34897b961b5ba4ac0819b918d0e",
+    "runtime/src/gs/gpu/gs.wgsl": "7f296c4cb73f7bf7211ac845e55ff0b744c2ba4b8dcf99edfbbb0227e944ffd5",
+    "tests/gs_depth_interpolation_test.cpp": "c132249dec1804994c5f911fdf4e852c6c1b279c9fedc2bb0ca07aa5ab841c83"
+  },
+  "regression": "tests/gs_depth_interpolation_test.cpp",
+  "cpu_cases": 512,
+  "gpu_cases": 512,
+  "full_ctest_groups": 53,
+  "negative_controls": [
+    {
+      "mode": "cpu",
+      "returncode": 1,
+      "log": "build/constant-color-cpu-final-negative.log",
+      "output": "CPU constant depth/color mismatch: depth 1, greater 0, sub 0, winding 0, gouraud 0 at 11,9: z 1, RGBA 00000000 expected 01010101\n"
+    },
+    {
+      "mode": "gpu",
+      "returncode": 1,
+      "log": "build/constant-color-gpu-final-negative.log",
+      "output": "[gpu] Apple M1 ()\nGPU constant depth/color mismatch: depth 1, greater 0, sub 0, winding 0, gouraud 0 at 5,3: z 1, RGBA bf010101 expected c0010101\n"
+    }
+  ],
+  "native_runner_sha256": "dd4a72e801e14b57aaf0a15423b0dc679fa752bebff832ec5360e78a9e1095b5",
+  "independent_reference_report": "games/ncaa11/constant-color-audit.json",
+  "independent_title_before_percent": 94.21944754464285,
+  "independent_title_after_percent": 98.35728236607143,
+  "independent_title_before_pixels_over_tolerance": 16574,
+  "independent_title_after_pixels_over_tolerance": 4710,
+  "rgb_channel_tolerance": 2,
+  "worst_title_channel_error": 14,
+  "fresh_after_reference": true,
+  "changed_image_upload_bytes": 391310,
+  "changed_control_or_register_bytes": 0,
+  "pcm_stereo_frames_unchanged": 1120832,
+  "internal_stadium_min_agreement_percent": 99.63936941964285,
+  "independent_rendering_target_met": false,
+  "hardware_accuracy_proven": false
+}

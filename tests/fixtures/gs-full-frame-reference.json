@@ -24,7 +24,7 @@
     "No-op runner with exit zero rejected for missing frames",
     "PNG with corrupt chunk CRC rejected"
   ],
-  "capture_report": "games/ncaa11/gs-reference-first-frames.json",
+  "capture_report": "games/ncaa11/constant-color-audit.json",
   "capture_first_field": 38,
   "captured_vsyncs": 1162,
   "captured_transfers": 70195,
@@ -36,6 +36,263 @@
   "presentation_metadata": "SMODE1.CMOD=2 supplied from three traced SetGsCrt(mode 2) calls; runtime HLE leaves SMODE1 zero. Original capture and first replay retained. No image transforms.",
   "no_image_rescale_crop_or_color_transform": true,
   "aligned_samples": [
+    {
+      "field": 300,
+      "reference_frame": 262,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00262.png",
+      "reference_sha256": "6580ad19512f9515fcbd6a8be9be63541971ab8b4af8b2145d29b6f0254fc5f6",
+      "pixels": 286720,
+      "exact_pixels": 286720,
+      "pixels_over_tolerance": 0,
+      "agreement_percent": 100.0,
+      "worst_channel_error": 0,
+      "mean_absolute_channel_error": 0.0,
+      "error_bounds": null,
+      "worst_tiles": []
+    },
+    {
+      "field": 600,
+      "reference_frame": 562,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00562.png",
+      "reference_sha256": "0422a0b9e1b07e2d83bed20e00d358d25e70e0ac0e77e9781c5a4344c7b9a0d5",
+      "pixels": 286720,
+      "exact_pixels": 102266,
+      "pixels_over_tolerance": 130282,
+      "agreement_percent": 54.561244419642854,
+      "worst_channel_error": 182,
+      "mean_absolute_channel_error": 5.336328125,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            6,
+            1
+          ],
+          "errors": 3344
+        },
+        {
+          "tile": [
+            6,
+            4
+          ],
+          "errors": 3198
+        },
+        {
+          "tile": [
+            8,
+            2
+          ],
+          "errors": 3188
+        },
+        {
+          "tile": [
+            6,
+            3
+          ],
+          "errors": 3092
+        },
+        {
+          "tile": [
+            5,
+            3
+          ],
+          "errors": 3088
+        },
+        {
+          "tile": [
+            6,
+            5
+          ],
+          "errors": 3076
+        },
+        {
+          "tile": [
+            7,
+            3
+          ],
+          "errors": 3068
+        },
+        {
+          "tile": [
+            8,
+            4
+          ],
+          "errors": 2998
+        }
+      ]
+    },
+    {
+      "field": 900,
+      "reference_frame": 862,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame00862.png",
+      "reference_sha256": "ddabaf28e76510c4455be52de9132595558bf2d16ee9f8306becc79b0082fc1d",
+      "pixels": 286720,
+      "exact_pixels": 97202,
+      "pixels_over_tolerance": 142464,
+      "agreement_percent": 50.31250000000001,
+      "worst_channel_error": 175,
+      "mean_absolute_channel_error": 6.537295386904762,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            6,
+            4
+          ],
+          "errors": 3314
+        },
+        {
+          "tile": [
+            6,
+            1
+          ],
+          "errors": 3296
+        },
+        {
+          "tile": [
+            9,
+            2
+          ],
+          "errors": 3260
+        },
+        {
+          "tile": [
+            9,
+            4
+          ],
+          "errors": 3244
+        },
+        {
+          "tile": [
+            7,
+            3
+          ],
+          "errors": 3210
+        },
+        {
+          "tile": [
+            5,
+            3
+          ],
+          "errors": 3160
+        },
+        {
+          "tile": [
+            7,
+            5
+          ],
+          "errors": 3140
+        },
+        {
+          "tile": [
+            8,
+            2
+          ],
+          "errors": 2988
+        }
+      ]
+    },
+    {
+      "field": 1200,
+      "reference_frame": 1162,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-after-color/reference-ntsc-output/ncaa-cold-ntsc_frame01162.png",
+      "reference_sha256": "b8b5ebb0a81e5011695033db7932da2a3692c7394a8558f4da26d9b2b60bb66a",
+      "pixels": 286720,
+      "exact_pixels": 271322,
+      "pixels_over_tolerance": 4710,
+      "agreement_percent": 98.35728236607143,
+      "worst_channel_error": 14,
+      "mean_absolute_channel_error": 0.10251116071428572,
+      "error_bounds": [
+        33,
+        10,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            1,
+            7
+          ],
+          "errors": 294
+        },
+        {
+          "tile": [
+            4,
+            4
+          ],
+          "errors": 196
+        },
+        {
+          "tile": [
+            7,
+            1
+          ],
+          "errors": 194
+        },
+        {
+          "tile": [
+            7,
+            5
+          ],
+          "errors": 190
+        },
+        {
+          "tile": [
+            7,
+            4
+          ],
+          "errors": 184
+        },
+        {
+          "tile": [
+            2,
+            3
+          ],
+          "errors": 178
+        },
+        {
+          "tile": [
+            2,
+            7
+          ],
+          "errors": 174
+        },
+        {
+          "tile": [
+            6,
+            4
+          ],
+          "errors": 152
+        }
+      ]
+    }
+  ],
+  "all_samples_reach_99_percent": false,
+  "open_findings": [
+    "HLE SetGsCrt does not supply GS SMODE1; renderer replay needs traced NTSC metadata",
+    "Field/display parity remains unresolved on intermediate captures",
+    "Stable title-screen sample remains below 99 percent even with NTSC metadata",
+    "Gameplay, replay, uniforms, weather and other scene coverage not yet captured"
+  ],
+  "hardware_accuracy_proven": false,
+  "hardware_audio_accuracy_proven": false,
+  "original_aligned_samples": [
     {
       "field": 300,
       "reference_frame": 262,
@@ -283,16 +540,8 @@
       ]
     }
   ],
-  "all_samples_reach_99_percent": false,
-  "open_findings": [
-    "HLE SetGsCrt does not supply GS SMODE1; renderer replay needs traced NTSC metadata",
-    "Field/display parity remains unresolved on intermediate captures",
-    "Stable title-screen sample remains below 99 percent even with NTSC metadata",
-    "Gameplay, replay, uniforms, weather and other scene coverage not yet captured"
-  ],
-  "hardware_accuracy_proven": false,
-  "hardware_audio_accuracy_proven": false,
-  "constant_color_diagnostic": {
+  "original_capture_report": "games/ncaa11/gs-reference-first-frames.json",
+  "original_constant_color_diagnostic": {
     "returncode": 1,
     "stdout": "",
     "stderr": "Constant-depth mismatch: depth 1, greater 0, sub 0, winding 0 at 11,9: z 1, color 7f7f7f7f\n",
@@ -303,5 +552,11 @@
     "original_test_sha256": "1de72ce10e64e9215e174b09bc2d2f51239539459678081e981815399c1e5c45",
     "fixed": false,
     "relationship_to_title_mismatch": "Not yet isolated; this independently demonstrates loss of a constant interpolated RGBA value."
-  }
+  },
+  "constant_color_correction": {
+    "fixed_in_cpu_and_gpu": true,
+    "manifest": "tests/fixtures/gs-constant-color-reference.json",
+    "report": "games/ncaa11/constant-color-audit.json"
+  },
+  "capture_input_note": "After correction, six readback-dependent image uploads differ; new reference replay uses the corrected capture. Original source/captures are retained."
 }

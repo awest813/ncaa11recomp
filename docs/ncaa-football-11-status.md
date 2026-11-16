@@ -9,6 +9,37 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+CPU and WebGPU now preserve each constant triangle RGBA component exactly;
+rounding the barycentric weights previously darkened constant and flat colors.
+The current 512-scene regression passes on each backend, including constant RGB
+with a varying alpha gradient. Current-test controls linked with the old raster
+and shader fail. All 53 CTest groups pass after an initial low-space temporary-card
+write failure and verified build-space recovery; the failure log is preserved.
+
+A fresh independent replay uses the corrected cold-boot trace. Six readback-
+dependent image uploads change; all non-image register/control traffic and other
+event types match. The stable title comparison improves **94.219% → 98.357%**,
+reducing failing pixels from 16,574 to 4,710 at tolerance two. It still fails 99%,
+with maximum channel error 14. Intermediate presentation/field parity remains
+unresolved. Current nominal field 300/600/900/1200 agreements are 100%, 54.561%,
+50.313% and 98.357%. No neighbor substitution or image transform is used.
+
+The three saved stadium routes pass strict EE and twelve internal comparisons
+reach 99.639% or better; these do not prove independent/console accuracy, and
+exhibition local errors still reach 182. Cold/stadium audio matches 1,120,832
+stereo frames over the common intervals; isolated cards stay unchanged. A new
+matching title checkpoint and per-draw/texture captures preserve the residual
+sampling problem in `build/reference-title-after-color/`. Threaded headless
+means are 7.185 before and 7.210 ms/field; live FPS remains unqualified while
+the Mac is locked. Manifest: `tests/fixtures/gs-constant-color-reference.json`.
+
+Native/Web builds and the built HTML snapshot validator pass. The current
+ISO-only package is `build/deploy-ncaa11-constant-color/public`, archived as
+`build/ncaa11-launcher-constant-color.tar.gz`; its manifest, compression/archive,
+headers, MIME and 404 checks pass. It remains unpublished and unqualified
+interactively. The following independent-reference setup describes the preceding
+baseline; the correction above supersedes its constant-color failure and metrics.
+
 An independent PCSX2 GS dump runner now builds and executes surfaceless from
 pinned v2.8.2 source. All 176 GS/replay source files match the source archive;
 the sole runner-host patch corrects its obsolete no-audio setting to `Backend=Null`.
@@ -30,10 +61,10 @@ supplying NTSC metadata. Adjacent frames are diagnostic only, not substituted to
 obtain a pass. Manifest: `tests/fixtures/gs-full-frame-reference.json`.
 
 A strengthened private depth-fixture check additionally finds constant RGBA
-128 becoming 127 at pixel (11,9), despite correct constant depth. This is a
-reproduced interpolation defect, not a completed fix; its contribution to the
-title mismatch still needs isolation. The ordinary test only requires nonzero
-color and misses it. `build/constant-color-negative.json` records the failure.
+128 becoming 127 at pixel (11,9), despite correct constant depth. That prior check reproduced the
+interpolation defect corrected above. The former ordinary test only required
+nonzero color and missed it; the strengthened current test now checks exact
+constant channels. `build/constant-color-negative.json` records the failure.
 
 A matching title checkpoint and draw capture preserve that remaining failure
 under `build/reference-title-repro/`. This establishes a useful independent
