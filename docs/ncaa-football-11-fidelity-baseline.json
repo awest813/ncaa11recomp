@@ -42,13 +42,13 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 35,
+    "all_ctest_groups": 36,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
     "gaussian_regressions": 18,
     "gaussian_rom_phases_cross_checked": 256,
-    "snapshot_version": 11,
+    "snapshot_version": 12,
     "gaussian_game_comparison": "games/ncaa11/audio-gaussian-field-comparison.json",
     "gaussian_real_game_pcm_changed": true,
     "gaussian_real_game_render_captures_identical": true,
@@ -59,7 +59,7 @@
     "core_0_cascades_through_core_1": true,
     "wet_voice_capture": true,
     "reverb_complete": false,
-    "wet_mmix_processing_complete": false,
+    "wet_mmix_processing_complete": true,
     "routing_game_comparison": "games/ncaa11/audio-routing-field-comparison.json",
     "routing_game_max_pcm_delta": 3,
     "routing_real_game_render_captures_identical": true,
@@ -97,7 +97,22 @@
     "version_11_native_game_reload_passed": true,
     "fifo_cold_boot_fields": 1200,
     "fifo_cold_boot_pcm_report": "games/ncaa11/probes/audio-fifo-coldboot/pcm-report.json",
-    "fifo_cold_title_render_identical": true
+    "fifo_cold_title_render_identical": true,
+    "reverb_implemented": true,
+    "reverb_hardware_accuracy_proven": false,
+    "reverb_regressions": 2258,
+    "reverb_reference_cases": 2248,
+    "reverb_reference_kind": "independent emulator proxy, not console hardware",
+    "reverb_reference_manifest": "tests/fixtures/spu2-reverb-reference.json",
+    "reverb_game_comparison": "games/ncaa11/audio-reverb-field-comparison.json",
+    "reverb_game_pcm_changed": false,
+    "reverb_game_render_captures_identical": true,
+    "version_12_native_game_reload_passed": true,
+    "legacy_reverb_coefficients_and_history_available": false,
+    "reverb_coldboot_observed_coefficients": "all zero on both cores",
+    "reverb_coldboot_pcm_report": "games/ncaa11/probes/audio-reverb-coldboot/pcm-report.json",
+    "reverb_coldboot_register_report": "games/ncaa11/probes/audio-reverb-coldboot/effect-registers.json",
+    "reverb_coldboot_clipped_samples": 0
   },
   "native_window": {
     "field_start": 19320,
@@ -118,19 +133,20 @@
     "matched_browser_speed_comparison": false
   },
   "sources": {
-    "runtime/src/iop/spu2.cpp": "aca02f6f9c45a5a4e0dca642c666a5bfcdae8b1b076ed8ce0f33a553d7445a46",
-    "host/window.cpp": "2bc88fba571468786196f6ea35cc25e0d03c85f10592b349c77b5272b955ce58"
+    "runtime/src/iop/spu2.cpp": "25848b9583f9465c636fc57d690a4e0b05d17d006169f2af3c97b7de514e7b14",
+    "host/window.cpp": "2bc88fba571468786196f6ea35cc25e0d03c85f10592b349c77b5272b955ce58",
+    "runtime/src/iop/spu2_reverb.hpp": "3124e85b02e2527feca93f54cd261e200bb16dc09f8201481cd8ef59d2b4e83e"
   },
   "pending": [
     "independent console rendering reference corpus",
     "unlocked native/window and browser performance tests",
-    "SPU2 reverb",
-    "hardware qualification of decoder bus/write timing and reset defaults, extreme sweep rates, modulation/noise, wet routing and independent audio reference traces",
+    "hardware qualification of reverb arithmetic and effect-RAM ordering",
+    "hardware qualification of decoder bus/write timing and reset defaults, extreme sweep rates, modulation/noise, mute/SPDIF and independent audio reference traces",
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "a36e37c293aebba4913c2553099aaa1f07155c94ef9ea2f933229d445a230a35",
-  "web_wasm_sha256": "38475375b5b709347369ed0bda80655de615e7678ede8875d5d9df646eba031e",
+  "native_runner_sha256": "186d04c9d0b2d4f6110d76f4cf1b7bdd9476066924a05381230d24e586687f0d",
+  "web_wasm_sha256": "db6a0d5b5714d30130146ff13c50d7a7955ed44f5027baa6dcb45b0692c57fb6",
   "headless_diagnostic": {
     "report": "games/ncaa11/native-headless-fidelity-timing.json",
     "timed_fields": 600,
@@ -144,6 +160,15 @@
     "report": "games/ncaa11/native-headless-fifo-timing.json",
     "after_ms_per_field": 9.5,
     "before_ms_per_field": 9.27,
+    "timed_fields_each": 600,
+    "audio_playback": false,
+    "surface_presentation": false,
+    "interactive_speed_proven": false
+  },
+  "reverb_headless_diagnostic": {
+    "report": "games/ncaa11/native-headless-reverb-timing.json",
+    "after_ms_per_field": 9.5,
+    "before_ms_per_field": 9.44,
     "timed_fields_each": 600,
     "audio_playback": false,
     "surface_presentation": false,

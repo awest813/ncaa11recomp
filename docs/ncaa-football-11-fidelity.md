@@ -15,7 +15,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
 | Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
-| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep and 1,526 FIFO cases pass | Reverb, remaining bus/write timing, routing/modulation and independent PCM/timing references |
+| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO and 2,258 reverb cases pass | Hardware PCM/timing qualification, remaining routing/modulation and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
@@ -126,7 +126,7 @@ shift. The voice/state layout is unchanged.
 The regression uses real scheduled SPU processing, register reads and stereo PCM,
 with an independent attenuation-magnitude oracle. It covers both cores, four
 starting levels and three release shifts, plus decay and volume-sweep completion.
-All 35 CTest groups pass. A matched 300-field stadium replay produces identical
+All 36 CTest groups pass. A matched 300-field stadium replay produces identical
 240,000-frame, 48 kHz stereo PCM before/after, with no clipping and identical
 render captures. That fixture does not expose this envelope defect and does not
 establish whole-game audio accuracy.
@@ -145,7 +145,7 @@ over a repeating source rather than runtime interpolation helpers. The old
 linear runtime fails the new regression. Versions 9/10 stored the previous-block interpolation history; version 11
 stores the actual queued samples and decoder position. Older snapshots retain
 their saved audible window through migration. Version 8 retains paired-card
-semantics; browser tests cover versions 7–11 and reject version 12.
+semantics; browser tests cover versions 7–12 and reject version 13.
 
 A matched 300-field stadium replay changes 479,815 of 480,000 stereo samples,
 with RMS sample delta 1,091.02, peak 22,383 and no clipped samples. Its four
@@ -175,9 +175,9 @@ stereo frames with peak 20,935 and no clipping. The isolated cards remain
 unchanged. Evidence:
 `games/ncaa11/audio-routing-field-comparison.json`, `audio-routing-after` and
 `audio-routing-coldboot` / `audio-routing-title-resume` probe reports. The stadium fixture sets wet voice masks and
-EVOL to zero and does not validate effects. Wet MMIX input/external routing,
-reverb output, noise/modulation, mute/SPDIF and detailed timing
-remain unfinished.
+EVOL to zero and does not validate audible effects. Wet MMIX and reverb are
+now implemented as described below; noise/modulation, mute/SPDIF and detailed
+hardware timing remain unfinished.
 
 Routing references: [PS2SDK register map](https://github.com/ps2dev/ps2sdk/blob/master/iop/sound/libsd/include/spu2regs.h),
 [SPU2 mixer reference](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/Mixer.cpp),
@@ -247,7 +247,50 @@ and does not establish interactive speed or a statistically stable regression.
 Private reports: `audio-fifo-field-comparison.json`, `audio-fifo-before/after`,
 `audio-fifo-reload`, `audio-fifo-coldboot` and `native-headless-fifo-timing.json`.
 
-Next, implement reverb and qualify remaining bus/write timing. Extend
+Reverb is now implemented, including the ten signed coefficient registers that
+previously discarded writes. Wet voice, DMA input and core-0 external routes
+feed the effect path. Both cores apply the documented 39-tap resampling filter,
+alternating half-rate reflection/comb/all-pass processing, circular effect-RAM
+addressing, signed EVOL gain and return mixing before master volume. Disabling
+effects stops RAM writeback/IRQs while existing buffer output can still play.
+EEA low-word writes are ignored after programming the effect range.
+
+The scheduled suite checks 2,258 cases. Its 2,248 pinned trajectories execute
+independent reference reverb/resampling methods and compare stereo PCM plus
+both effect-RAM regions. It covers voice/DMA/external/dual-core routes, wet
+channel gates, dry+wet mixing, zero/signed EVOL, full and narrow work
+areas, address aliasing, enable/disable transitions and inactive ranges.
+Additional cases check cross-core read/write IRQs and snapshot restoration.
+The old runtime fails coefficient readback. The reference is an emulator proxy,
+not console audio. Extreme arithmetic, overlap/bus ordering, reset defaults and
+other hardware details still require qualification.
+
+Version 12 preserves coefficients, both FIR histories, their cursors and the
+shared sample clock. Earlier versions dropped coefficient writes and never
+modelled the histories: their migration clears unavailable effect state and
+estimates clock phase. Their original preset/tail cannot be recovered. A fresh
+boot is necessary to validate the newly initialized effect path fully.
+
+The version-11 stadium checkpoint advances 300 fields and creates version 12;
+that checkpoint resumes another 120 fields. Matched PCM and all four render
+captures remain identical, without clipping. Cold boot reaches the same title
+image and produces nonzero PCM without clipping. The observed game setup has
+zero coefficients and effect output volume, so these runs establish integration
+stability rather than audible reverb accuracy. The isolated card is unchanged.
+A single sequential headless pair measures 9.50 ms/field after versus 9.44 before
+across 600 fields each; this does not close interactive speed. The Mac was
+rechecked and remains locked.
+
+Evidence: `tests/fixtures/spu2-reverb-reference.json`,
+`audio-reverb-field-comparison.json`, `audio-reverb-before/after`,
+`audio-reverb-reload`, `audio-reverb-coldboot/effect-registers.json` and
+`native-headless-reverb-timing.json`. References:
+[documented reverb equations/FIR](https://psx-spx.consoledev.net/soundprocessingunitspu/#spu-reverb-formula),
+[PS2 reverb reference](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/Reverb.cpp),
+[reference resampling](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/ReverbResample.cpp).
+
+Next, establish an independent rendering reference and qualify remaining audio
+bus/write timing. Extend
 independent cases to ADSR phase/counter
 transitions, sweeps, looping/key-on/off, pitch/modulation/noise, routing and DMA/IRQ
 behavior. Compare aligned PCM against independent references before judging

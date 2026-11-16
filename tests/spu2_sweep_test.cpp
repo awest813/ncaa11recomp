@@ -97,9 +97,9 @@ int main() {
         ++cases;
         // A partial clock and its current gain both survive a new snapshot.
         start(core); direct(reg, 4096); write(reg, 0x8048); capture();
-        ps2::state::Writer saved; saved.set_version(11); ps2::iop::state(saved);
+        ps2::state::Writer saved; saved.set_version(12); ps2::iop::state(saved);
         const auto expected = capture(); capture();
-        ps2::state::Reader restored(saved.out.data(), saved.out.size()); restored.set_version(11); ps2::iop::state(restored);
+        ps2::state::Reader restored(saved.out.data(), saved.out.size()); restored.set_version(12); ps2::iop::state(restored);
         if (capture() != expected) { fail("snapshot clock/gain", core, master); return 1; }
         ++cases;
         // No key-on is required to advance volume sweeps. The frozen rate must

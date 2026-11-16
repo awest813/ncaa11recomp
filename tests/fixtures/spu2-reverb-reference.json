@@ -1,0 +1,31 @@
+{
+  "reference_sources": {
+    "Reverb.cpp": {
+      "url": "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/SPU2/Reverb.cpp",
+      "sha256": "8dbb9d294ea58660f5d69c7bbddb947540f0acdabf7dd92bf74fe494242296ee"
+    },
+    "ReverbResample.cpp": {
+      "url": "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/SPU2/ReverbResample.cpp",
+      "sha256": "a10c04edc1f590fe3da1d8d4574d8e89a06b5bcb5fbd356c17886b124d56e872"
+    }
+  },
+  "cases": 2248,
+  "frames_per_case": 1024,
+  "classification": "independent emulator proxy, not console hardware",
+  "methods_executed": [
+    "V_Core::DoReverb",
+    "V_Core::RevbGetIndexer",
+    "ReverbDownsample_reference",
+    "ReverbUpsample_reference"
+  ],
+  "controlled_parts": "Synthetic inputs, register settings, dry/wet gate setup and fixed mixer gains. Reference DSP method bodies execute unchanged in a private harness.",
+  "golden_sha256": "7c2272686c4cca3b38aeaf9a6de16e11c350dd870824a2d0b0deb26b555b204d",
+  "trace_sha256": "8030bc575b44b825bc4265a760d50dff10629ca4bb165b68f7fc41f4270930d3",
+  "enable_modes": [
+    "disabled",
+    "enabled",
+    "enable after 512 samples",
+    "disable after 512 samples"
+  ],
+  "zero_effect_volume_cases": 8
+}

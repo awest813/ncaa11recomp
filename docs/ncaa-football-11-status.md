@@ -13,7 +13,7 @@ Exponential SPU2 attenuation now floors signed fixed-point products instead of
 truncating them toward zero. A scheduled regression fails on the prior code
 with ENVX stuck at 4,095. The corrected runtime passes 28 release-PCM, decay and
 volume-sweep cases across both cores, alongside the existing 12 mixing cases.
-All 35 CTest groups pass; native and optimized Web builds succeed. The matched
+All 36 CTest groups pass; native and optimized Web builds succeed. The matched
 300-field stadium test keeps its exact PCM and four render captures, so it does
 not expose this envelope defect. Four-tap Gaussian interpolation now replaces
 linear interpolation, with hardware ROM coefficients and block/loop history.
@@ -22,7 +22,7 @@ history. Version-9 snapshots retain that history; versions 2–8 remain loadable
 with a possible brief audio transient near a block boundary. The matched
 300-field replay changes PCM without clipping and retains all four render
 captures byte-for-byte; the version-9 checkpoint resumes for another 120 fields.
-Missing reverb and further SPU2 timing/routing work remain open. Gaussian private
+Reverb is now implemented; further hardware timing/routing qualification remains open. Gaussian private
 evidence is `audio-gaussian-field-comparison.json` and the
 `audio-gaussian-after` / `audio-gaussian-reload` probe reports. Private evidence is
 `audio-envelope-field-comparison.json` and the `audio-envelope-before/after`
@@ -38,7 +38,8 @@ retains all four render captures; cold boot reaches the title screen at field
 1,200. Its new checkpoint resumes for 120 fields with nonzero music and no
 clipping. Cards are unchanged. Private evidence is
 `audio-routing-field-comparison.json` and the `audio-routing-after` /
-`audio-routing-coldboot` probes. Reverb and wet MMIX processing remain open.
+`audio-routing-coldboot` probes. Wet MMIX and reverb are now implemented;
+independent hardware qualification remains open.
 
 Master volume sweeps now advance per sample, voice sweeps continue without
 key-on, and negative sweep phase/current-volume readback are implemented.
@@ -52,8 +53,7 @@ full gain. The real version-9 stadium state advances to version 10 and resumes
 another 120 fields. Its fixed-gain PCM and four render captures stay identical.
 Evidence: `audio-master-sweep-field-comparison.json`,
 `audio-master-sweep-before/after`, `audio-master-sweep-reload` and
-`build/reference-sweep-conformance.json`. Reverb, ADPCM timing and independent
-hardware qualification remain open.
+`build/reference-sweep-conformance.json`. Independent hardware qualification of reverb/ADPCM timing remains open.
 
 ADPCM playback now uses a word-fed FIFO instead of decoding two entire blocks
 ahead. Short non-repeating samples no longer get silenced during that prefetch.
@@ -71,8 +71,25 @@ the isolated card is unchanged. A single sequential headless pair measures
 9.50 ms/field after versus 9.27 before, without audio playback or a surface.
 This does not close interactive speed. Evidence: `audio-fifo-field-comparison.json`,
 `audio-fifo-before/after`, `audio-fifo-reload`, `audio-fifo-coldboot` and
-`native-headless-fifo-timing.json`. Reverb and hardware qualification of remaining
-latency/bus behavior are open.
+`native-headless-fifo-timing.json`. Hardware qualification of remaining effect/decoder latency and bus behavior is open.
+
+Reverb and wet MMIX routes are now implemented, with ten readable/writable
+coefficients, 39-tap input/output FIRs, alternating half-rate processing,
+circular effect RAM, signed return gain and effect IRQs. The 2,258-case suite
+compares PCM and effect RAM against independently executed reference methods,
+including enable transitions and snapshots. All 36 CTest groups pass. Version
+12 stores effect state; older snapshots cannot recover coefficients/history
+that the earlier runtime discarded. The version-11 stadium checkpoint resumes,
+creates version 12 and reloads for 120 fields. Matched audio and four render
+captures are unchanged. Cold boot reaches the same title with nonzero audio
+and no clipping; its observed effect coefficients/output gain are zero, so it
+does not establish audible effect fidelity. A single headless timing pair is
+9.50 ms/field after versus 9.44 before, without presentation or audio playback.
+The Mac remains locked on recheck. Evidence:
+`audio-reverb-field-comparison.json`, `audio-reverb-before/after`,
+`audio-reverb-reload`, `audio-reverb-coldboot`,
+`native-headless-reverb-timing.json` and
+`tests/fixtures/spu2-reverb-reference.json`. Hardware accuracy remains unproven.
 
 The current local native executable now includes the existing SDL frontend,
 using a project-local official SDL2 2.32.10 framework. It opens a 48 kHz stereo

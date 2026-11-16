@@ -15,3 +15,7 @@ executed methods and numeric trace hashes used for `../spu2_fifo_golden.hpp`.
 These results establish agreement with the tested reference behavior; they are
 not console captures. No third-party emulator implementation is distributed in
 these fixtures.
+
+`spu2-reverb-reference.json` records the sources and numeric output hashes for
+`../spu2_reverb_golden.hpp`. Its reference runs include enable/disable transitions,
+zero output volume, two cores, RAM wrapping and both output PCM/RAM checksums.

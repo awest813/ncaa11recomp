@@ -236,3 +236,13 @@ Their next 64 stereo samples match the original runtime exactly after migration.
 Fixture provenance/hashes are in `fixtures/spu2-legacy.json`. These fixtures
 contain no game assets. The test does not synthesize an older state using the
 new decoder's data layout or claim exact timing for every historical state.
+
+`spu2_reverb_test.cpp` checks 2,258 cases. Pinned independent emulator trajectories
+supply PCM and both effect-RAM checksums for voice/DMA/external/dual-core wet
+routes, channel gates, dry mixing, signed/zero EVOL, narrow/wrapping/aliased and
+invalid regions, and enable transitions. Separate cases exercise both read and
+write IRQs across cores and version-12 restoration of coefficients/FIR history/
+clock phase. Coefficient readback and ignored EEA-low writes are also checked.
+Provenance is in `fixtures/spu2-reverb-reference.json`. This verifies the tested
+proxy behavior; it does not prove hardware arithmetic, bus ordering or fidelity
+of every real-game sound. Older states never stored effect coefficients/history.

@@ -1,5 +1,6 @@
 #include "spu2.hpp"
 #include "spu2_gaussian.hpp"
+#include "spu2_reverb.hpp"
 
 #include "hw.hpp"
 #include "iop.hpp"
@@ -137,6 +138,8 @@ DecodeFifo g_decode[2][24];
 // Retained for versions 9/10 and their audible-window migration.
 std::int16_t g_sample_history[2][24][3] = {};
 Sweep g_master_volume[2][2];
+ReverbState g_effects[2];
+std::uint32_t g_effect_clock = 0;
 
 unsigned voice_core(const Voice &v) { return std::less<const Voice *>{}(&v, g_cores[1].voices) ? 0 : 1; }
 DecodeFifo &decoder(const Voice &v) {
@@ -331,6 +334,69 @@ std::int32_t scale_mix(std::int32_t sample, std::int32_t gain) {
     return static_cast<std::int32_t>((static_cast<std::int64_t>(sample) * gain) >> 15);
 }
 
+std::uint32_t effect_parameter(const Core &core, unsigned reg) {
+    return (std::uint32_t(core.regs[reg / 2]) << 16) | core.regs[reg / 2 + 1];
+}
+
+std::int32_t reverb_filter(const std::int16_t *history, unsigned cursor, bool upsample) {
+    std::int64_t sum = 0;
+    for (unsigned tap = 0; tap < kReverbFir.size(); ++tap) {
+        const int coefficient = upsample ? std::clamp(2 * int(kReverbFir[tap]), -32768, 32767) : kReverbFir[tap];
+        sum += std::int64_t(history[(cursor + 64 - kReverbFir.size() + tap) & 63u]) * coefficient;
+    }
+    return clamp16(static_cast<std::int32_t>(sum >> 15));
+}
+
+void render_reverb(int c, const std::int32_t *input, std::int32_t *output) {
+    const Core &core = g_cores[c];
+    ReverbState &fx = g_effects[c];
+    const auto start = effect_parameter(core, 0x2E0) & 0x3FFFFFu;
+    const auto raw_end = effect_parameter(core, 0x33C) & 0x3FFFFFu;
+    output[0] = output[1] = 0;
+    if (start >= raw_end) return;
+    const auto span = ((raw_end | 0xFFFFu) - start) + 1;
+    const bool writing = core.attr & 0x80u;
+    for (int channel = 0; channel < 2; ++channel) fx.input[channel][fx.cursor] = clamp16(input[channel]);
+    const unsigned side = g_effect_clock & 1u;
+    const auto address = [&](std::uint32_t offset) {
+        const std::uint32_t relative = (g_effect_clock >> 1) + offset;
+        return (start + relative % span) & kRamMask;
+    };
+    const auto at = [&](unsigned reg) { return address(effect_parameter(core, reg)); };
+    const auto load = [&](std::uint32_t index) {
+        if (writing) check_irq(index, 1);
+        return static_cast<std::int16_t>(g_ram[index]);
+    };
+    const auto store = [&](std::uint32_t index, int value) {
+        if (writing) { check_irq(index, 1); g_ram[index] = static_cast<std::uint16_t>(clamp16(value)); }
+    };
+    const auto coefficient = [&](unsigned i) { return static_cast<std::int16_t>(fx.coefficients[i]); };
+    const unsigned same = effect_parameter(core, 0x2EC + side * 4), different = effect_parameter(core, 0x30C + side * 4);
+    const auto same_old = load(address(same - 1)), diff_old = load(address(different - 1));
+    const int source = scale_mix(reverb_filter(fx.input[side], fx.cursor, false), coefficient(8 + side));
+    const int reflected_same = same_old + scale_mix(source + scale_mix(load(at(0x304 + side * 4)), coefficient(5)) - same_old, coefficient(0));
+    const int reflected_diff = diff_old + scale_mix(source + scale_mix(load(at(side ? 0x324 : 0x328)), coefficient(5)) - diff_old, coefficient(0));
+    int echo = 0;
+    for (unsigned tap = 0; tap < 4; ++tap) {
+        constexpr unsigned registers[4] = {0x2F4, 0x2FC, 0x314, 0x31C};
+        echo += scale_mix(load(at(registers[tap] + side * 4)), coefficient(1 + tap));
+    }
+    int allpass[2];
+    for (unsigned stage = 0; stage < 2; ++stage) {
+        const auto destination = effect_parameter(core, 0x32C + stage * 8 + side * 4);
+        const auto delayed = load(address(destination - effect_parameter(core, 0x2E4 + stage * 4)));
+        allpass[stage] = echo - scale_mix(delayed, coefficient(6 + stage));
+        echo = delayed + scale_mix(allpass[stage], coefficient(6 + stage));
+    }
+    // Keep all source reads ahead of the writes for this half-rate side.
+    store(address(same), reflected_same); store(address(different), reflected_diff);
+    store(at(0x32C + side * 4), allpass[0]); store(at(0x334 + side * 4), allpass[1]);
+    fx.output[side][fx.cursor] = clamp16(echo);
+    fx.output[1 - side][fx.cursor] = 0;
+    fx.cursor = (fx.cursor + 1) & 63u;
+    for (int channel = 0; channel < 2; ++channel) output[channel] = reverb_filter(fx.output[channel], fx.cursor, true);
+}
+
 // Each core streams every sample into fixed rings in SPU RAM, per core c at c*0x800: input L/R (core 1's input is core 0's
 // output), voice 1, voice 3; at 0x1000+c*0x800: dry L/R, wet L/R. Those writes trip IRQA, and some games (Burnout 3:
 // IRQA 0x400) use that as their audio clock. One range check per ring per batch keeps it cheap.
@@ -386,7 +452,10 @@ void tick() {
         for (unsigned n = 0; n < kBatch; ++n)
             for (int s = 0; s < 2; ++s) {
                 const unsigned mmix = core.regs[0x198 / 2];
-                const std::int32_t music = (mmix & (s ? 0x040u : 0x080u)) ? sum[c][n][s] - voices[c][n][s] : 0;
+                const auto input = sum[c][n][s] - voices[c][n][s];
+                const std::int32_t music = (mmix & (s ? 0x040u : 0x080u)) && !mute_music ? input : 0;
+                wet[c][n][s] = ((mmix & (s ? 0x100u : 0x200u)) && !mute_voices ? rings[c][6 + s][n] : 0) +
+                              ((mmix & (s ? 0x010u : 0x020u)) && !mute_music ? input : 0);
                 if (!(mmix & (s ? 0x400u : 0x800u))) voices[c][n][s] = 0;
                 const std::int32_t scale = master_gain[c][n][s];
                 if (levels) {
@@ -406,14 +475,24 @@ void tick() {
         level_samples = 0;
     }
     for (unsigned n = 0; n < kBatch; ++n) {
-        // Core 0 feeds core 1's external input. It is not independently added
-        // to the DAC: AVOL, core 1 MMIX and core 1 master all affect this path.
-        for (int s = 0; s < 2; ++s) {
-            const auto external = scale_mix(clamp16(sum[0][n][s]), master_gain[0][n][s]);
-            rings[1][s][n] = clamp16(external);
-            if (g_cores[1].regs[0x198 / 2] & (s ? 0x004u : 0x008u))
-                sum[1][n][s] += scale_mix(external, static_cast<std::int16_t>(g_cores[1].avol[s]));
-            out[n * 2 + s] = clamp16(scale_mix(clamp16(sum[1][n][s]), master_gain[1][n][s]));
+        ++g_effect_clock;
+        std::int32_t external[2] = {};
+        for (int c = 0; c < 2; ++c) {
+            const Core &core = g_cores[c];
+            std::int32_t dry[2], effect_input[2], result[2];
+            for (int side = 0; side < 2; ++side) {
+                const auto incoming = c ? scale_mix(external[side], static_cast<std::int16_t>(core.avol[side])) : 0;
+                const auto mmix = core.regs[0x198 / 2];
+                dry[side] = sum[c][n][side] + ((mmix & (side ? 4u : 8u)) ? incoming : 0);
+                effect_input[side] = wet[c][n][side] + ((mmix & (side ? 1u : 2u)) ? incoming : 0);
+            }
+            render_reverb(c, effect_input, result);
+            for (int side = 0; side < 2; ++side) {
+                const auto mixed = dry[side] + scale_mix(result[side], static_cast<std::int16_t>(core.evol[side]));
+                const auto sample = clamp16(scale_mix(clamp16(mixed), master_gain[c][n][side]));
+                if (!c) rings[1][side][n] = external[side] = sample;
+                else out[n * 2 + side] = sample;
+            }
         }
     }
     write_rings(0, rings[0]);
@@ -542,7 +621,9 @@ void write_core(int core, std::uint32_t off, std::uint32_t value) {
         write_voice(k, off, value);
         return;
     }
+    if (off == 0x33E) return; // EEA low word is not writable
     k.regs[off >> 1] = static_cast<std::uint16_t>(value);
+    if (off == 0x33C) k.regs[0x33E / 2] = 0xFFFF;
     switch (off) {
     case 0x19A:
         if ((value & 0x8000u) && !(k.attr & 0x8000u)) g_statx_settling[core] = 16;
@@ -587,7 +668,9 @@ std::uint16_t *master_reg(int core, std::uint32_t off) {
     case 0xA: return &k.avol[1];
     case 0xC: return &k.bvol[0];
     case 0xE: return &k.bvol[1];
-    default: return nullptr;
+    default:
+        if (off >= 0x14 && off <= 0x26) return &g_effects[core].coefficients[(off - 0x14) / 2];
+        return nullptr;
     }
 }
 
@@ -621,6 +704,8 @@ void reset() {
     for (auto &core : g_decode) for (auto &fifo : core) fifo = DecodeFifo{};
     for (auto &core : g_cores) for (auto &voice : core.voices) voice.next = 1;
     std::memset(g_sample_history, 0, sizeof g_sample_history);
+    for (auto &fx : g_effects) fx = ReverbState{};
+    g_effect_clock = 0;
     g_spdif_out = g_spdif_mode = g_spdif_media = 0;
     g_audio.clear();
     g_record = std::getenv("PS2_DUMP_AUDIO") != nullptr;
@@ -775,6 +860,11 @@ void state(ps2::state::Stream &s) {
             fifo.header = g_ram[voice.block[0]];
             voice.position &= 0xFFFu;
         }
+    if (s.version() >= 12) { s.pod(g_effects); s.pod(g_effect_clock); }
+    else if (s.loading()) {
+        for (auto &fx : g_effects) fx = ReverbState{};
+        g_effect_clock = g_next_tick >= kBatch * kCyclesPerSample ? static_cast<std::uint32_t>(g_next_tick / kCyclesPerSample - kBatch) : 0;
+    }
     if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
         for (int c = 0; c < 2; ++c) {
             const Core &k = g_cores[c];
