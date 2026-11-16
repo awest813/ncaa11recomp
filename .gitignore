@@ -18,6 +18,8 @@
 *.ps2
 *.state
 *.state.gz
+!/tests/fixtures/spu2-legacy-v8.state.gz
+!/tests/fixtures/spu2-legacy-v10.state.gz
 *.elf
 *.irx
 .DS_Store

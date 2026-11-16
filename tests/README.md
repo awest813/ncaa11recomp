@@ -197,8 +197,8 @@ unchanged real-game recording as proof of complete sound fidelity.
 
 `spu2_gaussian_test.cpp` checks scheduled stereo PCM against pinned independent
 convolution checksums: eight pitches on both cores, all fractional phases,
-block/loop boundaries, key-on clearing, exact version-9 snapshot history and
-version-8 migration. The pre-Gaussian runtime fails the new test. Older snapshots
+block/loop boundaries, key-on clearing, current FIFO snapshot restoration. Genuine pre-FIFO fixtures now cover
+legacy migration separately. The pre-Gaussian runtime fails the new test. Older snapshots
 cannot restore history they never stored, so migration checks convergence after
 three source samples advance rather than claiming an exact initial waveform.
 
@@ -214,10 +214,25 @@ remain outside this coverage.
 `spu2_sweep_test.cpp` checks 96 scheduled voice/master sweep cases across both
 cores: signed phase and clamping, linear/exponential modes, frozen rate,
 channel independence, continued clocks without key-on, current-volume readback,
-rate-change phase and version-10 snapshot gain/clock restoration. A legacy wire
+rate-change phase and current snapshot gain/clock restoration. A legacy wire
 fixture checks conversion of elapsed voice ticks; old master sweeps initialize
 from the full gain rendered by the previous runtime because no history existed.
 The 18 pinned trajectories in `spu2_sweep_golden.hpp` were separately executed
 through the independent PS2 emulator reference's sweep methods and agree with
 the golden PCM checksums. They qualify the tested proxy behavior, not console
 hardware accuracy or extreme-rate/write-latency behavior.
+
+`spu2_fifo_test.cpp` checks 1,526 cases on both cores against pinned independent
+PS2 emulator traces: ADPCM predictors/shifts, Gaussian startup, zero/fractional/
+maximum/clamped pitch, repeat/end flags, manual loop-address updates and live
+header flag changes. Each trace supplies PCM and four batches of NAX/ENDX/LSA.
+Additional cases check FIFO fill at pitch zero, no IRQ for an unfetched word,
+cross-core fetch IRQs, NAX write alignment and address processing while stopped.
+Reserved predictors match proxy behavior; hardware qualification remains open.
+
+`spu2_legacy_audio_test.cpp` uses Zlib when available to load actual synthetic
+component-state streams emitted by pre-FIFO commit `af3f109`, in formats 8/10.
+Their next 64 stereo samples match the original runtime exactly after migration.
+Fixture provenance/hashes are in `fixtures/spu2-legacy.json`. These fixtures
+contain no game assets. The test does not synthesize an older state using the
+new decoder's data layout or claim exact timing for every historical state.

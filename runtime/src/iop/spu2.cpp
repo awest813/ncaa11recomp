@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstring>
 #include <deque>
+#include <functional>
 #include <vector>
 
 namespace ps2::iop::spu2 {
@@ -126,18 +127,25 @@ struct Core {
 std::vector<std::uint16_t> g_ram(kRamWords);
 Core g_cores[2];
 std::uint32_t g_statx_settling[2] = {};
-bool g_block_end[2][24][2];
+struct DecodeFifo {
+    std::int16_t samples[32] = {};
+    unsigned head = 0, count = 0;
+    std::uint16_t header = 0, reserved = 0;
+};
+static_assert(sizeof(DecodeFifo) == 76, "stable decoder snapshot layout");
+DecodeFifo g_decode[2][24];
+// Retained for versions 9/10 and their audible-window migration.
 std::int16_t g_sample_history[2][24][3] = {};
 Sweep g_master_volume[2][2];
 
-std::int16_t *sample_history(const Voice &v) {
-    const int core = &v >= g_cores[1].voices ? 1 : 0;
-    return g_sample_history[core][&v - g_cores[core].voices];
+unsigned voice_core(const Voice &v) { return std::less<const Voice *>{}(&v, g_cores[1].voices) ? 0 : 1; }
+DecodeFifo &decoder(const Voice &v) {
+    const auto core = voice_core(v);
+    return g_decode[core][&v - g_cores[core].voices];
 }
-
-bool *block_end(const Voice &v) {
-    const int c = &v >= g_cores[1].voices ? 1 : 0;
-    return g_block_end[c][&v - g_cores[c].voices];
+std::int16_t *sample_history(const Voice &v) {
+    const auto core = voice_core(v);
+    return g_sample_history[core][&v - g_cores[core].voices];
 }
 std::uint16_t g_spdif_out = 0, g_spdif_mode = 0, g_spdif_media = 0;
 std::vector<std::int16_t> g_audio;
@@ -158,47 +166,58 @@ void check_irq(std::uint32_t address, std::uint32_t words) {
     }
 }
 
-void decode_block(Voice &v, std::int16_t *out) {
-    static const int kFilter[5][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -60}};
-    const std::uint32_t at = v.next & kRamMask;
-    const std::uint16_t header = g_ram[at];
-    const int shift = header & 0xF, filter = std::min((header >> 4) & 0xF, 4);
-    const unsigned flags = header >> 8;
-    for (int i = 0; i < 28; ++i) {
-        const std::uint16_t word = g_ram[(at + 1 + i / 4) & kRamMask];
-        std::int32_t sample = static_cast<std::int16_t>(((word >> ((i & 3) * 4)) & 0xF) << 12) >> shift;
-        sample += (v.s1 * kFilter[filter][0] + v.s2 * kFilter[filter][1] + 32) >> 6;
-        sample = std::clamp(sample, -32768, 32767);
-        v.s2 = v.s1;
-        v.s1 = sample;
-        out[i] = static_cast<std::int16_t>(sample);
-    }
-    v.block[out == v.buffer ? 0 : 1] = at;
-    block_end(v)[out == v.buffer ? 0 : 1] = (flags & 1u) != 0;
-    if ((flags & 4u) && !v.lsax_written) v.lsax = at;
-    v.next = (at + 8) & kRamMask;
-    if (flags & 1u) {
-        v.next = v.lsax;
-        if (!(flags & 2u)) {
-            v.phase = kRelease;
-            v.env.level = 0;
-        }
-    }
-}
-
 void key_on(Voice &v) {
     v.key_on = false;
     v.lsax_written = false;
     v.end = false;
-    v.next = v.ssa;
+    v.next = (v.ssa & ~7u) | 1u;
+    v.block[0] = v.ssa & ~7u;
     v.s1 = v.s2 = 0;
     v.position = 0;
     v.phase = kAttack;
     v.env = Envelope{};
-    std::fill_n(sample_history(v), 3, 0);
-    decode_block(v, v.buffer);
-    decode_block(v, v.buffer + 28);
-    check_irq(v.block[0], 8);
+    decoder(v) = DecodeFifo{};
+}
+
+std::int16_t clamp16(std::int32_t v);
+
+void fetch_samples(Voice &v) {
+    DecodeFifo &fifo = decoder(v);
+    const unsigned block = v.next & ~7u;
+    const std::uint16_t header = g_ram[block];
+    const unsigned flags = header >> 8;
+    check_irq(block, 1);
+    if ((flags & 4u) && !v.lsax_written) v.lsax = block;
+    if (fifo.count > 12) return;
+    if ((v.next & 7u) == 1) fifo.header = header;
+    if (v.phase != kOff) {
+        // Decode only the fetched 16-bit word: four samples, with predictor
+        // history carried across words and loops. The header is latched when
+        // entering a block; loop flags are observed at the decoder address.
+        static constexpr int filters[5][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -60}};
+        const unsigned shift = fifo.header & 15u, filter = (fifo.header >> 4) & 15u;
+        const int a = filter < 5 ? filters[filter][0] : 0, b = filter < 5 ? filters[filter][1] : 0;
+        const unsigned word = g_ram[v.next];
+        for (unsigned i = 0; i < 4; ++i) {
+            int sample = static_cast<std::int16_t>(((word >> (i * 4)) & 15u) << 12) >> shift;
+            sample = clamp16(sample + ((v.s1 * a + v.s2 * b + 32) >> 6));
+            v.s2 = v.s1; v.s1 = sample;
+            fifo.samples[(fifo.head + fifo.count + i) & 31u] = static_cast<std::int16_t>(sample);
+        }
+    }
+    fifo.count += 4;
+    check_irq(v.next, 1);
+    v.next = (v.next + 1) & kRamMask;
+    if (!(v.next & 7u)) {
+        if (flags & 1u) {
+            v.end = true;
+            v.next = v.lsax & ~7u;
+            if (!(flags & 2u)) { v.phase = kOff; v.env.level = 0; }
+        }
+        check_irq(v.next, 1);
+        v.next = (v.next + 1) & kRamMask; // skip the next block's header
+    }
+    v.block[0] = v.next & ~7u;
 }
 
 void update_envelope(Voice &v) {
@@ -226,45 +245,36 @@ void update_envelope(Voice &v) {
 
 std::int16_t clamp16(std::int32_t v) { return static_cast<std::int16_t>(std::clamp(v, -32768, 32767)); }
 
-std::int32_t interpolate(const Voice &v, std::uint32_t position) {
-    const int index = static_cast<int>(position >> 12);
-    const unsigned phase = (position >> 4) & 0xFFu;
+std::int32_t interpolate(const Voice &v) {
+    const DecodeFifo &fifo = decoder(v);
+    const unsigned phase = (v.position >> 4) & 0xFFu;
     const unsigned coefficients[4] = {255u - phase, 511u - phase, 256u + phase, phase};
-    const auto *history = sample_history(v);
     std::int32_t out = 0;
-    for (int tap = 0; tap < 4; ++tap) {
-        const int at = index + tap - 3;
-        const auto sample = at < 0 ? history[at + 3] : v.buffer[at];
-        // The SPU truncates each signed product separately, before summing.
-        out += (static_cast<std::int32_t>(kGaussianRom[coefficients[tap]]) * sample) >> 15;
-    }
+    for (unsigned tap = 0; tap < 4; ++tap)
+        out += (static_cast<std::int32_t>(kGaussianRom[coefficients[tap]]) * fifo.samples[(fifo.head + tap) & 31u]) >> 15;
     return out;
 }
 
 void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], const std::uint32_t *gates, unsigned bit, std::int16_t *raw) {
     if (v.key_on) key_on(v);
     const std::uint32_t step = std::min<std::uint32_t>(v.pitch, 0x3FFFu);
-    std::uint32_t position = v.position;
     for (unsigned n = 0; n < kBatch; ++n) {
         // Volume sweeps keep clocking even without an active ADSR/sample.
         const auto gain_l = v.vol[0].advance(v.voll), gain_r = v.vol[1].advance(v.volr);
-        if (v.phase == kOff) continue;
-        const std::int32_t sample = interpolate(v, position);
-        position += step;
-        while ((position >> 12) >= 28) {
-            position -= 28u << 12;
-            std::copy_n(v.buffer + 25, 3, sample_history(v));
-            std::memmove(v.buffer, v.buffer + 28, 28 * sizeof(std::int16_t));
-            v.end |= block_end(v)[0];
-            v.block[0] = v.block[1];
-            block_end(v)[0] = block_end(v)[1];
-            v.position = position;
-            check_irq(v.block[0], 8);
-            decode_block(v, v.buffer + 28);
+        fetch_samples(v);
+        std::int32_t out = 0;
+        if (v.phase != kOff) {
+            const auto sample = interpolate(v);
+            update_envelope(v);
+            out = sample * v.env.level >> 15;
         }
-        update_envelope(v);
-        const std::int32_t out = sample * v.env.level >> 15;
         if (raw) raw[n] = clamp16(out);
+        v.position += step;
+        const unsigned consumed = v.position >> 12;
+        v.position &= 0xFFFu;
+        DecodeFifo &fifo = decoder(v);
+        fifo.head = (fifo.head + consumed) & 31u;
+        fifo.count -= consumed;
         const std::int32_t left = out * gain_l >> 15;
         const std::int32_t right = out * gain_r >> 15;
         if (gates[0] & bit) sum[n][0] += left;
@@ -272,7 +282,6 @@ void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], cons
         if (gates[2] & bit) wet[n][0] += left;
         if (gates[3] & bit) wet[n][1] += right;
     }
-    v.position = position;
 }
 
 void feed_input(int core) {
@@ -356,7 +365,6 @@ void tick() {
         const std::uint32_t gates[4] = {mask(0x188), mask(0x190), mask(0x18C), mask(0x194)};
         for (int i = 0; i < 24; ++i) {
             Voice &v = g_cores[c].voices[i];
-            if (!v.key_on && v.phase == kOff && !((v.voll | v.volr) & 0x8000u)) continue;
             if (count && (v.key_on || v.phase != kOff)) {
                 ++active;
                 ++phases[v.phase];
@@ -446,7 +454,7 @@ std::uint32_t read_voice(Core &k, std::uint32_t off) {
         }
     }
     const Voice &v = k.voices[(off - 0x1C0u) / 12];
-    const std::uint32_t nax = (v.block[0] + 1 + (v.position >> 14)) & kRamMask;
+    const std::uint32_t nax = v.next;
     switch ((off - 0x1C0u) % 12) {
     case 0: return v.ssa >> 16;
     case 2: return v.ssa & 0xFFFFu;
@@ -480,11 +488,11 @@ void write_voice(Core &k, std::uint32_t off, std::uint32_t value) {
     Voice &v = k.voices[(off - 0x1C0u) / 12];
     switch ((off - 0x1C0u) % 12) {
     case 0: v.ssa = set_hi(v.ssa, value); break;
-    case 2: v.ssa = set_lo(v.ssa, value); break;
+    case 2: v.ssa = set_lo(v.ssa, value & 0xFFF8u); break;
     case 4: v.lsax = set_hi(v.lsax, value); v.lsax_written = true; break;
-    case 6: v.lsax = set_lo(v.lsax, value); v.lsax_written = true; break;
-    case 8: v.next = set_hi(v.next, value); break;
-    default: v.next = set_lo(v.next, value); break;
+    case 6: v.lsax = set_lo(v.lsax, value & 0xFFF8u); v.lsax_written = true; break;
+    case 8: v.next = set_hi(v.next & ~7u, value) | 1u; decoder(v).header = g_ram[v.next & ~7u]; break;
+    default: v.next = set_lo(v.next, value & 0xFFF8u) | 1u; decoder(v).header = g_ram[v.next & ~7u]; break;
     }
 }
 
@@ -610,7 +618,8 @@ void reset() {
     for (Core &k : g_cores) k = Core{};
     for (auto &core : g_master_volume)
         for (Sweep &volume : core) { volume = Sweep{}; volume.set(0x3FFF); }
-    std::memset(g_block_end, 0, sizeof g_block_end);
+    for (auto &core : g_decode) for (auto &fifo : core) fifo = DecodeFifo{};
+    for (auto &core : g_cores) for (auto &voice : core.voices) voice.next = 1;
     std::memset(g_sample_history, 0, sizeof g_sample_history);
     g_spdif_out = g_spdif_mode = g_spdif_media = 0;
     g_audio.clear();
@@ -707,9 +716,6 @@ void state(ps2::state::Stream &s) {
     s.vec(g_ram);
     for (Core &k : g_cores) {
         s.pod(k.voices);
-        if (s.loading())
-            for (const Voice &v : k.voices)
-                for (int i = 0; i < 2; ++i) block_end(v)[i] = (g_ram[v.block[i] & kRamMask] >> 8) & 1u;
         s.pod(k.attr);
         s.pod(k.admas);
         s.pod(k.irqa);
@@ -749,6 +755,25 @@ void state(ps2::state::Stream &s) {
                 if (reg & 0x8000u) g_master_volume[c][channel].level = 0x7FFF;
                 else g_master_volume[c][channel].set(reg);
             }
+        }
+    if (s.version() >= 11) s.pod(g_decode);
+    else if (s.loading())
+        for (auto &core : g_cores) for (auto &voice : core.voices) {
+            auto &fifo = decoder(voice);
+            fifo = DecodeFifo{};
+            const int index = static_cast<int>(voice.position >> 12);
+            if (voice.phase != kOff) {
+                // Retain the old audible four-tap window. Reconstruct a word-
+                // aligned fetch position from the saved two-block decode buffer.
+                const int end = (index + 12) & ~3;
+                for (int at = index - 3; at < end; ++at)
+                    fifo.samples[fifo.count++] = at < 0 ? sample_history(voice)[at + 3] : voice.buffer[at];
+                voice.s1 = voice.buffer[end - 1]; voice.s2 = voice.buffer[end - 2];
+                voice.next = (voice.block[end / 28] + 1 + (end % 28) / 4) & kRamMask;
+            } else voice.next = (voice.block[0] + 1 + (voice.position >> 14)) & kRamMask;
+            voice.block[0] = voice.next & ~7u;
+            fifo.header = g_ram[voice.block[0]];
+            voice.position &= 0xFFFu;
         }
     if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
         for (int c = 0; c < 2; ++c) {

@@ -15,7 +15,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
 | Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
-| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing and 96 sweep cases pass | Reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
+| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep and 1,526 FIFO cases pass | Reverb, remaining bus/write timing, routing/modulation and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
@@ -126,7 +126,7 @@ shift. The voice/state layout is unchanged.
 The regression uses real scheduled SPU processing, register reads and stereo PCM,
 with an independent attenuation-magnitude oracle. It covers both cores, four
 starting levels and three release shifts, plus decay and volume-sweep completion.
-All 33 CTest groups pass. A matched 300-field stadium replay produces identical
+All 35 CTest groups pass. A matched 300-field stadium replay produces identical
 240,000-frame, 48 kHz stereo PCM before/after, with no clipping and identical
 render captures. That fixture does not expose this envelope defect and does not
 establish whole-game audio accuracy.
@@ -134,18 +134,18 @@ establish whole-game audio accuracy.
 Four-tap Gaussian interpolation now replaces the former two-tap linear filter.
 The 512 documented hardware coefficients match all 256 phases of the PS2
 reference table. Each signed product is shifted before summing; the hardware
-coefficient attenuation is retained. Three previous decoded samples survive
-ADPCM block and loop boundaries and are cleared at key-on.
+coefficient attenuation is retained. The current decoder retains the four-sample interpolation window in its FIFO;
+its key-on startup alignment is covered by the independently executed reference
+traces described below.
 
 Eighteen scheduled cases cover both cores, eight pitches (including every
 fractional phase and ignored low fraction bits), block/loop seams, key-on and
-snapshot history. Golden PCM checksums come from independent direct convolution
+snapshot FIFO state. Golden PCM checksums come from independent direct convolution
 over a repeating source rather than runtime interpolation helpers. The old
-linear runtime fails the new regression. Snapshots since version 9 preserve the
-history exactly. Versions 2–8 still load; because they never stored the previous
-three decoded samples, a restore near a block boundary can have a short audio
-transient until three source samples advance. Version 8 retains paired-card
-semantics; the browser tests cover versions 7–10 and reject version 11.
+linear runtime fails the new regression. Versions 9/10 stored the previous-block interpolation history; version 11
+stores the actual queued samples and decoder position. Older snapshots retain
+their saved audible window through migration. Version 8 retains paired-card
+semantics; browser tests cover versions 7–11 and reject version 12.
 
 A matched 300-field stadium replay changes 479,815 of 480,000 stereo samples,
 with RMS sample delta 1,091.02, peak 22,383 and no clipped samples. Its four
@@ -210,10 +210,44 @@ registers use fixed gains, so it does not expose this sweep defect. Evidence:
 `audio-master-sweep-before/after` and `audio-master-sweep-reload` probes, and
 `build/reference-sweep-conformance.json`.
 
-Next, validate the SPU2 decode/FIFO/end-flag timing, including Gaussian
-startup alignment, and implement reverb. The current two-block prefetch can
-clear a non-looping voice before its buffered samples are rendered; playing all
-28 samples before stopping is also not a validated hardware model. Extend
+The decoder now fetches one ADPCM word (four samples) when its queued depth
+is at most twelve. It observes loop flags at its current decoder address,
+updates ENDX and stops non-repeating voices when that fetch reaches the block
+end. This replaces the two-block prefetch that could mute a short sample before
+it began. Gaussian interpolation uses the FIFO's next four samples, including
+at key-on. NAX reports the fetch address; word/header reads check both cores'
+IRQs, and stopped voices still advance their decoder addresses. SSA/LSA and NAX
+writes obey their alignment rules.
+
+The scheduled suite checks 1,526 FIFO/PCM, loop/end, address and IRQ cases on
+both cores. Its 760 reference trajectories execute the independent PS2 emulator's
+ADPCM decode, FIFO, address and interpolation methods, then pin PCM and four
+sets of NAX/ENDX/LSA observations. Cases include all five valid predictors,
+shifts 0/3/9/15, zero/fractional/maximum/clamped pitch, repeat/non-repeat flags,
+manual loop-address changes and live flag changes. Reserved-filter behavior
+matches the tested proxy only. Word-level reads after live RAM writes and
+register/bus latency still need hardware qualification.
+
+Version 11 stores queued samples, fetch/header state, predictors and fractional
+position. Versions 2–10 reconstruct a word-aligned fetch and predictor history
+from their old decoded buffers while retaining the saved audible window. The
+legacy fixtures were emitted by pre-FIFO commit `af3f109`, contain no game data,
+and retain the next 64 stereo samples exactly for versions 8 and 10. They are
+component-state regressions, not a claim of universal legacy determinism.
+See `tests/fixtures/spu2-legacy.json` and `build/reference-fifo-conformance.json`.
+
+The real version-10 stadium state advances 300 fields and creates version 11;
+that checkpoint resumes another 120 fields. PCM changes in 177,902 of 480,000
+samples, with peak 29,020 and no clipping; all four render captures remain
+byte-identical. Cold boot reaches the same title image at field 1,200 and
+produces nonzero PCM without clipping. The isolated card remains unchanged.
+A sequential headless timing pair measures 9.50 ms/field after versus 9.27 before,
+over 600 fields each. This single pair has no audio playback or window surface
+and does not establish interactive speed or a statistically stable regression.
+Private reports: `audio-fifo-field-comparison.json`, `audio-fifo-before/after`,
+`audio-fifo-reload`, `audio-fifo-coldboot` and `native-headless-fifo-timing.json`.
+
+Next, implement reverb and qualify remaining bus/write timing. Extend
 independent cases to ADSR phase/counter
 transitions, sweeps, looping/key-on/off, pitch/modulation/noise, routing and DMA/IRQ
 behavior. Compare aligned PCM against independent references before judging

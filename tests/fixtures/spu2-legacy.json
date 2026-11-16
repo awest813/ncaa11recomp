@@ -1,0 +1,39 @@
+{
+  "source_commit": "af3f109",
+  "runtime_archive_sha256": "7702793105cf7ca8f85f6fb6182809d19bbd4fcabec24e6fe7603959ff314edb",
+  "description": "Synthetic looping filter-zero voice at pitch 0xE01 after 64 samples; IOP component state and next 64 stereo PCM frames from that runtime. No game data.",
+  "files": {
+    "spu2-legacy-v8.state.gz": {
+      "bytes": 4211655,
+      "sha256": "dc424b0e8f619687c4b1e2499563d5611005aa1bc97ba1aa680a64330c3df6c0"
+    },
+    "spu2-legacy-v8.pcm.gz": {
+      "bytes": 256,
+      "sha256": "64c2db4c28a4d8a87f43baec4bbff64aa22f9448a56caa13652d35eedb087d6a"
+    },
+    "spu2-legacy-v10.state.gz": {
+      "bytes": 4211975,
+      "sha256": "eac157a1ab008301a319e5e55007def76aa8e996d98c8d31d715f27c47dd374a"
+    },
+    "spu2-legacy-v10.pcm.gz": {
+      "bytes": 256,
+      "sha256": "c30a20c7c82bcec9ba6cbb6306bcb40824270565f0c3c56196e28072133d6c3e"
+    }
+  },
+  "setup": {
+    "component": "IOP state stream (not a whole-machine PS2STATE file)",
+    "core": 0,
+    "voice": 0,
+    "sample_source": "Two filter-zero/shift-zero blocks at word 0x4000, flags 4 then 3; nibble ((i*7+3)%16)-8 for i=0..55",
+    "pitch": "0x0E01",
+    "voice_gain": "0x3FFF left/right",
+    "ADSR": [
+      "0x00FF",
+      "0x1FC0"
+    ],
+    "mixer": "connect_spu_test_mixer at source commit",
+    "warmup_samples": 64,
+    "capture_samples": 64,
+    "capture_after_reloading_same_version": true
+  }
+}

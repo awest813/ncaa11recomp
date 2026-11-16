@@ -13,7 +13,7 @@ Exponential SPU2 attenuation now floors signed fixed-point products instead of
 truncating them toward zero. A scheduled regression fails on the prior code
 with ENVX stuck at 4,095. The corrected runtime passes 28 release-PCM, decay and
 volume-sweep cases across both cores, alongside the existing 12 mixing cases.
-All 33 CTest groups pass; native and optimized Web builds succeed. The matched
+All 35 CTest groups pass; native and optimized Web builds succeed. The matched
 300-field stadium test keeps its exact PCM and four render captures, so it does
 not expose this envelope defect. Four-tap Gaussian interpolation now replaces
 linear interpolation, with hardware ROM coefficients and block/loop history.
@@ -54,6 +54,25 @@ Evidence: `audio-master-sweep-field-comparison.json`,
 `audio-master-sweep-before/after`, `audio-master-sweep-reload` and
 `build/reference-sweep-conformance.json`. Reverb, ADPCM timing and independent
 hardware qualification remain open.
+
+ADPCM playback now uses a word-fed FIFO instead of decoding two entire blocks
+ahead. Short non-repeating samples no longer get silenced during that prefetch.
+Loop/end timing, Gaussian startup, NAX and cross-core read IRQs follow the tested
+independent reference model. Stopped voices continue address processing. The
+1,526-case suite pins PCM and NAX/ENDX/LSA observations from 760 independently
+executed reference trajectories. This is emulator proxy evidence, not console
+capture. Version 11 preserves the FIFO; actual pre-FIFO version-8/10 component
+fixtures retain their next 64 stereo samples through migration. Other older
+states reconstruct their saved audible window and a word-aligned fetch position.
+The matched 300-field stadium replay changes PCM without clipping and keeps
+four identical render captures; the version-11 checkpoint resumes 120 fields.
+Fresh boot reaches the same title image with nonzero audio and no clipping;
+the isolated card is unchanged. A single sequential headless pair measures
+9.50 ms/field after versus 9.27 before, without audio playback or a surface.
+This does not close interactive speed. Evidence: `audio-fifo-field-comparison.json`,
+`audio-fifo-before/after`, `audio-fifo-reload`, `audio-fifo-coldboot` and
+`native-headless-fifo-timing.json`. Reverb and hardware qualification of remaining
+latency/bus behavior are open.
 
 The current local native executable now includes the existing SDL frontend,
 using a project-local official SDL2 2.32.10 framework. It opens a 48 kHz stereo

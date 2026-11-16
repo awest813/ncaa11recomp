@@ -55,14 +55,14 @@ std::uint32_t checksum(const PCM &pcm) {
 
 int main() {
     // Independent golden PCM: direct convolution over an unbounded repeating
-    // source, Python floor division of EACH product by 32768, then ADSR and
+    // source window [index..index+3], Python floor division of EACH product by 32768, then ADSR and
     // voice/master gains (core 0 also traverses core 1). Coefficients are
     // from the documented hardware ROM,
     // cross-checked against all 256 PCSX2 SPU2 rows. No runtime helper/table
     // is imported here. 0x10 traverses all phases; 0x1001 tests discarded bits.
     constexpr std::array<unsigned, 8> pitches = {0, 0x10, 0x400, 0x800, 0x1000, 0x1001, 0x1800, 0x3FFF};
-    constexpr std::array<std::uint32_t, 8> golden = {0xD8F49994, 0x6BBD1C03, 0x8422E5F3, 0xC1F14E5D, 0x01433707, 0x7FAAA9EC, 0x4FA83C6B, 0xB41168FE};
-    constexpr std::array<std::uint32_t, 8> core0_golden = {0xD8F49994, 0xAC04A6C4, 0x9DE8F518, 0xF25228F7, 0x84650112, 0x58CF45E3, 0xC79D01C3, 0x2BC0BF62};
+    constexpr std::array<std::uint32_t, 8> golden = {0x48DC4855, 0x37B1896E, 0x8EEADF29, 0xC01C1479, 0x867DE11B, 0x983BD7F2, 0xBA4A0561, 0x6E3B3803};
+    constexpr std::array<std::uint32_t, 8> core0_golden = {0x48DC4855, 0x6C0BC316, 0xC94BA0EF, 0xEA944093, 0xA319488E, 0x1FBDC3E1, 0xDF775087, 0xDA136C09};
     unsigned cases = 0;
     for (unsigned core : {0u, 1u}) {
         for (unsigned i = 0; i < pitches.size(); ++i) {
@@ -79,21 +79,14 @@ int main() {
             ++cases;
         }
         // After 64 outputs this pitch lands just beyond a loop seam. Restoring
-        // without the three previous source samples would corrupt its start.
+        // must retain the queued samples, predictor and fractional position.
         start(core, 0xE01); capture(64);
-        ps2::state::Writer current, legacy;
-        current.set_version(9); ps2::iop::state(current);
-        legacy.set_version(8); ps2::iop::state(legacy);
+        ps2::state::Writer current;
+        current.set_version(11); ps2::iop::state(current);
         const auto expected = capture(64);
         ps2::state::Reader reader(current.out.data(), current.out.size());
-        reader.set_version(9); ps2::iop::state(reader);
-        if (capture(64) != expected) { std::fprintf(stderr, "snapshot lost Gaussian history\n"); return 1; }
-        ps2::state::Reader old(legacy.out.data(), legacy.out.size());
-        old.set_version(8); ps2::iop::state(old);
-        const auto migrated = capture(64);
-        if (migrated == expected || !std::equal(migrated.begin() + 8, migrated.end(), expected.begin() + 8)) {
-            std::fprintf(stderr, "legacy history migration did not converge after four outputs\n"); return 1;
-        }
+        reader.set_version(11); ps2::iop::state(reader);
+        if (capture(64) != expected) { std::fprintf(stderr, "snapshot lost decoder FIFO\n"); return 1; }
         ++cases;
     }
     std::printf("%u scheduled Gaussian pitch/phase, block/loop, key-on and snapshot cases passed\n", cases);

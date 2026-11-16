@@ -1,0 +1,31 @@
+{
+  "reference_source": "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/SPU2/Mixer.cpp",
+  "reference_sha256": "94a43b48c65cd724661ffa29668428d00041bc7e55fd81934315a9dd82220791",
+  "reference_traces_sha256": "1ed2fc6fdbe3b4dd270532f5027478a69840818f32faee5ca3dade4c35270fa3",
+  "classification": "independent emulator proxy, not console hardware",
+  "reference_cases": 760,
+  "sample_frames_per_case": 128,
+  "methods_executed": [
+    "XA_decode_block",
+    "GetNextDataBuffered",
+    "UpdateBlockHeader",
+    "DecodeSamples",
+    "UpdatePitch",
+    "ConsumeSamples",
+    "GetVoiceValues"
+  ],
+  "controlled_parts": "Synthetic register/RAM setup, fixed known fast ADSR, fixed mixer gains; no game data or console input.",
+  "pitches": [
+    0,
+    16,
+    1024,
+    2048,
+    4096,
+    4097,
+    6144,
+    16383,
+    65535
+  ],
+  "reserved_filter_behavior_qualified": "emulator proxy only",
+  "golden_fixture_sha256": "49b8d9e94b1d81c7632f4b79dba3f0bc479f844710513eb28375f551c443fd9f"
+}

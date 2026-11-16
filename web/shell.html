@@ -742,7 +742,7 @@ function inspectState(bytes) {
   if (!(bytes instanceof Uint8Array) || bytes.length < (32 << 20) + 20 || bytes.length > (128 << 20)
       || !text(0, 'PS2STATE') || !tag(12, 'ee')) throw Error('That file is not a complete PS2 quick save.');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), version = view.getUint32(8, true);
-  if (version < 2 || version > 10) throw Error('Quick save version is not supported.');
+  if (version < 2 || version > 11) throw Error('Quick save version is not supported.');
   const trailer = version >= 8 ? 16 : 0;
   if (!tag(bytes.length - trailer - 8, 'end')) throw Error('The quick save is truncated. It has not been loaded.');
   if (!trailer) return { version };
