@@ -7,7 +7,56 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
-## Current fidelity correction and native build
+## Native replay readers and current candidate
+
+Replay exposed another placement of the same six generated readers. Strict EE
+stopped at `0x01A94610` because template lookup ended at the largest previously
+observed placement. Configuration now declares an explicit EE RAM search range;
+the preparer and recompiler validate and preserve it independently of placement
+observations. Runtime instruction checks stay intact. The old range reproduces
+the halt with the current runtime and generated functions.
+
+A 120-field paused replay and 1,200-field play/pause, camera and photo-input route
+now complete in strict mode. Four images per route and 1,056,000 stereo PCM frames
+match interpreter-only controls exactly. The paused audio is near-silent; the
+longer route contains audible PCM. These controls share the audio backend and
+do not establish independent audio accuracy. The photo input reaches the save
+confirmation, with the card unchanged; it does not claim a photo was saved.
+Reloading its version 14 checkpoint preserves the first following image at field
+87421 and the next 6,400 stereo PCM frames.
+
+Seven paused-replay reference samples reach **99.047–99.818%**, including the
+first sample's maximum channel error 255. Seven photo-confirmation samples reach
+**99.860–99.999%**. All **35 saved-route samples** now exceed 99% within two RGB
+levels, alongside four unchanged cold samples. These short views use native
+initial VRAM and do not qualify moving replay, weather, complete matches or
+console accuracy. Old cold/stadium images and 1,120,832 common PCM frames remain
+exact. See `tests/fixtures/ncaa-reader-search.json` and `gs-replay-reference.json`.
+
+All **64 CTest groups pass**. Matched fenced headless ABBA means are **8.975 before /
+8.974 after ms per field**, showing no meaningful lookup-range performance change.
+The current unpublished ISO-only candidate is
+`build/deploy-ncaa11-reader-search/public`, archive
+`build/ncaa11-launcher-reader-search.tar.gz`. Built snapshot, manifest/gzip,
+exact archive-file-set and deployment checks pass, with 161 metadata preload bytes
+and state version 14. CUA rechecked the Mac: it remains locked, so live window,
+input and speaker qualification remain open. Local report:
+`games/ncaa11/reader-search-audit.json`.
+
+Audit caveat: the runtime currently returns CLI status 0 for a missing-code halt.
+Validation must check the actual stop reason and field count. Correcting this
+status behavior remains separate work.
+
+A further clock audit finds **60 Hz** in emulated VBlank and desktop pacing,
+versus **59.94 Hz** in browser pacing and the reference's interlaced NTSC default.
+At 800 PCM frames per field, browser production is nominally 47,952 stereo frames/s
+for a 48,000 Hz sink, before any frontend compensation. This is a timing inference,
+not a measured device underrun. Reconcile all three clocks with fractional
+scheduling and legacy-state/reference validation next. See
+`tests/fixtures/ncaa-field-cadence-audit.json`. Audio PCM parity does not establish
+original-speed pacing when both paths share the same clock.
+
+## Mip and address correction evidence
 
 CPU and WebGPU now implement mip LOD selection, filtering, automatic bases and
 memory hazards. Triangle LOD retains normalized Q independently of S/Q edge
@@ -34,7 +83,7 @@ stale base-level decode reuse; per-level decoded caching remains a performance
 opportunity. Window, audio-device and pacing validation are still required.
 
 Native/Web builds, built HTML snapshot validation and deployment checks pass.
-The current unpublished ISO-only candidate is `build/deploy-ncaa11-address/public`,
+The address-stage unpublished candidate is `build/deploy-ncaa11-address/public`,
 archived as `build/ncaa11-launcher-address.tar.gz`. It preloads only 161 bytes of
 metadata and keeps state version 14. Interactive validation awaits the unlocked
 Mac. Broader execution/scene and hardware audio qualification remain open before
@@ -86,7 +135,7 @@ PCM frames remain exact. The current full regression suite has **63 groups**.
 Isolated fenced ABBA means are **8.783 before / 8.986 after ms per field**, about
 2.3% more time after the correction; live speed/audio remains unqualified.
 
-The current unpublished candidate supersedes the earlier mip package:
+The address-stage candidate superseded the earlier mip package:
 `build/deploy-ncaa11-address/public`, archive `build/ncaa11-launcher-address.tar.gz`.
 Built snapshot, manifest/gzip, exact archive file-set and deployment checks pass.
 Preload is 161 bytes of metadata, state format stays version 14. The Mac was

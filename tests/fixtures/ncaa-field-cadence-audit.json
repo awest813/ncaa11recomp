@@ -1,0 +1,29 @@
+{
+  "finding": "NTSC emulated video cadence and native pacing use60Hz while browser pacing uses59.94Hz",
+  "source_hashes": {
+    "runtime/src/system.cpp": "05ddbb2cff2ec774e8b5d00c71edb03661030e12565a80a7413d2aa352782881",
+    "host/window.cpp": "73be3a01c3819a5f9643bc361f8bcf27bf9ce30f2fb3135d8566fb0a329d4adc",
+    "host/web.cpp": "6756c0c98c4c75f9c5c45d6d564aa032b2174cd3b1735dac2571380075efbaf2",
+    "tools/pcsx2-reference/source/pcsx2/Counters.cpp": "f77f569ee7f8e2cadbd1b4c6ea96837ffdf9506ef26e65a1fa1d507e4e62ee37",
+    "tools/pcsx2-reference/source/pcsx2/Config.h": "e2cda66f55be4108b8a26000e5653622da7880642fbc1384f348269dd4521f0b"
+  },
+  "source_expressions": {
+    "runtime/src/system.cpp": "kEeClock / (g_options.pal ? 50u : 60u)",
+    "host/window.cpp": "frequency / (ps2::g_options.pal ? 50 : 60)",
+    "host/web.cpp": "ps2::g_options.pal ? 20.0 : 1000.0 / 59.94"
+  },
+  "reference_version": "PCSX2 v2.8.2",
+  "reference_default_ntsc_interlaced_hz": 59.94,
+  "captured_smode2": 3,
+  "measured_scripted_fields": 1200,
+  "measured_stereo_pcm_frames": 960000,
+  "measured_stereo_pcm_frames_per_field": 800,
+  "inferred_browser_stereo_frames_per_second": 47952.0,
+  "nominal_audio_sink_hz": 48000,
+  "inferred_shortfall_before_any_frontend_compensation": 48.0,
+  "actual_audio_device_underrun_measured": false,
+  "hardware_accuracy_proven": false,
+  "production_fix_applied": false,
+  "report": "games/ncaa11/reader-search-audit.json",
+  "next_work": "Reconcile emulated video, desktop and browser cadence against the original interlaced NTSC timing, including fractional scheduling, audio production, legacy checkpoints and fresh rendering references."
+}

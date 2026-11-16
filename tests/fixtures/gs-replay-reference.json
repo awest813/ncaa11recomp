@@ -1,0 +1,920 @@
+{
+  "reference_kind": "PCSX2 v2.8.2 software renderer proxy, native snapshot-initialized VRAM; prior rendering history is not independently emulated",
+  "report": "games/ncaa11/reader-search-audit.json",
+  "rgb_channel_tolerance": 2,
+  "frame_mapping": "Native field - initial field - 1, fixed from distinct-color VSync calibration before comparison",
+  "reference_mipmapping_enabled": true,
+  "legacy_freeze_manifest": "tests/fixtures/gs-freeze-reference.json",
+  "samples": 14,
+  "routes": [
+    {
+      "route": "paused-replay",
+      "scope": "Paused replay camera and toolbar; not moving replay qualification",
+      "initial_field": 86280,
+      "state": "build/replay-fidelity-probe/input.state",
+      "state_sha256": "0100be7c3c20a0a2af84b50f70adacc720764f2adf1a5e171fc890cb024f582b",
+      "initial_vram_sha256": "da899ae092c53002293be3b46d8144c7b2c23412efbb7812c3720616ec040bba",
+      "initial_vram_all_zero": false,
+      "samples": [
+        {
+          "field": 86282,
+          "native_sha256": "30e6e87f9a0afe3826943b8fb797cea3125815af1f445f5dca6a11ef0a6c3dbc",
+          "reference_frame": 1,
+          "field_offset": 0,
+          "reference_path": "build/replay-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00001.png",
+          "reference_sha256": "c79cb9fd3f7a4c6d981c62562bcbad5e8c84534057e5940fae3ee5db63fdcf94",
+          "pixels": 286720,
+          "exact_pixels": 281724,
+          "pixels_over_tolerance": 2732,
+          "agreement_percent": 99.04715401785714,
+          "worst_channel_error": 255,
+          "mean_absolute_channel_error": 0.3714122953869048,
+          "error_bounds": [
+            78,
+            56,
+            638,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                1
+              ],
+              "errors": 328
+            },
+            {
+              "tile": [
+                4,
+                7
+              ],
+              "errors": 238
+            },
+            {
+              "tile": [
+                8,
+                4
+              ],
+              "errors": 190
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "errors": 184
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 182
+            },
+            {
+              "tile": [
+                6,
+                4
+              ],
+              "errors": 160
+            },
+            {
+              "tile": [
+                8,
+                3
+              ],
+              "errors": 118
+            },
+            {
+              "tile": [
+                4,
+                4
+              ],
+              "errors": 114
+            }
+          ]
+        },
+        {
+          "field": 86283,
+          "native_sha256": "8c959d9e03ee50feacfe0a1ae16255bdcac4aa376fda588a9cf086a93853c44d",
+          "reference_frame": 2,
+          "field_offset": 0,
+          "reference_path": "build/replay-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00002.png",
+          "reference_sha256": "cc213892d173b3fa4335147392e0f6b7655a60e87e8867020ad71042c1649f14",
+          "pixels": 286720,
+          "exact_pixels": 284840,
+          "pixels_over_tolerance": 522,
+          "agreement_percent": 99.81794084821428,
+          "worst_channel_error": 132,
+          "mean_absolute_channel_error": 0.015359933035714285,
+          "error_bounds": [
+            129,
+            58,
+            593,
+            429
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                1
+              ],
+              "errors": 308
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "errors": 138
+            },
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 50
+            },
+            {
+              "tile": [
+                5,
+                6
+              ],
+              "errors": 4
+            },
+            {
+              "tile": [
+                9,
+                3
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                8,
+                3
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                2,
+                4
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 86284,
+          "native_sha256": "30e6e87f9a0afe3826943b8fb797cea3125815af1f445f5dca6a11ef0a6c3dbc",
+          "reference_frame": 3,
+          "field_offset": 0,
+          "reference_path": "build/replay-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00003.png",
+          "reference_sha256": "4c27444b1b53b5f02e1f273483bcd02dbb28e738609196bb8d93188d887b69a8",
+          "pixels": 286720,
+          "exact_pixels": 284424,
+          "pixels_over_tolerance": 602,
+          "agreement_percent": 99.7900390625,
+          "worst_channel_error": 14,
+          "mean_absolute_channel_error": 0.01945219494047619,
+          "error_bounds": [
+            199,
+            56,
+            599,
+            445
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                1
+              ],
+              "errors": 328
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "errors": 152
+            },
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 58
+            },
+            {
+              "tile": [
+                5,
+                1
+              ],
+              "errors": 30
+            },
+            {
+              "tile": [
+                4,
+                1
+              ],
+              "errors": 10
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 6
+            },
+            {
+              "tile": [
+                9,
+                1
+              ],
+              "errors": 4
+            },
+            {
+              "tile": [
+                3,
+                2
+              ],
+              "errors": 4
+            }
+          ]
+        },
+        {
+          "field": 86285,
+          "native_sha256": "8c959d9e03ee50feacfe0a1ae16255bdcac4aa376fda588a9cf086a93853c44d",
+          "reference_frame": 4,
+          "field_offset": 0,
+          "reference_path": "build/replay-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00004.png",
+          "reference_sha256": "cc213892d173b3fa4335147392e0f6b7655a60e87e8867020ad71042c1649f14",
+          "pixels": 286720,
+          "exact_pixels": 284840,
+          "pixels_over_tolerance": 522,
+          "agreement_percent": 99.81794084821428,
+          "worst_channel_error": 132,
+          "mean_absolute_channel_error": 0.015359933035714285,
+          "error_bounds": [
+            129,
+            58,
+            593,
+            429
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                1
+              ],
+              "errors": 308
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "errors": 138
+            },
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 50
+            },
+            {
+              "tile": [
+                5,
+                6
+              ],
+              "errors": 4
+            },
+            {
+              "tile": [
+                9,
+                3
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                8,
+                3
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                2,
+                4
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 86286,
+          "native_sha256": "30e6e87f9a0afe3826943b8fb797cea3125815af1f445f5dca6a11ef0a6c3dbc",
+          "reference_frame": 5,
+          "field_offset": 0,
+          "reference_path": "build/replay-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00005.png",
+          "reference_sha256": "4c27444b1b53b5f02e1f273483bcd02dbb28e738609196bb8d93188d887b69a8",
+          "pixels": 286720,
+          "exact_pixels": 284424,
+          "pixels_over_tolerance": 602,
+          "agreement_percent": 99.7900390625,
+          "worst_channel_error": 14,
+          "mean_absolute_channel_error": 0.01945219494047619,
+          "error_bounds": [
+            199,
+            56,
+            599,
+            445
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                1
+              ],
+              "errors": 328
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "errors": 152
+            },
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 58
+            },
+            {
+              "tile": [
+                5,
+                1
+              ],
+              "errors": 30
+            },
+            {
+              "tile": [
+                4,
+                1
+              ],
+              "errors": 10
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 6
+            },
+            {
+              "tile": [
+                9,
+                1
+              ],
+              "errors": 4
+            },
+            {
+              "tile": [
+                3,
+                2
+              ],
+              "errors": 4
+            }
+          ]
+        },
+        {
+          "field": 86287,
+          "native_sha256": "8c959d9e03ee50feacfe0a1ae16255bdcac4aa376fda588a9cf086a93853c44d",
+          "reference_frame": 6,
+          "field_offset": 0,
+          "reference_path": "build/replay-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00006.png",
+          "reference_sha256": "cc213892d173b3fa4335147392e0f6b7655a60e87e8867020ad71042c1649f14",
+          "pixels": 286720,
+          "exact_pixels": 284840,
+          "pixels_over_tolerance": 522,
+          "agreement_percent": 99.81794084821428,
+          "worst_channel_error": 132,
+          "mean_absolute_channel_error": 0.015359933035714285,
+          "error_bounds": [
+            129,
+            58,
+            593,
+            429
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                1
+              ],
+              "errors": 308
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "errors": 138
+            },
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 50
+            },
+            {
+              "tile": [
+                5,
+                6
+              ],
+              "errors": 4
+            },
+            {
+              "tile": [
+                9,
+                3
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                8,
+                3
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                2,
+                4
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 86288,
+          "native_sha256": "30e6e87f9a0afe3826943b8fb797cea3125815af1f445f5dca6a11ef0a6c3dbc",
+          "reference_frame": 7,
+          "field_offset": 0,
+          "reference_path": "build/replay-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00007.png",
+          "reference_sha256": "4c27444b1b53b5f02e1f273483bcd02dbb28e738609196bb8d93188d887b69a8",
+          "pixels": 286720,
+          "exact_pixels": 284424,
+          "pixels_over_tolerance": 602,
+          "agreement_percent": 99.7900390625,
+          "worst_channel_error": 14,
+          "mean_absolute_channel_error": 0.01945219494047619,
+          "error_bounds": [
+            199,
+            56,
+            599,
+            445
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                1
+              ],
+              "errors": 328
+            },
+            {
+              "tile": [
+                5,
+                2
+              ],
+              "errors": 152
+            },
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 58
+            },
+            {
+              "tile": [
+                5,
+                1
+              ],
+              "errors": 30
+            },
+            {
+              "tile": [
+                4,
+                1
+              ],
+              "errors": 10
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 6
+            },
+            {
+              "tile": [
+                9,
+                1
+              ],
+              "errors": 4
+            },
+            {
+              "tile": [
+                3,
+                2
+              ],
+              "errors": 4
+            }
+          ]
+        }
+      ],
+      "minimum_agreement_percent": 99.04715401785714,
+      "maximum_agreement_percent": 99.81794084821428,
+      "all_samples_reach_99_percent": true
+    },
+    {
+      "route": "photo-prompt",
+      "scope": "Photo-save confirmation over the changed replay camera; photo has not been written to the card",
+      "initial_field": 87420,
+      "state": "build/replay-photo-strict/photo.state",
+      "state_sha256": "f2a106324f177353dc65c7ec9d2d14588c2782cacd7ddd35b1b693134fdf197c",
+      "initial_vram_sha256": "96b4a6b0f2570df1cd4202f912640ddc2013c07cfbe5807130d6caa3d49dcc92",
+      "initial_vram_all_zero": false,
+      "samples": [
+        {
+          "field": 87422,
+          "native_sha256": "6e0be30e044d9a5e4c373177711cfcec646f11dd685af9a9471b20db413a1fcb",
+          "reference_frame": 1,
+          "field_offset": 0,
+          "reference_path": "build/photo-prompt-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00001.png",
+          "reference_sha256": "ee4a118a10707a953fe42e9a0c59a69514c1b98f9eb6b932073e7112138c3891",
+          "pixels": 286720,
+          "exact_pixels": 285614,
+          "pixels_over_tolerance": 402,
+          "agreement_percent": 99.85979352678571,
+          "worst_channel_error": 46,
+          "mean_absolute_channel_error": 0.024311755952380953,
+          "error_bounds": [
+            107,
+            68,
+            549,
+            301
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                8,
+                2
+              ],
+              "errors": 102
+            },
+            {
+              "tile": [
+                8,
+                3
+              ],
+              "errors": 80
+            },
+            {
+              "tile": [
+                7,
+                3
+              ],
+              "errors": 64
+            },
+            {
+              "tile": [
+                7,
+                2
+              ],
+              "errors": 40
+            },
+            {
+              "tile": [
+                7,
+                4
+              ],
+              "errors": 28
+            },
+            {
+              "tile": [
+                8,
+                4
+              ],
+              "errors": 28
+            },
+            {
+              "tile": [
+                5,
+                5
+              ],
+              "errors": 24
+            },
+            {
+              "tile": [
+                6,
+                2
+              ],
+              "errors": 18
+            }
+          ]
+        },
+        {
+          "field": 87423,
+          "native_sha256": "a9669afe01b3790cdef9367efec82c13952f05fd8effe49cbfbcee9c5a4514c1",
+          "reference_frame": 2,
+          "field_offset": 0,
+          "reference_path": "build/photo-prompt-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00002.png",
+          "reference_sha256": "bcb62ef3ad6011b86e9b999ecbfe3c7a87331ed69d5c701f9bdec2704ec321d6",
+          "pixels": 286720,
+          "exact_pixels": 286162,
+          "pixels_over_tolerance": 2,
+          "agreement_percent": 99.99930245535714,
+          "worst_channel_error": 8,
+          "mean_absolute_channel_error": 0.00078125,
+          "error_bounds": [
+            265,
+            142,
+            265,
+            143
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 87424,
+          "native_sha256": "6e0be30e044d9a5e4c373177711cfcec646f11dd685af9a9471b20db413a1fcb",
+          "reference_frame": 3,
+          "field_offset": 0,
+          "reference_path": "build/photo-prompt-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00003.png",
+          "reference_sha256": "745d3e30811d4098e466775ccf33c5f0235bdcb1fee1c12328bba8b154e299d1",
+          "pixels": 286720,
+          "exact_pixels": 286220,
+          "pixels_over_tolerance": 4,
+          "agreement_percent": 99.99860491071428,
+          "worst_channel_error": 18,
+          "mean_absolute_channel_error": 0.0008812313988095238,
+          "error_bounds": [
+            107,
+            68,
+            492,
+            225
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                1,
+                1
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                7,
+                4
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 87425,
+          "native_sha256": "a9669afe01b3790cdef9367efec82c13952f05fd8effe49cbfbcee9c5a4514c1",
+          "reference_frame": 4,
+          "field_offset": 0,
+          "reference_path": "build/photo-prompt-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00004.png",
+          "reference_sha256": "bcb62ef3ad6011b86e9b999ecbfe3c7a87331ed69d5c701f9bdec2704ec321d6",
+          "pixels": 286720,
+          "exact_pixels": 286162,
+          "pixels_over_tolerance": 2,
+          "agreement_percent": 99.99930245535714,
+          "worst_channel_error": 8,
+          "mean_absolute_channel_error": 0.00078125,
+          "error_bounds": [
+            265,
+            142,
+            265,
+            143
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 87426,
+          "native_sha256": "6e0be30e044d9a5e4c373177711cfcec646f11dd685af9a9471b20db413a1fcb",
+          "reference_frame": 5,
+          "field_offset": 0,
+          "reference_path": "build/photo-prompt-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00005.png",
+          "reference_sha256": "745d3e30811d4098e466775ccf33c5f0235bdcb1fee1c12328bba8b154e299d1",
+          "pixels": 286720,
+          "exact_pixels": 286220,
+          "pixels_over_tolerance": 4,
+          "agreement_percent": 99.99860491071428,
+          "worst_channel_error": 18,
+          "mean_absolute_channel_error": 0.0008812313988095238,
+          "error_bounds": [
+            107,
+            68,
+            492,
+            225
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                1,
+                1
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                7,
+                4
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 87427,
+          "native_sha256": "a9669afe01b3790cdef9367efec82c13952f05fd8effe49cbfbcee9c5a4514c1",
+          "reference_frame": 6,
+          "field_offset": 0,
+          "reference_path": "build/photo-prompt-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00006.png",
+          "reference_sha256": "bcb62ef3ad6011b86e9b999ecbfe3c7a87331ed69d5c701f9bdec2704ec321d6",
+          "pixels": 286720,
+          "exact_pixels": 286162,
+          "pixels_over_tolerance": 2,
+          "agreement_percent": 99.99930245535714,
+          "worst_channel_error": 8,
+          "mean_absolute_channel_error": 0.00078125,
+          "error_bounds": [
+            265,
+            142,
+            265,
+            143
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                4,
+                2
+              ],
+              "errors": 2
+            }
+          ]
+        },
+        {
+          "field": 87428,
+          "native_sha256": "6e0be30e044d9a5e4c373177711cfcec646f11dd685af9a9471b20db413a1fcb",
+          "reference_frame": 7,
+          "field_offset": 0,
+          "reference_path": "build/photo-prompt-reference-eight/reference-ntsc-output/ncaa-cold-ntsc_frame00007.png",
+          "reference_sha256": "745d3e30811d4098e466775ccf33c5f0235bdcb1fee1c12328bba8b154e299d1",
+          "pixels": 286720,
+          "exact_pixels": 286220,
+          "pixels_over_tolerance": 4,
+          "agreement_percent": 99.99860491071428,
+          "worst_channel_error": 18,
+          "mean_absolute_channel_error": 0.0008812313988095238,
+          "error_bounds": [
+            107,
+            68,
+            492,
+            225
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                1,
+                1
+              ],
+              "errors": 2
+            },
+            {
+              "tile": [
+                7,
+                4
+              ],
+              "errors": 2
+            }
+          ]
+        }
+      ],
+      "minimum_agreement_percent": 99.85979352678571,
+      "maximum_agreement_percent": 99.99930245535714,
+      "all_samples_reach_99_percent": true
+    }
+  ],
+  "all_samples_reach_99_percent": true,
+  "minimum_agreement_percent": 99.04715401785714,
+  "maximum_agreement_percent": 99.99930245535714,
+  "ordinary_capture_bridge": {
+    "routes": [
+      {
+        "route": "paused-replay",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--ntsc",
+          "--widescreen",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+          "--frames",
+          "8",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-fixed/card.ps2",
+          "--frames-dir",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-native-bridge-parity/paused-replay/frames",
+          "--frame-every",
+          "1",
+          "--misses",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-native-bridge-parity/paused-replay/misses.txt"
+        ],
+        "images_exact": 8,
+        "pcm_stereo_frames_exact": 6400,
+        "card_before_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+        "card_after_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+      },
+      {
+        "route": "photo-prompt",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--ntsc",
+          "--widescreen",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-photo-strict/photo.state",
+          "--frames",
+          "8",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-photo-strict/card.ps2",
+          "--frames-dir",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-native-bridge-parity/photo-prompt/frames",
+          "--frame-every",
+          "1",
+          "--misses",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-native-bridge-parity/photo-prompt/misses.txt"
+        ],
+        "images_exact": 8,
+        "pcm_stereo_frames_exact": 6400,
+        "card_before_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+        "card_after_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+      }
+    ]
+  },
+  "runner_sha256": "742547acb5d635a5a3b3fe35007e7df5c1f82aa5ec72a91b59ac15a49cd35a5f",
+  "first_aligned_replay_sample_retained": true,
+  "maximum_channel_error": 255,
+  "whole_game_accuracy_proven": false,
+  "hardware_accuracy_proven": false
+}

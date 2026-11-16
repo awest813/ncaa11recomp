@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "description": "Identical six-function runtime-generated asset reader body observed at three heap placements in 103 local snapshots. Raw captures remain local.",
+  "description": "Identical six-function runtime-generated asset reader body; observed placements seed compilation, while full checked pieces can relocate throughout EE RAM.",
   "source": "overlays/01A87400_E94559E4.bin",
   "offset": 56,
   "bytes": 5636,
@@ -17,6 +17,14 @@
     {
       "label": "widescreen-field",
       "base": "01A923F8"
+    },
+    {
+      "label": "family-replay",
+      "base": "01A93058"
     }
-  ]
+  ],
+  "search_area": {
+    "begin": "00000008",
+    "end": "02000000"
+  }
 }

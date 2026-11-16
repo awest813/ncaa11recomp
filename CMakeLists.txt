@@ -130,7 +130,7 @@ if(PS2_BUILD_TESTS AND NOT EMSCRIPTEN)
         add_test(NAME gt3_core COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/gt3_core_test.py")
         add_test(NAME code_windows COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/code_windows_test.py")
         add_test(NAME ncaa_reader_templates COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/ncaa_reader_templates_test.py" --builder $<TARGET_FILE:eetemplates>)
-        foreach(name IN ITEMS analysis_tailcall elf_bss elf_text_ranges codegen_fallthrough)
+        foreach(name IN ITEMS analysis_tailcall elf_bss elf_text_ranges codegen_fallthrough template_search)
             add_test(NAME ${name} COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/${name}.py"
                 --recompiler $<TARGET_FILE:eerecomp>)
         endforeach()

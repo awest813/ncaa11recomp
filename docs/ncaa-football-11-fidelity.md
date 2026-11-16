@@ -13,8 +13,8 @@ and the broader [implementation status](ncaa-football-11-status.md).
 
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
-| Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; 21 independent snapshot-initialized stadium samples across three saved routes reach 99.083–99.878%; twelve internal stadium comparisons reach 99.978% | Isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
+| Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers search EE RAM with retained instruction proof and four observed placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
+| Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; 35 independent snapshot-initialized stadium/replay/photo samples reach 99.047–99.999%; twelve internal stadium comparisons reach 99.978% | Isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -106,13 +106,45 @@ VRAM, transfers, readbacks, register blocks and VSyncs. All checked images and
 1,120,832 stereo PCM frames remain exact, preserving the four cold and 21 stadium
 comparisons. The isolated address-change ABBA means are **8.783 before /
 8.986 after ms per field** (about 2.3% more time); interactive speed remains
-unqualified. The current unpublished ISO-only candidate is now
+unqualified. The unpublished candidate at the address milestone was
 `build/deploy-ncaa11-address/public`, archived as
 `build/ncaa11-launcher-address.tar.gz`. Manifest, gzip, exact archive file-set,
 server/header and built snapshot checks pass; archive metadata files are excluded.
 State format remains version 14. CUA rechecked the Mac during this correction:
 it remains locked. See `tests/fixtures/gs-address-audit.json` and the local report
 `games/ncaa11/gs-address-correction.json`.
+
+Replay native execution now recognizes verified readers beyond observed heap
+placements. An explicit aligned EE RAM `search` range is separate from the
+observed `at` addresses, preserving all instruction proof. The same original
+5,636-byte body appears at `0x01A93058`; the prior range excluded its last reader
+at `0x01A94610`. Matched old-range and old-compiler controls fail. Strict 120- and
+1,200-field replay/photo-input routes preserve four images each and 1,056,000 PCM
+frames against interpreter-only controls. The longer route reaches a photo-save
+confirmation; no photo is written. A version 14 checkpoint preserves the next
+image at the same absolute field and 6,400 consecutive stereo PCM frames after
+reload. All **64 CTest groups pass**. Current headless ABBA means are 8.975 before
+and 8.974 after ms/field, with no meaningful timing change.
+
+Fourteen more independent snapshot-initialized samples cover paused replay
+(**99.047–99.818%**) and photo confirmation (**99.860–99.999%**). First samples
+and sparse large errors remain included, with maximum 255 in replay. The overall
+saved-route set is 35 samples, plus four unchanged cold samples. Moving replay,
+lighting/weather, full-history and console coverage remain open. The current
+unpublished ISO-only package is `build/deploy-ncaa11-reader-search/public` with
+161 preload bytes and state version 14. See `tests/fixtures/ncaa-reader-search.json`,
+`gs-replay-reference.json` and local `games/ncaa11/reader-search-audit.json`.
+
+A timing audit now identifies a concrete remaining speed/audio gap. Runtime
+VBlank scheduling and desktop pacing use **60 Hz**, while browser pacing uses
+**59.94 Hz**. The interlaced replay capture has SMODE2=3, and the primary reference
+uses 59.94 Hz for this mode. The scripted run produces 800 stereo PCM frames per
+field: at the browser's cadence that is 47,952 frames/s against a nominal 48,000 Hz
+sink. The inferred 48-frame/s shortfall is before frontend compensation; live
+underruns have not been measured. This still needs an emulated/desktop/browser
+cadence correction, fractional scheduling and checkpoint/reference regressions.
+See `tests/fixtures/ncaa-field-cadence-audit.json`. PCM parity against another
+execution path using the same clock does not close this timing gap.
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
 48,000 Hz, two-channel SDL device with 1,024-frame buffers. Its observed throughput

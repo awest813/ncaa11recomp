@@ -201,6 +201,8 @@ std::vector<TemplateFile> read_templates(const std::string &dir) {
         std::ifstream meta(path);
         std::string kind, image;
         std::uint32_t size = 0;
+        std::pair<std::uint32_t, std::uint32_t> search_area{};
+        bool has_search_area = false;
         while (meta >> kind) {
             auto num = [&] { std::string s; meta >> s; return static_cast<std::uint32_t>(std::stoul(s, nullptr, 16)); };
             if (kind == "size") size = num();
@@ -214,6 +216,17 @@ std::vector<TemplateFile> read_templates(const std::string &dir) {
             else if (kind == "int") t.internal.insert(kTemplateBase + num());
             else if (kind == "seed") t.seeds.push_back(kTemplateBase + num());
             else if (kind == "weak") t.weak.push_back(kTemplateBase + num());
+            else if (kind == "search") {
+                std::string lo, hi;
+                meta >> lo >> hi;
+                std::size_t used_lo = 0, used_hi = 0;
+                const auto begin = std::stoull(lo, &used_lo, 16), end = std::stoull(hi, &used_hi, 16);
+                if (has_search_area || used_lo != lo.size() || used_hi != hi.size() ||
+                    begin < 8 || end > (32u << 20) || begin >= end || ((begin | end) & 3u))
+                    throw std::runtime_error("template search area must be aligned inside EE RAM");
+                search_area = {static_cast<std::uint32_t>(begin), static_cast<std::uint32_t>(end)};
+                has_search_area = true;
+            }
             else if (kind == "at") {
                 meta >> image;
                 const std::uint32_t at = num();
@@ -221,6 +234,11 @@ std::vector<TemplateFile> read_templates(const std::string &dir) {
             } else std::getline(meta, kind);
         }
         if (t.bytes.size() != size || size < 8) continue;
+        if (has_search_area) {
+            if (t.area.first < search_area.first || t.area.second > search_area.second)
+                throw std::runtime_error("template search area does not contain its observed placements");
+            t.area = search_area;
+        }
         out.push_back(std::move(t));
     }
     return out;

@@ -408,3 +408,19 @@ then capture stdout to regenerate `gs_address_golden.hpp`. The fixture manifest
 pins the header, table object, producer, gold and local build-command hashes.
 See `fixtures/gs-address-audit.json` for scope and provenance. These tests are
 component proxies and do not qualify console rendering accuracy.
+
+
+`template_search` checks legacy observed bounds, explicit wider bounds, malformed
+and overflowed metadata, duplicate declarations and preserving prior output on
+failure. `ncaa_reader_templates` checks search-area validation and preparation;
+`code_templates` verifies dispatch at unobserved placements near both EE RAM
+bounds and rejects same-hash static instruction mutations. The full suite now
+contains 64 groups. See `fixtures/ncaa-reader-search.json`.
+
+`fixtures/gs-replay-reference.json` records seven paused-replay and seven photo
+confirmation samples. The first replay sample remains included at 99.047% with
+maximum error 255; the other replay samples reach 99.790–99.818%. Photo confirmation
+reaches 99.860–99.999%. All 35 saved-route samples exceed 99% within two RGB levels,
+but these short snapshot-initialized proxies do not qualify whole-game/console
+accuracy. Compiled/interpreter replay/photo image and PCM parity is a separate
+native-execution regression, not independent SPU2 accuracy evidence.

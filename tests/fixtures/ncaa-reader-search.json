@@ -1,0 +1,128 @@
+{
+  "correction": "Explicit validated template search area independent of observed compilation placements",
+  "search_area": {
+    "begin": "00000008",
+    "end": "02000000"
+  },
+  "observed_placements": [
+    {
+      "label": "shortgame-field",
+      "base": "01A87438"
+    },
+    {
+      "label": "exhibition-gameplay",
+      "base": "01A87C08"
+    },
+    {
+      "label": "widescreen-field",
+      "base": "01A923F8"
+    },
+    {
+      "label": "family-replay",
+      "base": "01A93058"
+    }
+  ],
+  "body_bytes": 5636,
+  "body_sha256": "39272754c82e6901bfa7d0084fd6d78b85d12e388223908817e86e520873ddf2",
+  "replay_body_address": "01A93058",
+  "snapshot_ee_ram_offset": 1460,
+  "body_changed": false,
+  "instruction_checks_preserved": true,
+  "source_hashes": {
+    "recomp/main.cpp": "d4709fd13aab0c0f941cc1c30c857e35a68af4512ff7be94b9fa0da4295acf7c",
+    "scripts/ncaa_reader_templates.py": "e429cd17ab754f0c65e7cd7a2d91e48ad3a596c77c48a63e73cb35a7986aae9d",
+    "games/ncaa11/reader-templates.json": "58f3b9ce5838cddbdb2179bbc3ea95dff24fb1990e5e39f3a805c0477952eabe",
+    "tests/template_search.py": "5b3fc83c2f69a271130c1352cd61af63b8795e4a1b1e21a2c4d52cfdfbf98013",
+    "tests/code_templates_test.cpp": "c4df702a10ebf28b7360c94c5916a3cbd5b25e9a0ecff6368aa7ccddb7a21235",
+    "tests/ncaa_reader_templates_test.py": "88563dc34c3b586cccfef0b4a4e03aa01225172c68201fb5c5108b0a945aa8ac"
+  },
+  "report": "games/ncaa11/reader-search-audit.json",
+  "ctest_groups": 64,
+  "all_passed": true,
+  "native_paused_replay_fields": 120,
+  "native_photo_input_route_fields": 1200,
+  "interpreter_only_control_entries": [
+    "01A93058",
+    "01A93F94",
+    "01A94610"
+  ],
+  "paused_interpreter_pcm_frames_exact": 96000,
+  "photo_route_interpreter_pcm_frames_exact": 960000,
+  "paused_audio_scope": "Near-silent PCM values -1/0; this window adds no audible hardware accuracy coverage.",
+  "photo_route_audio_scope": "Audible PCM spans -29268..27236; same runtime audio backend in compiled/interpreter paths, not independent SPU2 qualification.",
+  "matched_old_range_control": {
+    "scope": "Current runtime, generated instructions and host; only template lookup bounds restored to three previously observed placements",
+    "command": [
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-range-control/ps2run",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+      "--ntsc",
+      "--widescreen",
+      "--load-state",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+      "--frames",
+      "1",
+      "--memcard",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-fixed/card.ps2"
+    ],
+    "returncode": 0,
+    "expected_final_field": 86281,
+    "actual_final_field": 86280,
+    "expected_stop": "frame limit reached",
+    "actual_stop": "missing code at 0x01A94610",
+    "runner_sha256": "0f96dc67df12c63b841c92802fbb5a01207854b55f5ac3c413c9f67222f99e3a",
+    "table_source_sha256": "b905d71a1bd5b3544a564e9387e462d3e027348a83326922860b0ac471a57e06",
+    "cli_exit_status_note": "Runtime currently returns0 even for a missing-code halt. Failure is established from the authoritative stop reason and field count, not the process exit code."
+  },
+  "old_compiler_control": {
+    "binary": "build/native-ncaa11/eerecomp",
+    "binary_sha256": "68590979d0e3a2d82f8d1649ea0a958c10ea9ca9e99984edc82d193f81f7ea74",
+    "failure": "Explicit search metadata ignored; generated bounds remain65536..65548 instead of8..33554432",
+    "log": "build/replay-old-compiler-control.log"
+  },
+  "photo_checkpoint_reload": {
+    "first_following_field": {
+      "command": [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+        "--ntsc",
+        "--widescreen",
+        "--load-state",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+        "--frames",
+        "1141",
+        "--memcard",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-photo-strict/card.ps2",
+        "--frames-dir",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-photo-uninterrupted/frames",
+        "--frame-every",
+        "87421",
+        "--misses",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-photo-uninterrupted/misses.txt",
+        "--press",
+        "60:cross",
+        "--press",
+        "240:cross",
+        "--press",
+        "420:l3",
+        "--axis",
+        "300:rx:255:60"
+      ],
+      "returncode": 0,
+      "uninterrupted_field": 87421,
+      "reloaded_field": 87421,
+      "images_exact": true,
+      "sha256": "a9669afe01b3790cdef9367efec82c13952f05fd8effe49cbfbcee9c5a4514c1",
+      "scope": "First post-checkpoint field compared at the same absolute field, with identical earlier replay/photo inputs."
+    },
+    "audio": {
+      "source_stereo_frames": 960000,
+      "checkpoint_relative_field": 1140,
+      "stereo_frames_per_field": 800,
+      "continuation_start_stereo_frame": 912000,
+      "continuation_stereo_frames": 6400,
+      "nominal_continuation_exact": true
+    }
+  },
+  "whole_game_native_coverage_proven": false,
+  "hardware_accuracy_proven": false
+}

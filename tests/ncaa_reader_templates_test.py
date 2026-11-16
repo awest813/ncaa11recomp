@@ -61,6 +61,31 @@ class ReaderTemplates(unittest.TestCase):
                         prepare(path, args.builder, out)
                     self.assertEqual((out / 'T00000.bin').read_bytes(), body)
 
+    def test_search_area_preserves_observations_and_rejects_bad_bounds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path, config, _ = self.setup_fixture(root)
+            out = root / 'templates'
+            config['search_area'] = dict(begin='8', end='2000000')
+            path.write_text(json.dumps(config))
+            result = prepare(path, args.builder, out)
+            self.assertEqual(result['search_area'], dict(begin='00000008', end='02000000'))
+            text = (out / 'T00000.txt').read_text()
+            self.assertIn('search 8 2000000\n', text)
+            self.assertIn('at first 10004\n', text)
+            before = {p.name: p.read_bytes() for p in out.iterdir()}
+            for bounds in [dict(begin='0', end='2000000'), dict(begin='9', end='2000000'),
+                           dict(begin='8', end='2000004'), dict(begin='18008', end='10004'),
+                           dict(begin='10008', end='2000000'), dict(begin='8', end='18008'),
+                           dict(begin='bad!', end='2000000'), dict(begin='8'), None]:
+                if bounds is None:
+                    continue
+                with self.subTest(bounds=bounds):
+                    path.write_text(json.dumps({**config, 'search_area': bounds}))
+                    with self.assertRaises(ValueError):
+                        prepare(path, args.builder, out)
+                    self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, before)
+
     def test_no_clobber_of_other_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

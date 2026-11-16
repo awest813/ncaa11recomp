@@ -68,5 +68,17 @@ int main() {
     if (!check(cpu.r[2].w[0] == 0x123 && cpu.r[3].w[0] == 0x73 && cpu.pc == kHandlerReturn,
                "interior entry executed an earlier instruction")) return 1;
     if (!check(!has_code(base + 12), "non-entry delay slot counted as a compiled entry")) return 1;
+    // Observed placements are compilation evidence, not relocation limits.
+    // Exact instruction proof still applies throughout the explicit EE arena.
+    for (unsigned relocated : {8u, 0x1A93058u, (32u << 20) - 16u}) {
+        put(relocated, 0x37); catalog(8, 32u << 20);
+        if (!check(has_code(relocated), "verified function at an unobserved placement was not found")) return 1;
+        Cpu moved{}; moved.pc = relocated; moved.r[31].w[0] = kHandlerReturn;
+        dispatch(moved, 0, 0);
+        if (!check(moved.r[2].w[0] == 1 && moved.r[3].w[0] == 0x37 && moved.pc == kHandlerReturn,
+                   "unobserved relocation did not execute compiled code")) return 1;
+        st32(relocated, code[0] + 1);
+        if (!check(!has_code(relocated), "wider search area weakened static instruction proof")) return 1;
+    }
     std::printf("%u relocated template entry, boundary, field, mutation and catalog cases passed\n", cases);
 }

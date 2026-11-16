@@ -40,6 +40,16 @@ def prepare(config_path, builder, output):
         placements.append((item['label'], base))
     if not placements:
         raise ValueError('At least one observed reader placement is required')
+    search_area = config.get('search_area')
+    if search_area is not None:
+        try:
+            begin, end = (int(search_area[key], 16) for key in ('begin', 'end'))
+        except (KeyError, TypeError, ValueError):
+            raise ValueError('Reader search area must contain hexadecimal begin/end addresses')
+        if begin < 8 or end > 32 << 20 or begin >= end or (begin | end) & 3:
+            raise ValueError('Reader search area must be word aligned inside EE RAM')
+        if any(base < begin or base + size > end for _, base in placements):
+            raise ValueError('Reader search area must contain every observed placement')
     if output.exists() and any(not re.fullmatch(r'T[0-9]+\.(bin|txt)|templates\.txt|reader-manifest\.json', p.name)
                                or not p.is_file() or p.is_symlink() for p in output.iterdir()):
         raise ValueError('Refusing to replace a directory containing non-template files')
@@ -63,9 +73,13 @@ def prepare(config_path, builder, output):
             text = '\n'.join(line for line in text.splitlines() if not line.startswith('at ')) + '\n'
             for label, base in placements:
                 text += f'at {label} {base + relative:x}\n'
+            if search_area is not None:
+                text += f'search {begin:x} {end:x}\n'
             meta.write_text(text)
         manifest = dict(format=1, code_sha256=config['sha256'], bytes=size,
                         placements=config['placements'], templates=len(metadata))
+        if search_area is not None:
+            manifest['search_area'] = dict(begin=f'{begin:08X}', end=f'{end:08X}')
         (generated / 'reader-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
         if output.exists():
             shutil.rmtree(output)
