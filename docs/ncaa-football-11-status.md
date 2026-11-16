@@ -36,7 +36,11 @@ bounded 1,800-field window run completes but measures only about 41.98 fields/s
 after warm-up with ten sampled empty queues. The desktop is locked, preventing
 visual verification; speed is not passing and must be retested unlocked before
 attributing the slowdown. Private evidence: `native-window-fidelity-audit.json`
-and `build/native-window-fidelity.log`.
+and `build/native-window-fidelity.log`. A separate headless trial measures
+9.37 ms/field across 600 stadium fields, about 106.7 fields/s, without window
+presentation or audio playback. Its separate per-pass GPU trace points mainly
+to raster work. This narrows the investigation but does not validate interactive
+speed; evidence is `native-headless-fidelity-timing.json`.
 
 Four fresh CPU/GPU stadium comparisons retain 2,342 / 2,312 / 2,394 / 2,314
 pixels above RGB tolerance two, out of 286,720 each. The worst sample agrees at

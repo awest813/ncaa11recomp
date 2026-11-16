@@ -26,6 +26,16 @@ visual inspection and requiring an unlocked retest; lock has not been establishe
 as the sole cause of the slowdown. Native input/presentation behavior must be
 checked before treating this developer executable as a completed player.
 
+A separate headless stadium diagnostic, without audio playback, frame readback
+or a window surface, measures **9.37 ms per emulated field** across fields
+19,381–19,981 (600 fields, about 106.7 fields/s). This establishes spare capacity
+for that configuration only. It does not close the interactive speed gate or
+isolate the window slowdown. A separate 60-field per-pass GPU trace records
+431.11 ms raster, 79.89 ms texture decode, 23.85 ms CLUT, 13.34 ms upload and
+0.81 ms snapshot work. Its extra submissions/waits change execution behavior;
+do not treat its wall time as normal throughput. Private report:
+`games/ncaa11/native-headless-fidelity-timing.json`.
+
 ## Native-speed verification
 
 Measure emulated fields and actual elapsed time, separately from displayed FPS.

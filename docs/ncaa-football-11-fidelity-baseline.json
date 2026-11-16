@@ -85,5 +85,14 @@
     "720p menu asset production after fidelity gates"
   ],
   "native_runner_sha256": "d38a9d6e1ac4adefe563c9b92266b84192a951782c28dbd5691950417916b1ef",
-  "web_wasm_sha256": "750dd80078de4893f433fa1bfe2417d35ad1a7cd2fc3decd649be65968ccac82"
+  "web_wasm_sha256": "750dd80078de4893f433fa1bfe2417d35ad1a7cd2fc3decd649be65968ccac82",
+  "headless_diagnostic": {
+    "report": "games/ncaa11/native-headless-fidelity-timing.json",
+    "timed_fields": 600,
+    "milliseconds_per_field_rounded": 9.37,
+    "fields_per_second_from_rounded_time": 106.72358591248667,
+    "audio_playback": false,
+    "surface_presentation": false,
+    "interactive_native_speed_proven": false
+  }
 }
