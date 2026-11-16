@@ -30,6 +30,13 @@ The GPU/reference raster test skips explicitly if no adapter is available.
 including an actual synthetic ELF/RAM capture whose checksum excludes mutable
 neighboring data. Exact ranges are useful for runtime-generated code that shares
 a 16 KiB unit with writable objects; integrity guards remain enabled.
+`code_templates` checks cold and cached relocatable dispatch, first functions
+after metadata, entries at the catalog boundary, interior entries, live dynamic
+fields, immutable-word mutations with unchanged masked hashes, delay-slot
+changes and catalog refresh. `ncaa_reader_templates` runs the real template
+builder on synthetic captured bytes, checks placement metadata and repeatable
+output, and rejects invalid ranges/hashes/placements without overwriting prior
+outputs or unrelated files. Neither test needs game data.
 `spu2_envelope_clock` checks 12,304 scheduled PCM/ENVX observations on both cores
 against independently executed ADSR methods, including all 128 attack/sustain
 rates, live register changes, key-on, repeated release and 131,072-frame slow

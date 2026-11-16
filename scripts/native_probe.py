@@ -83,7 +83,8 @@ def main():
     env = os.environ.copy()
     recorded_env = {key: env[key] for key in (
         'PS2_GS', 'PS2_GS_COMPARE', 'PS2_SCALE', 'PS2_DECODE', 'PS2_DECODE_THREADS',
-        'PS2_GPU_PROFILE', 'PS2_TIME', 'PS2_WATCH', 'PS2_VU_RECORD',
+        'PS2_GPU_PROFILE', 'PS2_TIME', 'PS2_WATCH', 'PS2_VU_RECORD', 'PS2_DUMP',
+        'PS2_TEMPLATE_STATS', 'PS2_NO_TEMPLATES', 'PS2_WINDOW_FULL',
         'PS2_DUMP_AUDIO', 'PS2_SPU2_LEVELS', 'PS2_SPU2_COUNT', 'PS2_SPU2_MUTE'
     ) if key in env}
     recorded_env['PS2_INTERP'] = '0' if args.strict_ee else '1'

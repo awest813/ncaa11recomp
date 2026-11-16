@@ -159,18 +159,14 @@ bool template_range_ok(const ModuleInfo &m, std::uint32_t base, std::uint32_t of
 std::unordered_map<std::uint32_t, unsigned long long> g_no_template;
 constexpr unsigned long long kNoTemplateFrames = 120;
 
-const Instance *find_template(std::uint32_t pc) {
-    if (const auto it = g_no_template.find(pc); it != g_no_template.end() && frame_count() - it->second < kNoTemplateFrames) return nullptr;
-    std::uint32_t start = pc & ~3u;
-    while (ld32(start - 8u) != kJrRa) {
-        start -= 4u;
-        if (pc - start > kMaxPiece || start <= g_area_begin) return nullptr;
-    }
+const Instance *match_template(std::uint32_t start) {
+    if (start < g_area_begin || start >= g_area_end) return nullptr;
     std::uint32_t end = start;
     while (ld32(end) != kJrRa) {
         end += 4u;
         if (end - start > kMaxPiece || end >= g_area_end) return nullptr;
     }
+    if (g_area_end - end < 8u) return nullptr;
     end += 8u;
     const std::uint32_t words = (end - start) >> 2;
     std::uint64_t h = 1469598103934665603ull ^ words;
@@ -190,6 +186,23 @@ const Instance *find_template(std::uint32_t pc) {
         ++g_tstats.found;
         return &it->second;
     }
+    return nullptr;
+}
+
+const Instance *find_template(std::uint32_t pc) {
+    if (const auto it = g_no_template.find(pc); it != g_no_template.end() && frame_count() - it->second < kNoTemplateFrames) return nullptr;
+    // A generated reader can be the first function after writable metadata.
+    // Try the actual entry first; no preceding return is required. Hashes
+    // only select candidates: all compiled instruction checks still apply.
+    const auto entry = pc & ~3u;
+    if (const Instance *i = match_template(entry)) return i;
+    auto start = entry;
+    while (start >= g_area_begin && ld32(start - 8u) != kJrRa) {
+        if (start < 4u || entry - start >= kMaxPiece || start <= g_area_begin) break;
+        start -= 4u;
+    }
+    if (start != entry && start >= g_area_begin && ld32(start - 8u) == kJrRa)
+        if (const Instance *i = match_template(start)) return i;
     ++g_tstats.not_found;
     if (g_tstats.on) g_tstats.unknown.insert(pc);
     if (g_no_template.size() > 65536) g_no_template.clear();
@@ -380,6 +393,7 @@ void register_templates(const TemplatePiece *pieces, std::uint32_t count, std::u
     g_area_begin = area_begin;
     g_area_end = area_end;
     g_template_instances.clear();
+    g_no_template.clear();
 }
 
 bool has_code(std::uint32_t pc) {

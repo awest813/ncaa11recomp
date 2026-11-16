@@ -59,3 +59,35 @@ repeated each call.
 `PS2_NO_TEMPLATES` turns templates off. `PS2_TEMPLATE_STATS` prints how
 dispatch used them at exit; set to an absolute path, it also lists the pcs
 found without an entry and those no template served.
+
+Lookup first tries a piece beginning at the actual entry. This permits a
+generated function immediately after writable metadata, including at the
+catalog's lower bound. If it does not match, lookup still searches backward
+for the preceding return to support entries inside a piece. Both paths use
+the masked hash only to select candidates and retain every instruction check.
+A piece's return delay slot must also fit inside the declared area. Installing
+a new template catalog clears earlier negative lookups.
+
+## NCAA Football 11 generated readers
+
+The same six-function, 5,636-byte reader body appears at multiple heap
+addresses in local snapshots. `games/ncaa11/reader-templates.json` records its
+verified code hash, source range and observed placements. It contains no game
+code. Prepare its relocatable template with:
+
+```sh
+cmake --build build/tools --target eetemplates
+python3 scripts/ncaa_reader_templates.py \
+  --config games/ncaa11/reader-templates.json \
+  --builder build/tools/eetemplates --out games/ncaa11/templates
+```
+
+The captured source image must already exist locally. The script verifies the
+entire code range's SHA-256 before running the template builder, excludes
+neighboring metadata and records the observed placements in template metadata.
+It refuses an incomplete or changed capture and preserves existing outputs on
+validation failure. The normal port workflow also prepares these templates
+when the configured capture is present, then passes them to `eerecomp`.
+Captured code, template binaries and generated C++ remain ignored local build
+inputs. The fixed window stays available as a fallback for builds without the
+template preparation step. Runtime checks are retained on both paths.

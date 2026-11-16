@@ -9,6 +9,25 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+The six generated asset-reader functions now use a shared relocatable template.
+A scan of 103 local snapshots finds the same 5,636 code bytes at three heap
+placements. All three saved stadium routes pass with EE interpretation disabled;
+matched runs preserve 12 images, 288,000 stereo PCM frames and all state except
+dispatch bookkeeping and its CRC. Strict 1,800-field exhibition and widescreen
+runs, cold boot, reload and five additional saved routes also pass. Disabling
+templates restores the exhibition missing-code failure. This expands observed
+native EE coverage without establishing whole-game or VU/IOP coverage.
+
+All 50 CTest groups, native/Web builds and the built snapshot validator pass.
+The ISO-only candidate is `build/deploy-ncaa11-reader-templates/public`.
+Matched headless trials average 9.455 ms/field after and 9.505 before, excluding
+audio playback and presentation; the small difference does not establish a
+speedup. The expanded 12-field renderer diagnostic has minimum CPU/GPU agreement
+of 99.057%. Independent full-frame/console accuracy and live speed/audio remain
+open. The Mac remains locked. A low-space checkpoint write failure was retained
+as a failed probe; its retry passes after verified compression of build backups
+and removal of redundant RAM dumps. User game inputs and saves were preserved.
+
 ADSR now preserves fractional Q15 clock progress across live rate changes,
 resets release timing on every key-off, and stops a silent sustain voice.
 Independent emulator trajectories cover all attack/sustain rates, scheduled
@@ -43,7 +62,7 @@ bits of interpolated F. The former code darkened equal source/fog colors by
 one and discarded fractional gradients. Each renderer passes 55,296 independent
 SIMD comparisons across point/line/triangle and textured/untextured cases,
 including preserved alpha. All 43 CTest groups pass; native/Web builds and the
-built snapshot validator pass. Current stadium samples agree internally at
+built snapshot validator pass. Canonical stadium samples agree internally at
 99.320% or better, with unchanged PCM and card. Independent full-frame and
 console qualification remain open.
 

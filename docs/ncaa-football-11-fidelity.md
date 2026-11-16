@@ -13,8 +13,8 @@ and the broader [implementation status](ncaa-football-11-status.md).
 
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
-| Native execution and speed | Apple M1 and Web/Wasm builds succeed; strict EE cold boot, stadium and reload routes pass with five generated asset-reader entries compiled | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.320% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
+| Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
+| Rendering ≥99% | Twelve fields across three saved stadium routes agree with the internal CPU rasterizer at 99.057% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -598,3 +598,69 @@ entry to the existing image would not cover it. A bounded capture of this
 variant and its observed roots is the next native-coverage step, with all code
 guards retained. Report: `games/ncaa11/strict-offline-coverage.json`. Advancing a
 saved route is narrower than qualifying an entire mode.
+
+
+## Relocatable native asset readers
+
+The exhibition failure above was a relocation of the same reader code, not a
+new implementation. All 5,636 bytes of six contiguous functions match at
+`0x01A87438` and `0x01A87C08`. Scanning 103 local root snapshots finds ten with
+this exact body and three unique placements; the third is `0x01A923F8` in the
+older widescreen-field snapshot. The body contains 1,409 instructions. The
+tracked `games/ncaa11/reader-templates.json` pins its hash and placements without
+including game code. Preparation verifies the bounded code range, excludes
+adjacent writable metadata and compiles it as a single relocatable template.
+The normal port workflow prepares it when its local captured source is present.
+See [template preparation](templates.md). Captures and generated code remain
+local ignored inputs.
+
+Template lookup now tries the actual entry before searching back to the
+previous return. This supports the first function after metadata and a first
+entry at the catalog's lower bound. A piece's delay slot must fit in the area;
+installing a catalog clears old negative lookups. Hashes select candidates,
+while all compiled instruction checks remain enabled. Seventeen synthetic
+cases cover first/interior entries, word-aligned relocation, live dynamic
+fields, immutable changes sharing the same masked hash, delay-slot mutations
+and catalog refresh. The prior runtime fails the first entry after metadata.
+Three preparation tests invoke the real builder, check repeatable metadata and
+reject invalid input while preserving prior outputs. All 50 CTest groups pass;
+the preparation group was rerun after bounding source reads to the code range.
+
+With the final native build, strict EE checks pass a 1,800-field exhibition
+route, a 1,800-field older widescreen route, cold boot (1,200 fields), reload
+and the saved main-menu, recruiting, Road to Glory dash, option-attack and
+trophy routes. Both exhibition and widescreen had stopped immediately before
+this coverage was added. Disabling templates in the final binary restores the
+exhibition stop at `0x01A891C0`. Three matched 120-field routes retain their
+12 captured PPMs and 288,000 stereo PCM frames exactly. Their checkpoints differ
+only in `Cpu.base` dispatch bookkeeping and the enclosing CRC; all other bytes
+match. The current native binary's SHA-256 is pinned alongside every final
+route report. Reports: `games/ncaa11/reader-template-final-comparison.json`,
+`reader-final-coverage.json` and `reader-placement-audit.json`. This is observed
+EE coverage, not a claim of interpreter-free VU/IOP or complete mode coverage.
+
+Across the three stadium fixtures, the 12-field diagnostic's minimum CPU/GPU
+agreement is 99.056920%, with a channel tolerance of two. The exhibition route
+has worst channel errors of 182; those residual differences remain unresolved.
+The original shortgame route retains its 99.319894% minimum. These expanded
+internal samples still do not establish independent 99% console accuracy.
+
+Four sequential headless trials, before/after/after/before, record
+9.52/9.46/9.45/9.49 ms per field over 600 timed fields each, with EE fallback
+disabled. Means of 9.505 before and 9.455 after do not establish a meaningful
+speed change. Presentation, frame readback and audio playback are excluded;
+interactive speed remains unqualified. Report:
+`games/ncaa11/reader-template-headless-timing.json`. The Mac remains locked.
+
+Native/Web builds and the built HTML snapshot validator pass with version 14
+unchanged. The ISO-only candidate at `build/deploy-ncaa11-reader-templates/public`
+is archived as `build/ncaa11-launcher-reader-templates.tar.gz`; manifest hashes,
+isolation/MIME headers and missing-game-data 404s pass. Its preload remains
+161 bytes of metadata. It is unpublished and needs interactive qualification.
+A final probe reached its frame limit but could not write its checkpoint during
+low disk space; the failed report is preserved under
+`reader-final-exhibition-match-write-failure`. Verified lossless compression of
+old build binaries and removal of redundant derived RAM dumps freed space;
+the checkpoint retry and the remaining route checks then passed. Native
+backup hashes/restoration modes are retained in
+`build/native-backup-compression.json`. User game inputs and saves were preserved.

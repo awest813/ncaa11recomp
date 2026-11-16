@@ -6,13 +6,15 @@
   "rgb_channel_tolerance": 2,
   "renderer_samples": [
     {
+      "route": "shortgame",
       "field": 19350,
       "pixels": 286720,
       "pixels_over_tolerance": 1856,
       "worst_channel_error": 54,
-      "agreement_percent": 99.35267857142857
+      "agreement_percent": 99.35267857142858
     },
     {
+      "route": "shortgame",
       "field": 19380,
       "pixels": 286720,
       "pixels_over_tolerance": 1950,
@@ -20,6 +22,7 @@
       "agreement_percent": 99.31989397321429
     },
     {
+      "route": "shortgame",
       "field": 19410,
       "pixels": 286720,
       "pixels_over_tolerance": 1790,
@@ -27,14 +30,79 @@
       "agreement_percent": 99.37569754464286
     },
     {
+      "route": "shortgame",
       "field": 19440,
       "pixels": 286720,
       "pixels_over_tolerance": 1826,
       "worst_channel_error": 28,
       "agreement_percent": 99.36314174107143
+    },
+    {
+      "route": "exhibition",
+      "field": 17070,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2506,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.1259765625
+    },
+    {
+      "route": "exhibition",
+      "field": 17100,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2492,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.130859375
+    },
+    {
+      "route": "exhibition",
+      "field": 17130,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2510,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.12458147321429
+    },
+    {
+      "route": "exhibition",
+      "field": 17160,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2220,
+      "worst_channel_error": 182,
+      "agreement_percent": 99.22572544642857
+    },
+    {
+      "route": "third",
+      "field": 36900,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
+    },
+    {
+      "route": "third",
+      "field": 36930,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
+    },
+    {
+      "route": "third",
+      "field": 36960,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
+    },
+    {
+      "route": "third",
+      "field": 36990,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2704,
+      "worst_channel_error": 30,
+      "agreement_percent": 99.05691964285714
     }
   ],
-  "worst_sample_agreement_percent": 99.31989397321429,
+  "worst_sample_agreement_percent": 99.05691964285714,
   "source_state": "games/ncaa11/shortgame-field.state.gz",
   "source_state_sha256": "56df84f470cfdcd00a93ddc2e1bb52183a3cfc9558a75be2c9e0cacb8d925443",
   "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
@@ -42,7 +110,7 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 48,
+    "all_ctest_groups": 50,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
@@ -185,12 +253,12 @@
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "b023625f4cca3748e4fc726ccda94c27c1fa884e9f66fad708775b18cc496eb1",
-  "web_wasm_sha256": "fe3de4a26b39f9c4482bb6cd2b0172bafa047da76c3e27b751fe40b174fabbe1",
+  "native_runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1",
+  "web_wasm_sha256": "a74c9c9c954117cc054a420b4b120800afe36dc56c9bcc9fd025accb6ddbcd75",
   "headless_diagnostic": {
-    "report": "games/ncaa11/gs-fog-headless-timing.json",
-    "after_mean_ms_per_field": 9.475000000000001,
-    "before_mean_ms_per_field": 9.495000000000001,
+    "report": "games/ncaa11/reader-template-headless-timing.json",
+    "after_mean_ms_per_field": 9.455,
+    "before_mean_ms_per_field": 9.504999999999999,
     "trials_per_build": 2,
     "trial_order": [
       "before",
@@ -199,10 +267,11 @@
       "before"
     ],
     "timed_fields_each": 600,
+    "ee_interpreter_enabled": false,
     "audio_playback": false,
     "surface_presentation": false,
     "interactive_speed_proven": false,
-    "measured_runner_sha256": "92b38e61f8e1ce14d541c2dbbea7da2b95756623c15b5aae6157f1d36f3b3409"
+    "measured_runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
   },
   "fifo_headless_diagnostic": {
     "report": "games/ncaa11/native-headless-fifo-timing.json",
@@ -328,10 +397,10 @@
     "arbitrary_scanline_stepping_qualified": false
   },
   "release_candidate": {
-    "archive": "build/ncaa11-launcher-envelope-clock.tar.gz",
-    "archive_bytes": 16997798,
-    "archive_sha256": "510ceff071f493f62f245bfa6a0c9956fc7d40666517ad72ef6ce3010d6b1974",
-    "public_directory": "build/deploy-ncaa11-envelope-clock/public",
+    "archive": "build/ncaa11-launcher-reader-templates.tar.gz",
+    "archive_bytes": 17021101,
+    "archive_sha256": "3774f83ff70ef1f847986738af9685ce1624493883c651189998f10f6ceee8b0",
+    "public_directory": "build/deploy-ncaa11-reader-templates/public",
     "iso_only": true,
     "preloaded_bytes": 161,
     "snapshot_version": 14,
@@ -370,7 +439,19 @@
     "matched_render_captures": 4,
     "state_equal_except_cpu_base_and_crc": true,
     "memory_card_unchanged": true,
-    "additional_strict_offline_snapshot_routes": [
+    "exhibition_reader_variant_diagnostic": {
+      "snapshot": "games/ncaa11/exhibition-gameplay.state.gz",
+      "snapshot_version": 7,
+      "missing_entry": "0x01A891C0",
+      "same_window_base_image_crc32": "491F0521",
+      "compiled_image_crc32": "E94559E4",
+      "same_image": false,
+      "captured_to_canonical_inputs": false,
+      "covered_by_shared_template": true,
+      "final_report": "games/ncaa11/probes/reader-final-exhibition-match/report.json"
+    },
+    "fixed_window_scope": "Original shortgame reader window retained as fallback when templates are not prepared",
+    "before_templates_strict_offline_routes": [
       {
         "source": "main-menu.state.gz",
         "report": "games/ncaa11/probes/strict-offline-main-menu/report.json",
@@ -426,38 +507,189 @@
         "interpreted_entries": []
       }
     ],
-    "exhibition_reader_variant_diagnostic": {
-      "snapshot": "games/ncaa11/exhibition-gameplay.state.gz",
-      "snapshot_version": 7,
-      "missing_entry": "0x01A891C0",
-      "same_window_base_image_crc32": "491F0521",
-      "compiled_image_crc32": "E94559E4",
-      "same_image": false,
-      "captured_to_canonical_inputs": false,
-      "next_action": "Determine the executable range and observe roots for this reader variant; do not disable code guards."
+    "current_strict_routes": [
+      {
+        "label": "main-menu",
+        "source": "main-menu.state.gz",
+        "source_sha256": "a491927ec8bac4c39d4be95d595724c553d01aea139a27fa7fe69c1d96027f98",
+        "report": "games/ncaa11/probes/reader-final-main-menu/report.json",
+        "passed": true,
+        "initial_frame": 5820,
+        "final_frame": 5940,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "exhibition-match",
+        "source": "exhibition-gameplay.state.gz",
+        "source_sha256": "1da018e99f2f1e488fdc329ee4f7381677d170bd213da2871a70700e37411b18",
+        "report": "games/ncaa11/probes/reader-final-exhibition-match/report.json",
+        "passed": true,
+        "initial_frame": 17040,
+        "final_frame": 17160,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "exhibition-long",
+        "source": "exhibition-gameplay.state.gz",
+        "source_sha256": "1da018e99f2f1e488fdc329ee4f7381677d170bd213da2871a70700e37411b18",
+        "report": "games/ncaa11/probes/reader-final-exhibition-long/report.json",
+        "passed": true,
+        "initial_frame": 17040,
+        "final_frame": 18840,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "shortgame-match",
+        "source": "shortgame-field.state.gz",
+        "source_sha256": "56df84f470cfdcd00a93ddc2e1bb52183a3cfc9558a75be2c9e0cacb8d925443",
+        "report": "games/ncaa11/probes/reader-final-shortgame-match/report.json",
+        "passed": true,
+        "initial_frame": 19320,
+        "final_frame": 19440,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "recruiting",
+        "source": "dynasty-recruitcentral.state.gz",
+        "source_sha256": "0b8f6fe0ffb33d45bc85598752fcb4db605eb3777acdc590c8056d106574b306",
+        "report": "games/ncaa11/probes/reader-final-recruiting/report.json",
+        "passed": true,
+        "initial_frame": 72600,
+        "final_frame": 72720,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "rtg",
+        "source": "rtg-dash-played.state.gz",
+        "source_sha256": "f6e426eeb317cb8dc53a56f155f36ce8bf242c792dba5c7799aa6cae8bc72fd7",
+        "report": "games/ncaa11/probes/reader-final-rtg/report.json",
+        "passed": true,
+        "initial_frame": 15000,
+        "final_frame": 15120,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "option-attack",
+        "source": "option-attack-played.state.gz",
+        "source_sha256": "727cd4e8c70285e5cb9778892859907999c04300bb7e7ebe617fb68f6061a29c",
+        "report": "games/ncaa11/probes/reader-final-option-attack/report.json",
+        "passed": true,
+        "initial_frame": 10980,
+        "final_frame": 11100,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "trophies",
+        "source": "trophy-native-good.state",
+        "source_sha256": "02fd89381939899b29897cdcf575bf9be32b14020009bd4f4c6a7266cebe613e",
+        "report": "games/ncaa11/probes/reader-final-trophies/report.json",
+        "passed": true,
+        "initial_frame": 4740,
+        "final_frame": 4860,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      },
+      {
+        "label": "coldboot",
+        "source": null,
+        "source_sha256": null,
+        "report": "games/ncaa11/probes/reader-final-coldboot/report.json",
+        "passed": true,
+        "initial_frame": 0,
+        "final_frame": 1200,
+        "runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1"
+      }
+    ],
+    "reader_template": {
+      "name": "T00000",
+      "code_bytes": 5636,
+      "compiled_instructions": 1409,
+      "functions": 6,
+      "pieces": 6,
+      "dynamic_fields": 0,
+      "full_instruction_checks": 1409,
+      "code_sha256": "39272754c82e6901bfa7d0084fd6d78b85d12e388223908817e86e520873ddf2",
+      "placements": [
+        {
+          "label": "shortgame-field",
+          "base": "01A87438"
+        },
+        {
+          "label": "exhibition-gameplay",
+          "base": "01A87C08"
+        },
+        {
+          "label": "widescreen-field",
+          "base": "01A923F8"
+        }
+      ],
+      "snapshots_scanned": 103,
+      "snapshots_with_identical_body": 10,
+      "snapshot_scan_errors": 0,
+      "configuration": "games/ncaa11/reader-templates.json",
+      "preparation_script": "scripts/ncaa_reader_templates.py",
+      "synthetic_runtime_cases": 17,
+      "synthetic_preparation_tests": 3,
+      "comparison": "games/ncaa11/reader-template-final-comparison.json",
+      "matched_ppms": 12,
+      "matched_pcm_stereo_frames": 288000,
+      "state_equal_except_cpu_base_and_crc": true,
+      "third_strict_long_fields": 1800,
+      "third_strict_reload_fields": 120,
+      "current_binary_templates_disabled_negative_control": "games/ncaa11/probes/reader-final-disabled/report.json",
+      "raw_game_code_committed": false,
+      "full_game_ee_coverage_proven": false,
+      "vu_iop_interpreter_free_proven": false
     }
   },
   "previous_release_candidate": {
-    "archive": "build/ncaa11-launcher-coordinates-readers.tar.gz",
-    "archive_bytes": 16996061,
-    "archive_sha256": "cf07957afa60baba3db557a5e19dd43f679835985874ed54a19389a2a9a17833",
-    "public_directory": "build/deploy-ncaa11-coordinates-readers/public",
+    "archive": "build/ncaa11-launcher-envelope-clock.tar.gz",
+    "archive_bytes": 16997798,
+    "archive_sha256": "510ceff071f493f62f245bfa6a0c9956fc7d40666517ad72ef6ce3010d6b1974",
+    "public_directory": "build/deploy-ncaa11-envelope-clock/public",
     "iso_only": true,
     "preloaded_bytes": 161,
-    "snapshot_version": 13,
+    "snapshot_version": 14,
     "static_http_and_manifest_checks_passed": true,
-    "checked_files": [
-      "_headers",
-      "index.html",
-      "ps2web.data",
-      "ps2web.data.gz",
-      "ps2web.html",
-      "ps2web.js",
-      "ps2web.js.gz",
-      "ps2web.wasm",
-      "ps2web.wasm.gz"
-    ],
     "interactive_browser_qualified": false,
     "published": false
+  },
+  "renderer_sample_scope": "12 fields from three saved stadium routes; internal CPU/GPU diagnostic, not console reference",
+  "source_states": {
+    "exhibition": {
+      "path": "games/ncaa11/exhibition-gameplay.state.gz",
+      "sha256": "1da018e99f2f1e488fdc329ee4f7381677d170bd213da2871a70700e37411b18"
+    },
+    "shortgame": {
+      "path": "games/ncaa11/shortgame-field.state.gz",
+      "sha256": "56df84f470cfdcd00a93ddc2e1bb52183a3cfc9558a75be2c9e0cacb8d925443"
+    },
+    "third": {
+      "path": "games/ncaa11/widescreen-field.state",
+      "sha256": "19d256bd8936bc3e84cb7784fbe50194ab2dcca439f298a550748c1e0c477103"
+    }
+  },
+  "fog_headless_diagnostic": {
+    "report": "games/ncaa11/gs-fog-headless-timing.json",
+    "after_mean_ms_per_field": 9.475000000000001,
+    "before_mean_ms_per_field": 9.495000000000001,
+    "trials_per_build": 2,
+    "trial_order": [
+      "before",
+      "after",
+      "after",
+      "before"
+    ],
+    "timed_fields_each": 600,
+    "audio_playback": false,
+    "surface_presentation": false,
+    "interactive_speed_proven": false,
+    "measured_runner_sha256": "92b38e61f8e1ce14d541c2dbbea7da2b95756623c15b5aae6157f1d36f3b3409"
+  },
+  "validation_resource_note": {
+    "failed_report": "games/ncaa11/probes/reader-final-exhibition-match-write-failure/report.json",
+    "failure": "Reached requested fields without EE interpretation; atomic checkpoint write failed during low disk space",
+    "retry_passed": true,
+    "native_backup_compression_manifest": "build/native-backup-compression.json",
+    "user_inputs_and_saves_preserved": true
   }
 }

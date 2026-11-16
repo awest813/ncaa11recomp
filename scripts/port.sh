@@ -130,7 +130,23 @@ fi
 templates=()
 [ -d "$game/templates" ] && templates=(--templates "$game/templates")
 
-translate() { "$tools/eerecomp" "$elf" --entries "$game/entries.txt" "${modules[@]}" "${overlays[@]}" "${templates[@]}" --out "$generated" | tail -1; }
+translate() {
+  if [ -f "$game/reader-templates.json" ]; then
+    local reader_source
+    reader_source="$(python3 -I - "$game/reader-templates.json" <<'PY'
+import json, pathlib, sys
+config = pathlib.Path(sys.argv[1])
+print(config.parent / json.loads(config.read_text())['source'])
+PY
+    )"
+    if [ -f "$reader_source" ]; then
+      ninja -C "$tools" eetemplates > /dev/null
+      python3 -I "$here/ncaa_reader_templates.py" --config "$game/reader-templates.json" --builder "$tools/eetemplates" --out "$game/templates" > /dev/null
+      templates=(--templates "$game/templates")
+    fi
+  fi
+  "$tools/eerecomp" "$elf" --entries "$game/entries.txt" "${modules[@]}" "${overlays[@]}" "${templates[@]}" --out "$generated" | tail -1
+}
 
 echo "== [3/6] machine code to C++"
 touch "$game/entries.txt"

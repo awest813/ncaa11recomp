@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "description": "Identical six-function runtime-generated asset reader body observed at three heap placements in 103 local snapshots. Raw captures remain local.",
+  "source": "overlays/01A87400_E94559E4.bin",
+  "offset": 56,
+  "bytes": 5636,
+  "sha256": "39272754c82e6901bfa7d0084fd6d78b85d12e388223908817e86e520873ddf2",
+  "placements": [
+    {
+      "label": "shortgame-field",
+      "base": "01A87438"
+    },
+    {
+      "label": "exhibition-gameplay",
+      "base": "01A87C08"
+    },
+    {
+      "label": "widescreen-field",
+      "base": "01A923F8"
+    }
+  ]
+}
