@@ -14,7 +14,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Four calibrated independent cold-boot samples reach 99.930% or better after ST/Q precision correction; twelve internal stadium comparisons reach 99.976% | Expand independent stadium/replay/weather/mixed-depth coverage, bound residual errors and qualify console captures; whole-game target remains unmet |
+| Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; seven independent snapshot-initialized stadium samples reach 84.965–85.241%; twelve internal stadium comparisons reach 99.976% | Implement CPU/WebGPU mip selection and filtering, isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -26,6 +26,26 @@ No best-neighbor selection or image transform is used. The fresh replay includes
 65,433 changed image-upload bytes after ST/Q correction; all register/control
 traffic and nontransfer events match. The title has 202 pixels outside tolerance
 two, maximum channel error 11. See `tests/fixtures/gs-stq-reference.json`.
+
+The legacy GS freeze layout is now checked against pinned C++ types: 32-bit
+internal UV/FOG, a 64-bit obsolete GIFReg, VRAM at byte 364 and 4,194,752 total
+bytes. The old exporter inserted 16 extra bytes. Zero initial VRAM hid the error;
+a saved nonzero pixel plus destination blending now catches both eight- and
+sixteen-byte padding controls. All four corrected cold reference images remain
+byte-exact in decoded RGB. See `tests/fixtures/gs-freeze-reference.json`.
+
+The corrected stadium replay starts from native VRAM at a safe boundary, with no
+pending primitive or GPU upload. All eight native images and 6,400 stereo PCM
+frames match the ordinary runner. A newly rebuilt direct exporter matches 1,934
+records from the corrected trace, including its initial VRAM. Seven aligned
+samples fail 99%, reaching 84.965–85.241% with default reference mipmapping.
+Disabling mipmaps in a separate diagnostic raises agreement to 98.873–99.005%;
+that changed-reference run cannot qualify accuracy. Both runtime renderers
+currently ignore the game's mip levels. Additional errors remain after accounting
+for mipmaps. Initial history still comes from native, so this is a useful
+independent renderer proxy rather than independently emulated game execution.
+See `tests/fixtures/gs-stadium-reference.json`. Earlier nonzero-VRAM comparisons
+using the padded freeze are invalidated and retained as diagnostic history.
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
 48,000 Hz, two-channel SDL device with 1,024-frame buffers. Its observed throughput

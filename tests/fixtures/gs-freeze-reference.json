@@ -1,0 +1,45 @@
+{
+  "reference_kind": "PCSX2 v2.8.2 source-derived layout and independently rendered synthetic transport",
+  "source_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
+  "source_urls": [
+    "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSState.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/Renderers/Common/GSVertex.h",
+    "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSRegs.h"
+  ],
+  "layout": {
+    "gif_reg_bytes": 8,
+    "uv_bytes": 4,
+    "fog_bytes": 4,
+    "vertex_fields_bytes": 32,
+    "vram_offset": 364,
+    "legacy_v8_bytes": 4194752
+  },
+  "script": "scripts/gs_reference_smoke.py",
+  "script_sha256": "a3fe2f2b9e2493355caa9ebf2462b94ea60b6101dc80b838c468fa6eea3dd339",
+  "independent_exact_pixels": 12288,
+  "nonzero_initial_vram": true,
+  "destination_blending": true,
+  "screenshot_label_equals_vsync_ordinal_minus_one": true,
+  "wrong_layout_controls": [
+    {
+      "extra_padding_bytes": 8,
+      "wrong_pixels_per_frame": [
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "extra_padding_bytes": 16,
+      "wrong_pixels_per_frame": [
+        2,
+        2,
+        2
+      ]
+    }
+  ],
+  "old_zero_vram_smoke_missed_padding_error": true,
+  "all_four_cold_nominal_reference_rgb_unchanged": true,
+  "report": "games/ncaa11/reference-freeze-audit.json",
+  "hardware_accuracy_proven": false
+}

@@ -12,11 +12,20 @@ import struct
 import subprocess
 import zlib
 
+LEGACY_FREEZE_V8_BYTES = 4194752
+
 
 def make_dump():
-    # Freeze field order: version, 15 global + 24 context + 5 vertex registers,
+    # Freeze field order: version, 15 global + 24 context + internal GSVertex,
     # obsolete GIF register, transfer x/y, VRAM, four tag/cursor pairs, Q.
-    state = struct.pack('<I', 8) + bytes(15 * 8 + 24 * 8 + 5 * 8 + 16 + 8 + 4194304 + 4 * 20) + struct.pack('<f', 1)
+    # Internal UV/FOG are 32 bits each; the obsolete GIFReg is 64 bits.
+    # Nonzero VRAM plus destination blending catches a misplaced VRAM start.
+    vram = bytearray(4194304)
+    struct.pack_into('<I', vram, 0, 0x80402010)
+    state = (struct.pack('<I', 8) + bytes(15 * 8 + 24 * 8 + 32 + 8 + 8)
+             + vram + bytes(4 * 20) + struct.pack('<f', 1))
+    if len(state) != LEGACY_FREEZE_V8_BYTES:
+        raise ValueError('Incorrect legacy GS freeze size')
     regs = bytearray(8192)
     def reg(at, value):
         struct.pack_into('<Q', regs, at, value)
@@ -29,10 +38,11 @@ def make_dump():
     serial = b'SYNTHETIC'
     header = struct.pack('<9I', 8, len(state), 36, len(serial), 0, 0, 0, 36 + len(serial), 0)
     result = bytearray(struct.pack('<II', 0xFFFFFFFF, len(header) + len(serial)) + header + serial + state + regs)
-    # Complete packed A+D packet: 64x64 untextured, unblended sprite.
+    # Complete packed A+D packet: 64x64 sprite blended halfway with saved VRAM.
     values = [(0x1A, 1), (0x46, 1), (0x18, 0), (0x40, (63 << 16) | (63 << 48)),
-              (0x4C, 1 << 16), (0x4E, 1 << 32), (0x47, 0), (0, 6),
-              (1, 0x80302010), (5, 0), (5, (64 * 16) | ((64 * 16) << 16))]
+              (0x4C, 1 << 16), (0x4E, 1 << 32), (0x47, 0), (0, 6 | 64),
+              (1, 0x80302010), (0x42, (64 << 32) | 0x64),
+              (5, 0), (5, (64 * 16) | ((64 * 16) << 16))]
     packet = struct.pack('<QQ', len(values) | (1 << 15) | (1 << 60), 14)
     packet += b''.join(struct.pack('<QQ', value, register) for register, value in values)
     for frame in range(4):
@@ -132,19 +142,30 @@ def smoke(runner, workdir):
     if [p.name for p in files] != ['sprite_frame00001.png', 'sprite_frame00002.png', 'sprite_frame00003.png']:
         raise ValueError('Missing or unexpected reference frames')
     frames = []
+    background, sentinel = [0, 0, 0], [16, 32, 64]
+    expected_frames = []
+    for ordinal in range(1, 5):
+        source_rgb = [ordinal * 32, ordinal * 16, ordinal * 8]
+        background = [(a + b) // 2 for a, b in zip(background, source_rgb)]
+        sentinel = [(a + b) // 2 for a, b in zip(sentinel, source_rgb)]
+        expected_frames.append((bytes(sentinel) + bytes(background) * (64 * 64 - 1),
+                                list(background), list(sentinel)))
     for vsync_ordinal, path in enumerate(files, 2):
         width, height, rgb = read_png(path)
-        expected = bytes([vsync_ordinal * 32, vsync_ordinal * 16, vsync_ordinal * 8])
-        if (width, height) != (64, 64) or rgb != expected * (64 * 64):
+        expected, background, sentinel = expected_frames[vsync_ordinal - 1]
+        if (width, height) != (64, 64) or rgb != expected:
             raise ValueError('Reference sprite pixels differ: ' + str(path))
         frames.append(dict(path=str(path), width=width, height=height,
                            sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                            rgb_sha256=hashlib.sha256(rgb).hexdigest(), exact_pixels=64 * 64,
-                           vsync_ordinal=vsync_ordinal, expected_rgb=list(expected)))
+                           vsync_ordinal=vsync_ordinal, expected_background_rgb=background,
+                           expected_saved_vram_sentinel_rgb=sentinel))
     report = dict(kind='synthetic_gs_dump_transport_smoke', passed=True, command=command,
                   runner_sha256=hashlib.sha256(runner.read_bytes()).hexdigest(),
                   dump_sha256=hashlib.sha256(source.read_bytes()).hexdigest(), frames=frames,
                   screenshot_label_equals_vsync_ordinal_minus_one=True,
+                  legacy_freeze_v8_bytes=LEGACY_FREEZE_V8_BYTES,
+                  nonzero_initial_vram_sentinel_verified=True,
                   game_rendering_accuracy_proven=False, hardware_rendering_accuracy_proven=False)
     (workdir / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     return report

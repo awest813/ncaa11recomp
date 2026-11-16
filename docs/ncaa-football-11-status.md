@@ -39,6 +39,34 @@ archived as `build/ncaa11-launcher-stq.tar.gz`. Interactive validation awaits th
 unlocked Mac. Broader native execution, independent stadium/replay/weather
 coverage and hardware audio qualification remain open before HD production.
 
+### Independent stadium validation
+
+The first nonzero-VRAM replay exposed an exporter defect hidden by the cold
+trace's zero initialization. Internal UV/FOG use 32 bits and obsolete GIFReg uses
+64 bits; the old freeze inserted 16 extra bytes. The corrected v8 freeze is
+4,194,752 bytes, with VRAM at byte 364, verified against pinned source types.
+A saved nonzero pixel and destination blending now verify all 12,288 synthetic
+output pixels and reject both eight- and sixteen-byte padding controls. Corrected
+cold replays preserve all four nominal reference images exactly. The optional
+independent STQ test still passes all 24 scenes. See `gs-freeze-reference.json`
+under `tests/fixtures/`.
+
+Seven aligned stadium samples now provide independent renderer evidence:
+**84.965–85.241%**, below the target. The capture bridge preserves eight native
+images and 6,400 stereo PCM frames exactly, and a corrected direct export matches
+1,934 trace records. The initial VRAM comes from native; this does not independently
+qualify the preceding game execution. A diagnostic with reference mipmapping
+disabled reaches **98.873–99.005%**, isolating missing CPU/WebGPU mip support as
+a major gap while leaving other errors open. That diagnostic is excluded from
+accuracy qualification. The earlier padded stadium comparisons are invalidated.
+See `tests/fixtures/gs-stadium-reference.json`. Mip selection/filtering is the
+next renderer priority; modern art and 720p menu production remain downstream.
+
+A separate 2,097,152-case CPU physical-address audit identifies zero-stride and
+unaligned Z-texture-base discrepancies against PCSX2's actual address methods.
+These synthetic addresses are not a scene agreement metric; no fix is counted
+yet, and GPU measurement remains pending. See `tests/fixtures/gs-address-audit.json`.
+
 ### Previous constant-color correction
 
 CPU and WebGPU now preserve each constant triangle RGBA component exactly;

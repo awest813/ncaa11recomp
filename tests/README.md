@@ -342,11 +342,18 @@ The optional `scripts/gs_reference_smoke.py` uses an external PCSX2 GSRunner,
 not CTest's internal rasterizer. See `fixtures/gs-full-frame-reference.json`.
 It generates a ROM-free v8 GS dump, forces software/surfaceless replay into a
 new directory, checks PNG CRCs/encoding and requires three exact 64×64 RGB
-outputs, using a different color at every VSync. This calibrates screenshot
-labels: file label N contains VSync N+1. It rejects missing/stale output;
+outputs, destination blending a different color at every VSync with a saved
+nonzero pixel. This calibrates screenshot labels (file label N contains VSync
+N+1) and detects misplaced initial VRAM. Pinned C++ types give a 364-byte VRAM
+offset and 4,194,752-byte v8 freeze. Both eight- and sixteen-byte padding controls
+fail the same sentinel check. See `fixtures/gs-freeze-reference.json`.
+The transport rejects missing/stale output;
 no-op-renderer and corrupt-PNG negative controls were exercised. Four calibrated
 cold-boot game samples now exceed 99%; broader independent scene/hardware
 qualification remains open. These optional external checks are separate from
-the internal CTest groups.
+the internal CTest groups. Seven independent snapshot-initialized stadium samples
+fail 99%, at 84.965–85.241%; the reference's normal mipmapping remains enabled
+for qualification. Disabling mipmaps is a separate diagnostic, never a passing
+accuracy result. See `fixtures/gs-stadium-reference.json`.
 The one-line reference-runner host patch selects the current `Backend=Null`
 setting so graphics validation does not open device audio.

@@ -1,0 +1,569 @@
+{
+  "reference_kind": "Snapshot-initialized proxy: native VRAM at a safe boundary, independent PCSX2 subsequent rendering. Prior history is not independently emulated.",
+  "source_version": "PCSX2 v2.8.2 software",
+  "report": "games/ncaa11/reference-freeze-audit.json",
+  "initial_state": "build/native-fidelity-field.state",
+  "initial_state_sha256": "59647c9eb2aadce60bd4780541800c473eb7e2df527ee3ed6e0c18393d0ab34f",
+  "initial_vram_sha256": "6b0ccdcdbd2e0fa7218ad5a199459dcc17c3889f93a5c5754e4c5a26963c7f0b",
+  "initial_vram_all_zero": false,
+  "legacy_freeze_manifest": "tests/fixtures/gs-freeze-reference.json",
+  "rgb_channel_tolerance": 2,
+  "samples": [
+    {
+      "field": 19322,
+      "reference_frame": 1,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-stadium-eight/reference-corrected-freeze-output/ncaa-corrected-freeze_frame00001.png",
+      "reference_sha256": "323b4b2589d36a5914cdccf59be369259c62ac0044db0d2861b54854ab80a653",
+      "pixels": 286720,
+      "exact_pixels": 103218,
+      "pixels_over_tolerance": 43022,
+      "agreement_percent": 84.9951171875,
+      "worst_channel_error": 157,
+      "mean_absolute_channel_error": 3.9897181919642857,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 3494
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 3476
+        },
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 3472
+        },
+        {
+          "tile": [
+            7,
+            7
+          ],
+          "errors": 3470
+        },
+        {
+          "tile": [
+            9,
+            6
+          ],
+          "errors": 3380
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 3366
+        },
+        {
+          "tile": [
+            7,
+            6
+          ],
+          "errors": 3356
+        },
+        {
+          "tile": [
+            6,
+            6
+          ],
+          "errors": 3214
+        }
+      ]
+    },
+    {
+      "field": 19323,
+      "reference_frame": 2,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-stadium-eight/reference-corrected-freeze-output/ncaa-corrected-freeze_frame00002.png",
+      "reference_sha256": "2fe25c1de99cc5e45168efc630589745fda5bc6d668205fc961940a343b6ebb3",
+      "pixels": 286720,
+      "exact_pixels": 104424,
+      "pixels_over_tolerance": 42316,
+      "agreement_percent": 85.24135044642858,
+      "worst_channel_error": 163,
+      "mean_absolute_channel_error": 3.872509765625,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 3508
+        },
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 3480
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 3448
+        },
+        {
+          "tile": [
+            7,
+            7
+          ],
+          "errors": 3444
+        },
+        {
+          "tile": [
+            9,
+            6
+          ],
+          "errors": 3272
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 3228
+        },
+        {
+          "tile": [
+            7,
+            6
+          ],
+          "errors": 3226
+        },
+        {
+          "tile": [
+            0,
+            7
+          ],
+          "errors": 3166
+        }
+      ]
+    },
+    {
+      "field": 19324,
+      "reference_frame": 3,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-stadium-eight/reference-corrected-freeze-output/ncaa-corrected-freeze_frame00003.png",
+      "reference_sha256": "66833757eb0c4f469dee8a73e5c61b269456e6215b3b8498374b63b36838830b",
+      "pixels": 286720,
+      "exact_pixels": 102180,
+      "pixels_over_tolerance": 43108,
+      "agreement_percent": 84.96512276785715,
+      "worst_channel_error": 176,
+      "mean_absolute_channel_error": 3.9561011904761907,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 3470
+        },
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 3468
+        },
+        {
+          "tile": [
+            7,
+            7
+          ],
+          "errors": 3468
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 3456
+        },
+        {
+          "tile": [
+            0,
+            7
+          ],
+          "errors": 3386
+        },
+        {
+          "tile": [
+            9,
+            6
+          ],
+          "errors": 3348
+        },
+        {
+          "tile": [
+            7,
+            6
+          ],
+          "errors": 3324
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 3286
+        }
+      ]
+    },
+    {
+      "field": 19325,
+      "reference_frame": 4,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-stadium-eight/reference-corrected-freeze-output/ncaa-corrected-freeze_frame00004.png",
+      "reference_sha256": "6288cbf65319962bc4e7f46bec998326a8b49e71befbb05fb8483d0b56b2b830",
+      "pixels": 286720,
+      "exact_pixels": 102098,
+      "pixels_over_tolerance": 42374,
+      "agreement_percent": 85.22112165178571,
+      "worst_channel_error": 158,
+      "mean_absolute_channel_error": 3.90966796875,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 3482
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 3468
+        },
+        {
+          "tile": [
+            7,
+            7
+          ],
+          "errors": 3458
+        },
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 3442
+        },
+        {
+          "tile": [
+            0,
+            7
+          ],
+          "errors": 3438
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 3248
+        },
+        {
+          "tile": [
+            9,
+            6
+          ],
+          "errors": 3240
+        },
+        {
+          "tile": [
+            7,
+            6
+          ],
+          "errors": 3208
+        }
+      ]
+    },
+    {
+      "field": 19326,
+      "reference_frame": 5,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-stadium-eight/reference-corrected-freeze-output/ncaa-corrected-freeze_frame00005.png",
+      "reference_sha256": "00b2d4f78e13c27c56a0e0cbf3bf917c75c4ac26b75e04c86a80fc0e26096cf0",
+      "pixels": 286720,
+      "exact_pixels": 102862,
+      "pixels_over_tolerance": 43002,
+      "agreement_percent": 85.00209263392857,
+      "worst_channel_error": 155,
+      "mean_absolute_channel_error": 3.9204287574404764,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 3488
+        },
+        {
+          "tile": [
+            7,
+            7
+          ],
+          "errors": 3476
+        },
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 3472
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 3472
+        },
+        {
+          "tile": [
+            0,
+            7
+          ],
+          "errors": 3442
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 3298
+        },
+        {
+          "tile": [
+            9,
+            6
+          ],
+          "errors": 3272
+        },
+        {
+          "tile": [
+            7,
+            6
+          ],
+          "errors": 3238
+        }
+      ]
+    },
+    {
+      "field": 19327,
+      "reference_frame": 6,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-stadium-eight/reference-corrected-freeze-output/ncaa-corrected-freeze_frame00006.png",
+      "reference_sha256": "c6a7ec921332cd19c8afeee2b32be45166ad320078d4c5d409118328e1d4e859",
+      "pixels": 286720,
+      "exact_pixels": 101430,
+      "pixels_over_tolerance": 42672,
+      "agreement_percent": 85.1171875,
+      "worst_channel_error": 158,
+      "mean_absolute_channel_error": 3.933837890625,
+      "error_bounds": [
+        0,
+        2,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 3490
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 3486
+        },
+        {
+          "tile": [
+            7,
+            7
+          ],
+          "errors": 3438
+        },
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 3426
+        },
+        {
+          "tile": [
+            0,
+            7
+          ],
+          "errors": 3408
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 3260
+        },
+        {
+          "tile": [
+            9,
+            6
+          ],
+          "errors": 3246
+        },
+        {
+          "tile": [
+            7,
+            6
+          ],
+          "errors": 3146
+        }
+      ]
+    },
+    {
+      "field": 19328,
+      "reference_frame": 7,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-stadium-eight/reference-corrected-freeze-output/ncaa-corrected-freeze_frame00007.png",
+      "reference_sha256": "110dd2ca1cfb4c160bf1f3d0f8dc33156e2f1ee83b573884b2184a450850b44a",
+      "pixels": 286720,
+      "exact_pixels": 102676,
+      "pixels_over_tolerance": 42726,
+      "agreement_percent": 85.09835379464286,
+      "worst_channel_error": 172,
+      "mean_absolute_channel_error": 3.891548084077381,
+      "error_bounds": [
+        0,
+        0,
+        639,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 3490
+        },
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 3480
+        },
+        {
+          "tile": [
+            0,
+            7
+          ],
+          "errors": 3450
+        },
+        {
+          "tile": [
+            7,
+            7
+          ],
+          "errors": 3450
+        },
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 3282
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 3272
+        },
+        {
+          "tile": [
+            9,
+            6
+          ],
+          "errors": 3246
+        },
+        {
+          "tile": [
+            7,
+            6
+          ],
+          "errors": 3168
+        }
+      ]
+    }
+  ],
+  "minimum_agreement_percent": 84.96512276785715,
+  "maximum_agreement_percent": 85.24135044642858,
+  "all_samples_reach_99_percent": false,
+  "native_bridge_eight_images_exact": true,
+  "native_bridge_pcm_frames_exact": 6400,
+  "corrected_direct_export_records_exact": 1934,
+  "mipmap_disabled_diagnostic": {
+    "minimum_agreement_percent": 98.87346540178571,
+    "maximum_agreement_percent": 99.00530133928571,
+    "qualifies_accuracy": false
+  },
+  "next_required_work": [
+    "CPU and WebGPU mip selection and filtering",
+    "Residual sampling/depth/edge errors after mip support",
+    "Broader scene and physical console reference coverage"
+  ],
+  "hardware_accuracy_proven": false
+}

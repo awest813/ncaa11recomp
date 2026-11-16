@@ -3,7 +3,7 @@
   "source_hashes": {
     "runtime/src/gs/gs.cpp": "46fc4f34740e9fa105cdb57c456ce3d99463d7a5961d4238513f8fd42ad9c2d3",
     "tests/gs_stq_precision_test.cpp": "fb4d23edebd60f7bb91f99d5c9cd41746daee0dcff2e281a794413e04fd415b7",
-    "scripts/gs_reference_smoke.py": "fff04e5ca5f4c0a80e57eda331404c4bc621a44d7b84bcedfa55882aa5a6cd66",
+    "scripts/gs_reference_smoke.py": "a3fe2f2b9e2493355caa9ebf2462b94ea60b6101dc80b838c468fa6eea3dd339",
     "scripts/gs_stq_reference.py": "4dcd5ce09da13609a13a6ed640b510f356aeb95a470c159ccabc5cf8e5c2104c"
   },
   "reference_source_url": "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSState.cpp",
@@ -72,5 +72,13 @@
   "eligibility_limit": "Reference checks flat depth across a batch; this runtime checks each immediate primitive. Mixed-depth batch coverage remains open.",
   "native_runner_sha256": "b367ab9abd6a3c7ad30c3cbeb87f43a7a28125eb3c7251ef04a2e477a52dfbac",
   "whole_game_target_met": false,
-  "hardware_accuracy_proven": false
+  "hardware_accuracy_proven": false,
+  "source_hashes_before_freeze_validation": {
+    "runtime/src/gs/gs.cpp": "46fc4f34740e9fa105cdb57c456ce3d99463d7a5961d4238513f8fd42ad9c2d3",
+    "tests/gs_stq_precision_test.cpp": "fb4d23edebd60f7bb91f99d5c9cd41746daee0dcff2e281a794413e04fd415b7",
+    "scripts/gs_reference_smoke.py": "fff04e5ca5f4c0a80e57eda331404c4bc621a44d7b84bcedfa55882aa5a6cd66",
+    "scripts/gs_stq_reference.py": "4dcd5ce09da13609a13a6ed640b510f356aeb95a470c159ccabc5cf8e5c2104c"
+  },
+  "freeze_revalidation": "tests/fixtures/gs-freeze-reference.json",
+  "independent_stq_revalidation_report": "build/stq-reference-corrected-freeze/report.json"
 }
