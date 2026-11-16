@@ -188,3 +188,9 @@ optional HSH1/COMP chunks, relative DATA offsets, compression metadata, invalid
 bounds, QKL source references and preservation of work annotations. The real ISO
 audit additionally validates all 60 TERF directories. Neither test establishes
 MMAP decoding, semantic school mappings or HD rendering.
+
+`spu2_envelope_test.cpp` drives real scheduled SPU output for exponential release,
+decay and voice-volume sweeps on both cores. An attenuation-magnitude oracle
+checks stereo PCM and completion to zero/sustain. The prior signed division
+leaves ENVX at 4,095; the regression verifies the fix without treating an
+unchanged real-game recording as proof of complete sound fidelity.

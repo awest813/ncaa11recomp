@@ -344,6 +344,11 @@ void show_speed() {
         std::snprintf(title + used, sizeof title - used, "  vu1 interpreted %.0f/s", static_cast<double>(interpreted - interpreted_start) / seconds);
     }
     SDL_SetWindowTitle(g_window, title);
+    static const bool trace = std::getenv("PS2_WINDOW_STATS") != nullptr;
+    if (trace)
+        std::fprintf(stderr, "[window-stats] field %llu seconds %.6f shown %llu audio_ms %.3f | %s\n",
+                     static_cast<unsigned long long>(ps2::frame_count()), seconds,
+                     static_cast<unsigned long long>(frames), queued, title);
     start = now;
     frames = 0;
     emu_start = emu;
@@ -392,9 +397,10 @@ bool open_window(bool fullscreen) {
     want.samples = 1024;
     g_audio = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
     if (g_audio) {
+        std::fprintf(stderr, "[audio] SDL device: %d Hz, %u channels, %u sample frames per buffer\n", have.freq, have.channels, have.samples);
         SDL_PauseAudioDevice(g_audio, 0);
         ps2::set_audio_sink(queue_audio);
-    }
+    } else std::fprintf(stderr, "[audio] Cannot open SDL audio device: %s\n", SDL_GetError());
     for (int i = 0; i < SDL_NumJoysticks(); ++i)
         if (SDL_IsGameController(i)) open_pad(i);
     if (fullscreen) SDL_ShowCursor(SDL_DISABLE);

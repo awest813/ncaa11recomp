@@ -40,8 +40,13 @@ struct Envelope {
         if (exponential && !decrease && level > 0x6000) cycles *= 4;
         if (++counter < cycles) return;
         counter = 0;
-        int delta = (decrease ? -8 + (rate & 3) : 7 - (rate & 3)) << std::max(0, 11 - shift);
-        if (exponential && decrease) delta = delta * level / 0x8000;
+        int delta = (decrease ? -8 + (rate & 3) : 7 - (rate & 3)) * (1 << std::max(0, 11 - shift));
+        if (exponential && decrease) {
+            // Signed fixed-point attenuation floors the product. Truncating
+            // toward zero leaves quiet release/decay tails stuck above zero.
+            const int product = delta * level;
+            delta = (product - (product < 0 ? 0x7FFF : 0)) / 0x8000;
+        }
         level = std::clamp(level + delta, 0, 0x7FFF);
     }
 };

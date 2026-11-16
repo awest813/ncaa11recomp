@@ -1,0 +1,148 @@
+# NCAA Football 11: native execution, rendering and audio fidelity
+
+Current target: native execution/native-speed play, 99% rendering accuracy,
+audio accuracy, then readiness for modern logos/uniforms and 720p menu art.
+The browser and desktop builds remain under validation while the intended
+meaning of “native” is clarified. Online play is excluded. Existing offline-mode
+fixtures remain regression coverage rather than the current work priority.
+
+## Current evidence and gates
+
+See the machine-readable [baseline](ncaa-football-11-fidelity-baseline.json)
+and the broader [implementation status](ncaa-football-11-status.md).
+
+| Gate | Current evidence | Still required |
+| --- | --- | --- |
+| Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
+| Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
+| Audio accuracy | Exponential-envelope arithmetic corrected; 28 scheduled release/decay/sweep cases and 12 gain/mixing cases pass | Gaussian interpolation, reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
+| Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
+
+The desktop presentation trial reaches its requested 1,800 fields and opens a
+48,000 Hz, two-channel SDL device with 1,024-frame buffers. Its observed throughput
+after warm-up is about **41.98 emulated fields/s**, with ten sampled empty audio
+queues. **This is not a passing speed result.** The Mac was locked, preventing
+visual inspection and requiring an unlocked retest; lock has not been established
+as the sole cause of the slowdown. Native input/presentation behavior must be
+checked before treating this developer executable as a completed player.
+
+## Native-speed verification
+
+Measure emulated fields and actual elapsed time, separately from displayed FPS.
+Use the configured game rate; retain the clock/timing configuration in each
+report. Keep the original game timing and exclude frame skipping or gameplay
+speed changes as ways to meet the target.
+
+Use sequential matched trials on the same machine, with no competing gameplay
+run. Record warm-up, sustained throughput, interval minima/distribution, GPU time,
+CPU/thread waits, resident memory, audio queue and starvation information.
+Record logical window, physical drawable and internal render dimensions; the
+first desktop trial does not yet record its drawable size and is not a matched
+comparison with the earlier browser timing runs.
+Test the browser and interactive desktop frontend separately. Headless rendering
+capacity is a useful diagnostic but cannot replace the interactive test.
+
+Include menus, a stadium match, replay/close-up, a busy UI/model scene and saved
+photos/readbacks. Exercise controls, native widescreen, cold card loading and
+quick-state restoration. Check desktop keyboard right-stick controls and input
+refresh after IOP reset/state load against the Web frontend. Audit interpreter
+fallbacks encountered by those paths;
+a successful compiled build alone is not evidence of sustained native speed.
+
+The existing native build was configured without SDL and was therefore headless.
+The current local build uses the official SDL2 2.32.10 framework under
+`tools/SDL2.framework`, with its bundled license. The downloaded DMG SHA-256 is
+`4a7ac31640d70214e848f994be8a12849c0f97918a7e6c2e27a40036166d1a7f`.
+This dependency is project-local; it is not a system framework installation.
+
+Developer build/run, after placing that framework in `tools/`:
+
+```sh
+cmake -S . -B build/native-ncaa11 \
+  -DPS2_GENERATED="$PWD/generated/ncaa11" \
+  -DSDL2_DIR="$PWD/tools/SDL2.framework/Resources/CMake"
+cmake --build build/native-ncaa11 --target ps2run -j2
+PS2_GS=gpu PS2_INTERP=1 PS2_WINDOW_STATS=1 \
+  build/native-ncaa11/ps2run games/ncaa11/disc/SLUS_219.32 \
+  --disc games/ncaa11/disc.iso --memcard games/ncaa11/widescreen-clean.ps2 \
+  --ntsc --window --widescreen
+```
+
+Use an isolated card for destructive tests. `PS2_WINDOW_STATS=1` writes interval
+seconds, the emulated field counter, presented-frame count and queued audio to
+stderr. Desktop audio startup now reports the negotiated format or its actual
+failure. The developer command still needs the checkout and extracted boot ELF;
+a standalone ISO-only desktop package remains unfinished. The separate Web
+launcher already has an ISO-only packaging flow.
+
+SDL references: [official release](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10),
+[macOS framework instructions](https://wiki.libsdl.org/SDL2/README-macos).
+
+## Rendering measurement contract
+
+The proposed metric is at least 99% of pixels within two levels in every 8-bit
+RGB channel **for each accepted reference frame**, at the original game render
+resolution. Report exact matches, errors above tolerance, worst-channel error
+and spatial error regions as well. Do not allow a corpus average to hide a bad
+scene or change tolerance after observing a failure.
+
+Reference captures need provenance: source hardware/emulator and configuration,
+game/ISO revision, card and scene state, exact inputs, field/animation alignment,
+4:3/16:9 mode, dimensions and any fixed capture/crop/color conversion. Distinguish
+real PS2 output from an independent emulator proxy and from this project's own
+CPU renderer. A proxy result must remain labeled as such.
+
+The independent reference corpus is not established yet. CPU/GPU agreement
+already exceeds 99% in the four stadium samples, but both implementations can
+share a hardware error. The remaining pixels also include significant local
+errors, with worst-channel differences up to 88. This cannot be reported as
+“99% console rendering accuracy.”
+
+Build coverage across menu text/icons and models; uniforms and skin; field lines
+and decals; stadiums/crowds; day/night/weather/fog; alpha edges and blending;
+perspective/minification/mips; shadows/depth; replays, trophies and saved photos.
+Keep alpha/depth/VRAM readback tests alongside image comparisons. Missing models,
+unreadable text, wrong colors/alpha or broken readbacks remain failures even when
+small enough to fit inside a global one-percent pixel budget.
+
+## Audio work order
+
+The first correction fixes signed fixed-point rounding in exponential envelope
+attenuation. Truncation left a release at ENVX=4,095 in the failing regression.
+Quiet releases now reach zero, decay reaches its sustain target and decreasing
+voice-volume sweeps finish. Multiplication also replaces a negative signed left
+shift. The voice/state layout is unchanged.
+
+The regression uses real scheduled SPU processing, register reads and stereo PCM,
+with an independent attenuation-magnitude oracle. It covers both cores, four
+starting levels and three release shifts, plus decay and volume-sweep completion.
+All 30 CTest groups pass. A matched 300-field stadium replay produces identical
+240,000-frame, 48 kHz stereo PCM before/after, with no clipping and identical
+render captures. That fixture does not expose this envelope defect and does not
+establish whole-game audio accuracy.
+
+Next, validate the SPU2 decode/FIFO/end-flag timing and implement the correct
+interpolation and reverb paths. Extend independent cases to ADSR phase/counter
+transitions, sweeps, looping/key-on/off, pitch/modulation/noise, routing and DMA/IRQ
+behavior. Compare aligned PCM against independent references before judging
+content accuracy. Separately measure delivery underruns and latency; larger
+buffers cannot substitute for correct sound generation or native-speed playback.
+
+Arithmetic reference: [PCSX2 SPU2 ADSR implementation](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/ADSR.cpp).
+
+## Readiness for modern art and 720p menus
+
+Proceed to art replacement after the runtime/fidelity gates above are supported
+by evidence. Use the existing [HD plan](ncaa-football-11-hd-plan.md) and
+[asset trackers](hd/README.md): upscale originals, update school/conference logos
+and uniforms, and account for model/material dependencies and every visible use.
+
+The menu target is **1280×720 output** with sharper replacement art, legible text
+and preserved layout. Track original logical dimensions/UVs separately from HD
+asset dimensions. Preserve transparency, glyph metrics, atlas padding, safe
+areas, native widescreen behavior and original-art fallback. Raising internal
+render resolution alone does not provide upscaled menu textures.
+
+Start with the LSU/Alabama/SEC pilot already planned, then expand only after
+school/conference/uniform IDs and aliases are verified. Keep game data, saves,
+quicksave behavior, render-target/readback semantics and performance intact.

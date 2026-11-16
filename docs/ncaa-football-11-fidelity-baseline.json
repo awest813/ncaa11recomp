@@ -1,0 +1,82 @@
+{
+  "target_rendering_percent": 99,
+  "reference_kind": "internal_cpu_rasterizer_diagnostic",
+  "hardware_rendering_accuracy_proven": false,
+  "independent_reference_status": "not yet established",
+  "rgb_channel_tolerance": 2,
+  "renderer_samples": [
+    {
+      "field": 19350,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2342,
+      "worst_channel_error": 57,
+      "agreement_percent": 99.18317522321429
+    },
+    {
+      "field": 19380,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2312,
+      "worst_channel_error": 88,
+      "agreement_percent": 99.19363839285714
+    },
+    {
+      "field": 19410,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2394,
+      "worst_channel_error": 33,
+      "agreement_percent": 99.1650390625
+    },
+    {
+      "field": 19440,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2314,
+      "worst_channel_error": 27,
+      "agreement_percent": 99.19294084821429
+    }
+  ],
+  "worst_sample_agreement_percent": 99.1650390625,
+  "source_state": "games/ncaa11/shortgame-field.state.gz",
+  "source_state_sha256": "56df84f470cfdcd00a93ddc2e1bb52183a3cfc9558a75be2c9e0cacb8d925443",
+  "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+  "native_probe_passed": true,
+  "audio": {
+    "exponential_envelope_regressions": 28,
+    "stereo_gain_regressions": 12,
+    "all_ctest_groups": 30,
+    "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
+    "real_game_pcm_changed": false,
+    "fidelity_complete": false
+  },
+  "native_window": {
+    "field_start": 19320,
+    "field_end": 21120,
+    "audio_device": {
+      "sample_rate": 48000,
+      "channels": 2,
+      "buffer_frames": 1024
+    },
+    "presentation": "SDL2 window with WebGPU",
+    "mac_locked": true,
+    "benchmark_passed": false,
+    "reason": "Locked desktop; visual verification unavailable and speed needs an unlocked retest. Lock is not established as the sole cause of slowdown.",
+    "after_warmup_fields_per_second": 41.979408324908555,
+    "audio_zero_queue_samples": 10,
+    "presentation_widescreen": true,
+    "drawable_size_recorded": false,
+    "matched_browser_speed_comparison": false
+  },
+  "sources": {
+    "runtime/src/iop/spu2.cpp": "e058a23491819f38b61cbd4b8d4a61052742125d790d16e8053beab8cc11cf3e",
+    "host/window.cpp": "2bc88fba571468786196f6ea35cc25e0d03c85f10592b349c77b5272b955ce58"
+  },
+  "pending": [
+    "independent console rendering reference corpus",
+    "unlocked native/window and browser performance tests",
+    "Gaussian interpolation and SPU2 reverb",
+    "ADPCM FIFO/end timing and audio reference traces",
+    "HD replacement hooks and decoded semantic asset mapping",
+    "720p menu asset production after fidelity gates"
+  ],
+  "native_runner_sha256": "f79cf92dc1c81ca1350699a1a482220a14f9969ed7caf00ba7f08bca4e83a0b5",
+  "web_wasm_sha256": "de80d9ba62ec3f1aae58033093e3753c00c6148fcefb4f2d930c91278f13f22b"
+}

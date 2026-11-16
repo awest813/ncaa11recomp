@@ -1,8 +1,42 @@
 # NCAA Football 11 implementation status
 
-The objective is full playability of every offline mode. Online play is excluded.
-The port is in bring-up; the goal remains active. This file records current
-evidence and the next work, supplementing the [audit and plan](ncaa-football-11.md).
+The current objective is native execution/native-speed play, 99% rendering
+accuracy, audio accuracy, then readiness for modern logos/uniforms and 720p menu
+art. Online play is excluded. The goal remains active. Existing offline-mode
+coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-fidelity.md),
+[machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
+[audit and plan](ncaa-football-11.md).
+
+## Current fidelity correction and native build
+
+Exponential SPU2 attenuation now floors signed fixed-point products instead of
+truncating them toward zero. A scheduled regression fails on the prior code
+with ENVX stuck at 4,095. The corrected runtime passes 28 release-PCM, decay and
+volume-sweep cases across both cores, alongside the existing 12 mixing cases.
+All 30 CTest groups pass; native and optimized Web builds succeed. The matched
+300-field stadium test keeps its exact PCM and four render captures, so it does
+not expose this defect. Linear interpolation, missing reverb and further
+SPU2 timing/routing work remain open. Private evidence is
+`audio-envelope-field-comparison.json` and the `audio-envelope-before/after`
+probe reports.
+
+The current local native executable now includes the existing SDL frontend,
+using a project-local official SDL2 2.32.10 framework. It opens a 48 kHz stereo
+device and presents through WebGPU. New `PS2_WINDOW_STATS` diagnostics expose
+emulated-field counts, interval duration, presented frames and audio queue. The
+bounded 1,800-field window run completes but measures only about 41.98 fields/s
+after warm-up with ten sampled empty queues. The desktop is locked, preventing
+visual verification; speed is not passing and must be retested unlocked before
+attributing the slowdown. Private evidence: `native-window-fidelity-audit.json`
+and `build/native-window-fidelity.log`.
+
+Four fresh CPU/GPU stadium comparisons retain 2,342 / 2,312 / 2,394 / 2,314
+pixels above RGB tolerance two, out of 286,720 each. The worst sample agrees at
+99.165%, but this is an internal diagnostic, not proof of 99% console accuracy.
+Independent reference coverage remains missing. The updated Web release candidate
+under `build/deploy-ncaa11-envelope` passes static headers/asset checks; interactive
+browser validation of this candidate remains open. The prior verified release
+package is retained.
 
 ## HD asset plan and initial inventory
 
@@ -25,9 +59,9 @@ The reproducible audit script writes the full per-record tracker locally to
 identity/hash pairs. [Tracked container/work/source registries](hd/README.md)
 record the coverage limits and next tasks. Native image payloads are not added
 to the source repository. No HD asset replacements or renderer changes have
-been implemented in this planning pass. All 29 CTest groups pass, including the
+been implemented in that planning pass. All 29 CTest groups passed then, including the
 new bounded-index/annotation regression; these do not establish HD rendering.
-Stock offline-mode work remains active.
+Offline-mode fixtures remain regression coverage; fidelity is the current priority.
 
 ## ISO-only deployment preparation
 

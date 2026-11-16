@@ -102,6 +102,12 @@ build/native-mygame/ps2run games/mygame/disc/SLUS_123.45 --disc games/mygame/dis
 
 `--fullscreen` starts in fullscreen and F11 switches back and forth. `--widescreen` is the 16:9 setting, and `--patches games/mygame/patches.txt` writes the patches `port.sh` collected, which it prints in the line to run. `PS2_SCALE=2` or `3` raises the internal resolution. As in the browser, the emulation, vector unit 1 and the GS each run on their own thread, which takes God of War II from 43 to 60 frames per second at the native resolution on the test laptop; `PS2_ONE_THREAD=1` puts everything back on one thread. The memory card file uses the same layout as the page's exported cards. On a Steam Deck the runner can be added to Steam as a non-Steam game, though nobody has tried it on one yet.
 
+## Fidelity targets
+
+The [native/rendering/audio gates](docs/ncaa-football-11-fidelity.md) track the
+current work before modern art and 720p menus. Internal CPU/GPU image agreement
+is recorded separately from independent console accuracy.
+
 ## HD art planning
 
 The [HD-mode plan](docs/ncaa-football-11-hd-plan.md) covers original-image/texture
