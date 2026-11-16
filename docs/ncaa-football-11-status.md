@@ -13,7 +13,7 @@ Exponential SPU2 attenuation now floors signed fixed-point products instead of
 truncating them toward zero. A scheduled regression fails on the prior code
 with ENVX stuck at 4,095. The corrected runtime passes 28 release-PCM, decay and
 volume-sweep cases across both cores, alongside the existing 12 mixing cases.
-All 32 CTest groups pass; native and optimized Web builds succeed. The matched
+All 33 CTest groups pass; native and optimized Web builds succeed. The matched
 300-field stadium test keeps its exact PCM and four render captures, so it does
 not expose this envelope defect. Four-tap Gaussian interpolation now replaces
 linear interpolation, with hardware ROM coefficients and block/loop history.
@@ -39,6 +39,21 @@ retains all four render captures; cold boot reaches the title screen at field
 clipping. Cards are unchanged. Private evidence is
 `audio-routing-field-comparison.json` and the `audio-routing-after` /
 `audio-routing-coldboot` probes. Reverb and wet MMIX processing remain open.
+
+Master volume sweeps now advance per sample, voice sweeps continue without
+key-on, and negative sweep phase/current-volume readback are implemented.
+Ninety-six scheduled cases pass, including PCM, clock phase after a rate change,
+read-only current-volume registers and old/new snapshots. Eighteen reference
+trajectories were executed through independent PS2 emulator sweep methods and
+match the pinned PCM checksums; this is proxy evidence rather than console
+capture. Version 10 stores master gain and clocks; old voice counters migrate.
+Old master sweep history was never saved and resumes from the old renderer's
+full gain. The real version-9 stadium state advances to version 10 and resumes
+another 120 fields. Its fixed-gain PCM and four render captures stay identical.
+Evidence: `audio-master-sweep-field-comparison.json`,
+`audio-master-sweep-before/after`, `audio-master-sweep-reload` and
+`build/reference-sweep-conformance.json`. Reverb, ADPCM timing and independent
+hardware qualification remain open.
 
 The current local native executable now includes the existing SDL frontend,
 using a project-local official SDL2 2.32.10 framework. It opens a 48 kHz stereo

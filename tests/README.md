@@ -210,3 +210,14 @@ fails the first isolation check. Mixing regressions also require saturation of
 the voice bus before master attenuation; clipping only at the DAC is incorrect.
 Reverb processing, wet input/external MMIX gates and independent PS2 PCM captures
 remain outside this coverage.
+
+`spu2_sweep_test.cpp` checks 96 scheduled voice/master sweep cases across both
+cores: signed phase and clamping, linear/exponential modes, frozen rate,
+channel independence, continued clocks without key-on, current-volume readback,
+rate-change phase and version-10 snapshot gain/clock restoration. A legacy wire
+fixture checks conversion of elapsed voice ticks; old master sweeps initialize
+from the full gain rendered by the previous runtime because no history existed.
+The 18 pinned trajectories in `spu2_sweep_golden.hpp` were separately executed
+through the independent PS2 emulator reference's sweep methods and agree with
+the golden PCM checksums. They qualify the tested proxy behavior, not console
+hardware accuracy or extreme-rate/write-latency behavior.

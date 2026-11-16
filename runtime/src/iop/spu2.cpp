@@ -52,9 +52,51 @@ struct Envelope {
     }
 };
 
+struct Sweep {
+    int counter = 0; // Q15 clock accumulator, distinct from ADSR's elapsed ticks
+    std::int32_t level = 0;
+
+    void set(std::uint16_t reg) {
+        if (!(reg & 0x8000u)) level = static_cast<std::int16_t>(reg << 1);
+    }
+
+    std::int32_t advance(std::uint16_t reg) {
+        if (!(reg & 0x8000u)) { set(reg); return level; }
+        const unsigned rate = reg & 0x7Fu, shift = rate >> 2;
+        const bool down = reg & 0x2000u, exponential = reg & 0x4000u, negative = reg & 0x1000u;
+        int interval = 1 << std::max(0, static_cast<int>(shift) - 11);
+        const int step = static_cast<int>(rate & 3u);
+        int delta = (down ? -8 + step : 7 - step) * (1 << std::max(0, 11 - static_cast<int>(shift)));
+        if (exponential && !down && level > 0x6000) interval *= 4;
+        if (exponential && down) {
+            const int product = delta * level;
+            // A sweep's scaled delta is signed 16-bit hardware arithmetic.
+            delta = static_cast<std::int16_t>((product - (product < 0 ? 0x7FFF : 0)) / 0x8000);
+        } else if (negative) delta = -delta;
+        const int increment = rate == 0x7F ? 0 : std::max(1, 0x8000 / interval);
+        counter += increment;
+        if (counter >= 0x8000) {
+            counter = 0;
+            const int low = down && (exponential || !negative) ? 0 : -32768;
+            const int high = down && negative && !exponential ? 0 : 32767;
+            level = std::clamp(level + delta, low, high);
+        }
+        return level;
+    }
+
+    void migrate(std::uint16_t reg) {
+        // Versions 2–9 stored elapsed samples, not a fractional sweep clock.
+        if (!(reg & 0x8000u)) { counter = 0; set(reg); return; }
+        int interval = 1 << std::max(0, static_cast<int>((reg & 0x7Fu) >> 2) - 11);
+        if ((reg & 0x4000u) && !(reg & 0x2000u) && level > 0x6000) interval *= 4;
+        counter = static_cast<int>(std::min<std::int64_t>(0x7FFF, static_cast<std::int64_t>(counter) * (0x8000 / interval)));
+    }
+};
+static_assert(sizeof(Sweep) == sizeof(Envelope) && alignof(Sweep) == alignof(Envelope), "retain legacy voice layout");
+
 struct Voice {
     std::uint16_t voll = 0, volr = 0, pitch = 0, adsr1 = 0, adsr2 = 0;
-    Envelope vol[2];
+    Sweep vol[2];
     std::uint32_t ssa = 0, lsax = 0, next = 0, block[2] = {};
     bool lsax_written = false, key_on = false, end = false;
     Phase phase = kOff;
@@ -86,6 +128,7 @@ Core g_cores[2];
 std::uint32_t g_statx_settling[2] = {};
 bool g_block_end[2][24][2];
 std::int16_t g_sample_history[2][24][3] = {};
+Sweep g_master_volume[2][2];
 
 std::int16_t *sample_history(const Voice &v) {
     const int core = &v >= g_cores[1].voices ? 1 : 0;
@@ -181,12 +224,6 @@ void update_envelope(Voice &v) {
     }
 }
 
-std::int32_t volume(std::uint16_t reg, Envelope &e) {
-    if (!(reg & 0x8000u)) return static_cast<std::int16_t>(reg << 1);
-    e.step(reg & 0x7F, reg & 0x2000u, reg & 0x4000u);
-    return e.level;
-}
-
 std::int16_t clamp16(std::int32_t v) { return static_cast<std::int16_t>(std::clamp(v, -32768, 32767)); }
 
 std::int32_t interpolate(const Voice &v, std::uint32_t position) {
@@ -207,11 +244,11 @@ std::int32_t interpolate(const Voice &v, std::uint32_t position) {
 void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], const std::uint32_t *gates, unsigned bit, std::int16_t *raw) {
     if (v.key_on) key_on(v);
     const std::uint32_t step = std::min<std::uint32_t>(v.pitch, 0x3FFFu);
-    const bool sweep_l = v.voll & 0x8000u, sweep_r = v.volr & 0x8000u;
-    const std::int32_t fixed_l = static_cast<std::int16_t>(v.voll << 1), fixed_r = static_cast<std::int16_t>(v.volr << 1);
     std::uint32_t position = v.position;
     for (unsigned n = 0; n < kBatch; ++n) {
-        if (v.phase == kOff) break;
+        // Volume sweeps keep clocking even without an active ADSR/sample.
+        const auto gain_l = v.vol[0].advance(v.voll), gain_r = v.vol[1].advance(v.volr);
+        if (v.phase == kOff) continue;
         const std::int32_t sample = interpolate(v, position);
         position += step;
         while ((position >> 12) >= 28) {
@@ -228,8 +265,8 @@ void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], cons
         update_envelope(v);
         const std::int32_t out = sample * v.env.level >> 15;
         if (raw) raw[n] = clamp16(out);
-        const std::int32_t left = out * (sweep_l ? volume(v.voll, v.vol[0]) : fixed_l) >> 15;
-        const std::int32_t right = out * (sweep_r ? volume(v.volr, v.vol[1]) : fixed_r) >> 15;
+        const std::int32_t left = out * gain_l >> 15;
+        const std::int32_t right = out * gain_r >> 15;
         if (gates[0] & bit) sum[n][0] += left;
         if (gates[1] & bit) sum[n][1] += right;
         if (gates[2] & bit) wet[n][0] += left;
@@ -279,7 +316,6 @@ void render_input(int core, std::int32_t &left, std::int32_t &right, std::int16_
     --k.input_count;
 }
 
-std::int32_t master(std::uint16_t reg) { return reg & 0x8000u ? 0x7FFF : static_cast<std::int16_t>(reg << 1); }
 std::int32_t scale_mix(std::int32_t sample, std::int32_t gain) {
     // Several loud voices can exceed 16-bit range before final saturation.
     // Their master-volume product must not wrap and invert the waveform.
@@ -311,14 +347,17 @@ void tick() {
     static std::uint64_t level_samples = 0;
     std::int32_t voices[2][kBatch][2] = {};
     std::int32_t wet[2][kBatch][2] = {};
+    std::int32_t master_gain[2][kBatch][2];
     for (int c = 0; c < 2; ++c) {
         const Core &core = g_cores[c];
+        for (unsigned n = 0; n < kBatch; ++n)
+            for (int s = 0; s < 2; ++s) master_gain[c][n][s] = g_master_volume[c][s].advance(core.mvol[s]);
         const auto mask = [&](unsigned at) { return core.regs[at / 2] | ((core.regs[at / 2 + 1] & 0xFFu) << 16); };
         const std::uint32_t gates[4] = {mask(0x188), mask(0x190), mask(0x18C), mask(0x194)};
         for (int i = 0; i < 24; ++i) {
             Voice &v = g_cores[c].voices[i];
-            if (!v.key_on && v.phase == kOff) continue;
-            if (count) {
+            if (!v.key_on && v.phase == kOff && !((v.voll | v.volr) & 0x8000u)) continue;
+            if (count && (v.key_on || v.phase != kOff)) {
                 ++active;
                 ++phases[v.phase];
             }
@@ -341,7 +380,7 @@ void tick() {
                 const unsigned mmix = core.regs[0x198 / 2];
                 const std::int32_t music = (mmix & (s ? 0x040u : 0x080u)) ? sum[c][n][s] - voices[c][n][s] : 0;
                 if (!(mmix & (s ? 0x400u : 0x800u))) voices[c][n][s] = 0;
-                const std::int32_t scale = master(core.mvol[s]);
+                const std::int32_t scale = master_gain[c][n][s];
                 if (levels) {
                     const double v = static_cast<double>(scale_mix(voices[c][n][s], scale)), m = static_cast<double>(scale_mix(music, scale));
                     voice_energy += v * v;
@@ -362,11 +401,11 @@ void tick() {
         // Core 0 feeds core 1's external input. It is not independently added
         // to the DAC: AVOL, core 1 MMIX and core 1 master all affect this path.
         for (int s = 0; s < 2; ++s) {
-            const auto external = scale_mix(clamp16(sum[0][n][s]), master(g_cores[0].mvol[s]));
+            const auto external = scale_mix(clamp16(sum[0][n][s]), master_gain[0][n][s]);
             rings[1][s][n] = clamp16(external);
             if (g_cores[1].regs[0x198 / 2] & (s ? 0x004u : 0x008u))
                 sum[1][n][s] += scale_mix(external, static_cast<std::int16_t>(g_cores[1].avol[s]));
-            out[n * 2 + s] = clamp16(scale_mix(clamp16(sum[1][n][s]), master(g_cores[1].mvol[s])));
+            out[n * 2 + s] = clamp16(scale_mix(clamp16(sum[1][n][s]), master_gain[1][n][s]));
         }
     }
     write_rings(0, rings[0]);
@@ -569,6 +608,8 @@ void reset() {
     kernel::register_job(kernel::kJobSpuTick, [](const kernel::Job &) { tick(); });
     std::fill(g_ram.begin(), g_ram.end(), 0);
     for (Core &k : g_cores) k = Core{};
+    for (auto &core : g_master_volume)
+        for (Sweep &volume : core) { volume = Sweep{}; volume.set(0x3FFF); }
     std::memset(g_block_end, 0, sizeof g_block_end);
     std::memset(g_sample_history, 0, sizeof g_sample_history);
     g_spdif_out = g_spdif_mode = g_spdif_media = 0;
@@ -586,7 +627,9 @@ std::uint32_t read(std::uint32_t a, unsigned size) {
     std::uint32_t value = 0;
     if (off < 0x760u) value = read_core((off & 0x400u) ? 1 : 0, off & 0x3FEu);
     else if (off < 0x7B0u) {
-        if (const std::uint16_t *reg = master_reg((off - 0x760u) / 0x28, (off - 0x760u) % 0x28)) value = *reg;
+        const unsigned core = (off - 0x760u) / 0x28, reg_offset = (off - 0x760u) % 0x28;
+        if (reg_offset == 0x10 || reg_offset == 0x12) value = static_cast<std::uint16_t>(g_master_volume[core][(reg_offset - 0x10) / 2].level);
+        else if (const std::uint16_t *reg = master_reg(core, reg_offset)) value = *reg;
     } else value = read_global(off);
     if (size == 4) value |= read(a + 2, 2) << 16;
     return value;
@@ -603,7 +646,9 @@ void write(std::uint32_t a, std::uint32_t v, unsigned size) {
     v &= 0xFFFFu;
     if (off < 0x760u) write_core((off & 0x400u) ? 1 : 0, off & 0x3FEu, v);
     else if (off < 0x7B0u) {
-        if (std::uint16_t *reg = master_reg((off - 0x760u) / 0x28, (off - 0x760u) % 0x28)) *reg = static_cast<std::uint16_t>(v);
+        const unsigned core = (off - 0x760u) / 0x28, reg_offset = (off - 0x760u) % 0x28;
+        if (std::uint16_t *reg = master_reg(core, reg_offset)) *reg = static_cast<std::uint16_t>(v);
+        if (reg_offset <= 2) g_master_volume[core][reg_offset / 2].set(static_cast<std::uint16_t>(v));
     } else write_global(off, v);
 }
 
@@ -691,6 +736,20 @@ void state(ps2::state::Stream &s) {
     s.pod(g_tick_pending);
     if (s.version() >= 9) s.pod(g_sample_history);
     else if (s.loading()) std::memset(g_sample_history, 0, sizeof g_sample_history);
+    if (s.version() >= 10) s.pod(g_master_volume);
+    else if (s.loading())
+        for (int c = 0; c < 2; ++c) {
+            for (auto &voice : g_cores[c].voices) {
+                voice.vol[0].migrate(voice.voll);
+                voice.vol[1].migrate(voice.volr);
+            }
+            for (int channel = 0; channel < 2; ++channel) {
+                const auto reg = g_cores[c].mvol[channel];
+                g_master_volume[c][channel] = Sweep{};
+                if (reg & 0x8000u) g_master_volume[c][channel].level = 0x7FFF;
+                else g_master_volume[c][channel].set(reg);
+            }
+        }
     if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
         for (int c = 0; c < 2; ++c) {
             const Core &k = g_cores[c];

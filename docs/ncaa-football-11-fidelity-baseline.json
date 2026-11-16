@@ -42,13 +42,13 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 32,
+    "all_ctest_groups": 33,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
     "gaussian_regressions": 18,
     "gaussian_rom_phases_cross_checked": 256,
-    "snapshot_version": 9,
+    "snapshot_version": 10,
     "gaussian_game_comparison": "games/ncaa11/audio-gaussian-field-comparison.json",
     "gaussian_real_game_pcm_changed": true,
     "gaussian_real_game_render_captures_identical": true,
@@ -67,7 +67,20 @@
     "title_resume_fields": 120,
     "title_resume_pcm_peak": 20935,
     "title_resume_clipped_samples": 0,
-    "title_resume_report": "games/ncaa11/probes/audio-routing-title-resume/pcm-report.json"
+    "title_resume_report": "games/ncaa11/probes/audio-routing-title-resume/pcm-report.json",
+    "sweep_regressions": 96,
+    "master_sweeps_implemented": true,
+    "inactive_voice_sweeps_clocked": true,
+    "current_master_volume_readback": true,
+    "sweep_reference_trajectories_executed": 18,
+    "sweep_reference_kind": "independent emulator proxy, not console hardware",
+    "sweep_reference_report": "build/reference-sweep-conformance.json",
+    "sweep_game_comparison": "games/ncaa11/audio-master-sweep-field-comparison.json",
+    "sweep_game_pcm_changed": false,
+    "sweep_game_render_captures_identical": true,
+    "version_10_native_game_reload_passed": true,
+    "legacy_voice_sweep_clock_migrated": true,
+    "legacy_master_sweep_history_available": false
   },
   "native_window": {
     "field_start": 19320,
@@ -88,19 +101,19 @@
     "matched_browser_speed_comparison": false
   },
   "sources": {
-    "runtime/src/iop/spu2.cpp": "6375ee98a70db2dc8379d051a8bf9a68903c2b42d7e87a430cb87a7e50ae734b",
+    "runtime/src/iop/spu2.cpp": "de3e889eb60e9b3bba3bcf1f7d293a72241e104df8fb2c210dc0d04d0e6c4fca",
     "host/window.cpp": "2bc88fba571468786196f6ea35cc25e0d03c85f10592b349c77b5272b955ce58"
   },
   "pending": [
     "independent console rendering reference corpus",
     "unlocked native/window and browser performance tests",
     "SPU2 reverb",
-    "ADPCM FIFO/end timing, master sweeps, modulation/noise, wet routing and independent audio reference traces",
+    "ADPCM FIFO/end timing and Gaussian startup alignment, extreme sweep rates/write timing, modulation/noise, wet routing and independent audio reference traces",
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "c20798ec6f52798f4a7085c2451c3c1a1ea001944dd9f435c49d096c66b7fb4d",
-  "web_wasm_sha256": "60475f232007597963c5a12ca2e527239b513af8b29f43aceb5bd9f4e81d6874",
+  "native_runner_sha256": "9d2c96f0c8809d80cb0c603faf3596e6908f2395a0248e4e7d544a8346edf390",
+  "web_wasm_sha256": "11df046cdbd11ce308cb6f5afce81d950134bce750c079e1ff65c2064237336b",
   "headless_diagnostic": {
     "report": "games/ncaa11/native-headless-fidelity-timing.json",
     "timed_fields": 600,

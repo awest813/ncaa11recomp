@@ -15,7 +15,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
 | Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
-| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state and 58 routing cases pass | Reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
+| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing and 96 sweep cases pass | Reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
@@ -126,7 +126,7 @@ shift. The voice/state layout is unchanged.
 The regression uses real scheduled SPU processing, register reads and stereo PCM,
 with an independent attenuation-magnitude oracle. It covers both cores, four
 starting levels and three release shifts, plus decay and volume-sweep completion.
-All 32 CTest groups pass. A matched 300-field stadium replay produces identical
+All 33 CTest groups pass. A matched 300-field stadium replay produces identical
 240,000-frame, 48 kHz stereo PCM before/after, with no clipping and identical
 render captures. That fixture does not expose this envelope defect and does not
 establish whole-game audio accuracy.
@@ -141,11 +141,11 @@ Eighteen scheduled cases cover both cores, eight pitches (including every
 fractional phase and ignored low fraction bits), block/loop seams, key-on and
 snapshot history. Golden PCM checksums come from independent direct convolution
 over a repeating source rather than runtime interpolation helpers. The old
-linear runtime fails the new regression. New version-9 snapshots preserve the
+linear runtime fails the new regression. Snapshots since version 9 preserve the
 history exactly. Versions 2–8 still load; because they never stored the previous
 three decoded samples, a restore near a block boundary can have a short audio
 transient until three source samples advance. Version 8 retains paired-card
-semantics; the browser tests cover versions 7, 8 and 9 and reject version 10.
+semantics; the browser tests cover versions 7–10 and reject version 11.
 
 A matched 300-field stadium replay changes 479,815 of 480,000 stereo samples,
 with RMS sample delta 1,091.02, peak 22,383 and no clipped samples. Its four
@@ -176,14 +176,45 @@ unchanged. Evidence:
 `games/ncaa11/audio-routing-field-comparison.json`, `audio-routing-after` and
 `audio-routing-coldboot` / `audio-routing-title-resume` probe reports. The stadium fixture sets wet voice masks and
 EVOL to zero and does not validate effects. Wet MMIX input/external routing,
-reverb output, master sweeps, noise/modulation, mute/SPDIF and detailed timing
+reverb output, noise/modulation, mute/SPDIF and detailed timing
 remain unfinished.
 
 Routing references: [PS2SDK register map](https://github.com/ps2dev/ps2sdk/blob/master/iop/sound/libsd/include/spu2regs.h),
 [SPU2 mixer reference](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/Mixer.cpp),
 [MMIX gate reference](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/spu2sys.cpp).
 
-Next, validate the SPU2 decode/FIFO/end-flag timing and implement reverb. Extend independent cases to ADSR phase/counter
+Master sweeps now clock per sample instead of treating every sweep command as
+full gain. Voice sweeps also advance without key-on. Negative phase, signed
+clamping, linear/exponential modes, frozen rate and current master-volume
+readback are implemented. Writes to the current-volume registers are ignored.
+The volume clock uses a fractional accumulator so rate changes retain phase.
+
+Ninety-six scheduled cases check PCM, channel independence, inactive/frozen
+clocks, readback, rate changes and migration. Eighteen 64-sample gain trajectories
+were independently executed through the PS2 emulator reference sweep methods;
+the resulting golden PCM checksums agree. This is emulator proxy evidence,
+not captured console audio. Extreme rates, fast exponential/phase details and
+register-write latency still need independent hardware traces. The prior
+runtime fails the negative-phase zero-crossing case.
+
+Version-10 snapshots store master gain/clock and the new voice sweep clock
+semantics. Versions 2–9 migrate their elapsed voice counters to fractional
+phase. Historical master-sweep state never existed there: migration starts a
+sweep from the full gain used by the old renderer, while fixed gains retain
+the programmed value. Exact old master-sweep history cannot be recovered.
+A real version-9 stadium snapshot advances 300 fields and creates version 10;
+that checkpoint reloads for another 120 fields. Matched before/after PCM and
+four render captures remain identical, with no clipped samples. Its master
+registers use fixed gains, so it does not expose this sweep defect. Evidence:
+`games/ncaa11/audio-master-sweep-field-comparison.json`, the
+`audio-master-sweep-before/after` and `audio-master-sweep-reload` probes, and
+`build/reference-sweep-conformance.json`.
+
+Next, validate the SPU2 decode/FIFO/end-flag timing, including Gaussian
+startup alignment, and implement reverb. The current two-block prefetch can
+clear a non-looping voice before its buffered samples are rendered; playing all
+28 samples before stopping is also not a validated hardware model. Extend
+independent cases to ADSR phase/counter
 transitions, sweeps, looping/key-on/off, pitch/modulation/noise, routing and DMA/IRQ
 behavior. Compare aligned PCM against independent references before judging
 content accuracy. Separately measure delivery underruns and latency; larger
