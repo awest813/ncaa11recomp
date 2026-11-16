@@ -382,3 +382,11 @@ Gouraud shading, both windings and an alpha-rejection boundary are covered.
 See `fixtures/gs-texfunc-reference.json`. Old sampling, area-scaled Q for LOD,
 and truncated-color controls fail on both CPU and GPU. The full suite contains
 60 groups; broader scene and physical-console qualification remain separate.
+
+
+`fixtures/gs-additional-stadium-reference.json` records fourteen more independent
+snapshot-initialized samples: exhibition 99.083–99.145%, older widescreen
+99.711–99.739%. Together with the seven short-game samples, all 21 exceed 99%
+within two RGB levels with reference mipmapping enabled. Each route covers only
+eight captured fields and supplies native initial VRAM; whole-game and console
+accuracy remain unproven. Capture bridges preserve ordinary native images/PCM.

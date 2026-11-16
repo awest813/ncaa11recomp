@@ -2,7 +2,7 @@
   "target_rendering_percent": 99,
   "reference_kind": "internal_cpu_rasterizer_diagnostic",
   "hardware_rendering_accuracy_proven": false,
-  "independent_reference_status": "Four cold samples reach >=99.9295%; seven snapshot-initialized stadium samples reach99.6819-99.8779% within two RGB levels. Broader scene/console accuracy remains unproven.",
+  "independent_reference_status": "Four cold samples reach >=99.9295%;21 stadium samples across three saved routes reach99.0827-99.8779% within two RGB levels. Broader scene/console accuracy remains unproven.",
   "rgb_channel_tolerance": 2,
   "renderer_samples": [
     {
@@ -3509,5 +3509,26 @@
     "web/shell.html": "7835a3b0c5d9f4ed84a8ec3c7f43075d91915c10febbb7d5e1dd01ac1e8e9bea",
     "runtime/src/gs/raster.cpp": "af27ddf1c3ce60df8e6474e937ea637fc3f5f722ff59535e2bc9a66b073952d0",
     "runtime/src/gs/gpu/gs.wgsl": "9daeb6a2d70befa0aa4c53aff787717a11d3c7c4f604eb969f2942590bcf00f7"
-  }
+  },
+  "additional_stadium_reference": {
+    "manifest": "tests/fixtures/gs-additional-stadium-reference.json",
+    "routes": [
+      {
+        "route": "exhibition",
+        "samples": 7,
+        "minimum_agreement_percent": 99.08272879464286,
+        "maximum_agreement_percent": 99.14481026785714
+      },
+      {
+        "route": "older-wide",
+        "samples": 7,
+        "minimum_agreement_percent": 99.71121651785714,
+        "maximum_agreement_percent": 99.73911830357143
+      }
+    ],
+    "all_14_samples_reach_99_percent": true,
+    "whole_game_target_met": false
+  },
+  "obsolete_reproducible_runner_removal": "build/mipmap-obsolete-runner-removal.json",
+  "superseded_staging_removal": "build/mipmap-staging-space-recovery.json"
 }

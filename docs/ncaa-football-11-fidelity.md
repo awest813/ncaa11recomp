@@ -14,7 +14,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; seven independent snapshot-initialized stadium samples reach 99.682–99.878%; twelve internal stadium comparisons reach 99.978% | Isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
+| Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; 21 independent snapshot-initialized stadium samples across three saved routes reach 99.083–99.878%; twelve internal stadium comparisons reach 99.978% | Isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -48,6 +48,22 @@ images and 6,400 stereo PCM frames exactly. Initial VRAM still comes from native
 this is a snapshot-initialized renderer proxy, not independent execution of the
 preceding game history. Sparse maximum channel errors still reach 176. Broader
 stadium, replay, weather, uniform and mixed-depth coverage remains open.
+
+Two more saved-route captures expand the independent stadium set to **21 samples**:
+
+| Saved route | Aligned fields | Agreement within two RGB levels |
+| --- | --- | --- |
+| Short game | 19322–19328 | 99.682–99.878% |
+| Exhibition | 17042–17048 | 99.083–99.145% |
+| Older widescreen | 36896–36902 | 99.711–99.739% |
+
+Both added capture runs preserve all eight ordinary native images and 6,400
+stereo PCM frames each. Corrected freeze layout and calibrated frame labels apply
+to every route; reference mipmapping stays enabled. Only eight fields per route
+were captured. These are short saved-route samples, not complete matches or an
+audit of all venues. Exhibition is closer to the threshold, and sparse maximum
+errors still reach 118 and 124 in the added routes. See
+`tests/fixtures/gs-additional-stadium-reference.json`.
 
 All **60 CTest groups pass**. There are 264 independent mip input anchors across
 three primitive phases (792 scenes on each backend, including direct GPU reads),

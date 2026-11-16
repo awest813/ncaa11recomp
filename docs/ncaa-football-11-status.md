@@ -63,6 +63,14 @@ mipmapping disabled remain diagnostic only; padded-freeze results are invalidate
 See `tests/fixtures/gs-stadium-reference.json`. Broader scene coverage and residual
 pixel errors remain priorities; modern art and 720p production remain downstream.
 
+Two additional independent saved-route captures provide another fourteen aligned
+samples: exhibition **99.083–99.145%**, older widescreen **99.711–99.739%**.
+All **21 stadium samples** now pass the numeric threshold within two RGB levels,
+with reference mipmapping enabled. Each added bridge preserves eight ordinary
+native images and 6,400 stereo PCM frames exactly. The captures span only eight
+fields per route; complete matches, more scenes and physical-console references
+remain open. See `tests/fixtures/gs-additional-stadium-reference.json`.
+
 A separate 2,097,152-case CPU physical-address audit identifies zero-stride and
 unaligned Z-texture-base discrepancies against PCSX2's actual address methods.
 These synthetic addresses are not a scene agreement metric; no fix is counted

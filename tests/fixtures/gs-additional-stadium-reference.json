@@ -1,0 +1,1158 @@
+{
+  "runtime_revision": "9aa31c0",
+  "reference_kind": "Snapshot-initialized PCSX2 v2.8.2 software renderer proxy; initial native VRAM supplied at a safe boundary, subsequent GS execution independent.",
+  "calibrated_mapping": "Native field - initial field - 1; fixed before comparison, no nearest-frame selection.",
+  "reference_mipmapping_enabled": true,
+  "rgb_channel_tolerance": 2,
+  "samples_per_route": 7,
+  "additional_samples": 14,
+  "all_samples_reach_99_percent": true,
+  "legacy_freeze_manifest": "tests/fixtures/gs-freeze-reference.json",
+  "capture_bridge_source_sha256": "629a42ba6f8fd46d6fadef3adb1ab55df292374fc85663bfdff40afaf993a215",
+  "instrumented_runner_sha256": "ed343cf6f6e5f960793831555588e9c46972a0d2eb3027a4eec9b98e35f4e011",
+  "capture_builder_sha256": "ecc1d07e25e00caa03342d05a6444bb2ca0df0fbff66c67d683ac1125b6cf2d3",
+  "native_runner_sha256": "48d163468a5bd9bba21f52d398cdba7bb682316e8110106ee6aa4ba025ad199e",
+  "whole_game_target_met": false,
+  "hardware_accuracy_proven": false,
+  "hardware_audio_accuracy_proven": false,
+  "coverage_limits": [
+    "Only eight fields captured per saved route, seven aligned full-field comparisons",
+    "Saved native initial VRAM and execution history are not independent",
+    "Sparse large pixel errors remain",
+    "Replay, weather, uniforms, mixed-depth and physical-console coverage still required"
+  ],
+  "report": "games/ncaa11/mipmap-additional-stadium-reference.json",
+  "routes": [
+    {
+      "route": "exhibition",
+      "initial_native_field": 17040,
+      "source_state": "build/constant-color-exhibition/input.state",
+      "source_state_sha256": "a1f02ddea62b2971b4a3d34c8112f331b32015ae96dc123cac8ad5b17089fb2f",
+      "initial_vram_sha256": "17ab2c4ce646bac4d0c43b228751cb248c89e58c29f815da269d041dcdb4d6a8",
+      "initial_vram_all_zero": false,
+      "samples": [
+        {
+          "field": 17042,
+          "native_sha256": "44e4c15c7d6cb2e2d2af13efbef88ac3843dbb4e716cdf0c9114acd10d4e02d7",
+          "reference_frame": 1,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-exhibition/reference-ntsc-output/ncaa-cold-ntsc_frame00001.png",
+          "reference_sha256": "e527251d2f353858a6060e111456b6e5fab096bdce3fa6fe3b4cbc5a1928f6fd",
+          "pixels": 286720,
+          "exact_pixels": 278594,
+          "pixels_over_tolerance": 2452,
+          "agreement_percent": 99.14481026785714,
+          "worst_channel_error": 118,
+          "mean_absolute_channel_error": 0.06210239955357143,
+          "error_bounds": [
+            0,
+            0,
+            639,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 306
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 300
+            },
+            {
+              "tile": [
+                1,
+                0
+              ],
+              "errors": 212
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 186
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 164
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 110
+            },
+            {
+              "tile": [
+                4,
+                4
+              ],
+              "errors": 76
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 66
+            }
+          ]
+        },
+        {
+          "field": 17043,
+          "native_sha256": "9573187e9f8bd21628a838525acfb920ee8346ef35379f70ba14b147b036b221",
+          "reference_frame": 2,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-exhibition/reference-ntsc-output/ncaa-cold-ntsc_frame00002.png",
+          "reference_sha256": "d15d56382d8d1965bf6705f431e3811a3a625299f6054973954a68c1752ba366",
+          "pixels": 286720,
+          "exact_pixels": 278554,
+          "pixels_over_tolerance": 2630,
+          "agreement_percent": 99.08272879464286,
+          "worst_channel_error": 15,
+          "mean_absolute_channel_error": 0.060646856398809526,
+          "error_bounds": [
+            2,
+            2,
+            636,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 288
+            },
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 264
+            },
+            {
+              "tile": [
+                1,
+                0
+              ],
+              "errors": 206
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 188
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 152
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 138
+            },
+            {
+              "tile": [
+                3,
+                2
+              ],
+              "errors": 68
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 66
+            }
+          ]
+        },
+        {
+          "field": 17044,
+          "native_sha256": "94e23dafc70664c81f1170f326d68725dbb766c47d2f6918da865467e30c6b70",
+          "reference_frame": 3,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-exhibition/reference-ntsc-output/ncaa-cold-ntsc_frame00003.png",
+          "reference_sha256": "2284d3a2396ae9e5415467ca326ab89c0d72d87a914d42929cc5cf4ad0ba64e0",
+          "pixels": 286720,
+          "exact_pixels": 278578,
+          "pixels_over_tolerance": 2488,
+          "agreement_percent": 99.13225446428572,
+          "worst_channel_error": 62,
+          "mean_absolute_channel_error": 0.06109095982142857,
+          "error_bounds": [
+            0,
+            12,
+            639,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 304
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 300
+            },
+            {
+              "tile": [
+                1,
+                0
+              ],
+              "errors": 214
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 208
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 158
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 120
+            },
+            {
+              "tile": [
+                4,
+                4
+              ],
+              "errors": 76
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 66
+            }
+          ]
+        },
+        {
+          "field": 17045,
+          "native_sha256": "81af5912af8ebc70a01b8ba16c5b3a6789b4373f02ed3e83a6e9091cdb709f78",
+          "reference_frame": 4,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-exhibition/reference-ntsc-output/ncaa-cold-ntsc_frame00004.png",
+          "reference_sha256": "73d2cc5920064499ea33d86cd3aec6606db253b644775888318d9fad3f129d78",
+          "pixels": 286720,
+          "exact_pixels": 278566,
+          "pixels_over_tolerance": 2590,
+          "agreement_percent": 99.0966796875,
+          "worst_channel_error": 16,
+          "mean_absolute_channel_error": 0.0599609375,
+          "error_bounds": [
+            0,
+            0,
+            638,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 290
+            },
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 264
+            },
+            {
+              "tile": [
+                1,
+                0
+              ],
+              "errors": 202
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 190
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 152
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 128
+            },
+            {
+              "tile": [
+                3,
+                2
+              ],
+              "errors": 68
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 66
+            }
+          ]
+        },
+        {
+          "field": 17046,
+          "native_sha256": "b12652b55d5da806491beeee1bda06340231fb372de97de5a7d1c4296df4fef4",
+          "reference_frame": 5,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-exhibition/reference-ntsc-output/ncaa-cold-ntsc_frame00005.png",
+          "reference_sha256": "e069e0b7e2703ce4e8ce37b162870d3fb4ca2f974f781da924bd0541c72fc998",
+          "pixels": 286720,
+          "exact_pixels": 278504,
+          "pixels_over_tolerance": 2516,
+          "agreement_percent": 99.12248883928572,
+          "worst_channel_error": 62,
+          "mean_absolute_channel_error": 0.061442057291666664,
+          "error_bounds": [
+            0,
+            2,
+            638,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 308
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 300
+            },
+            {
+              "tile": [
+                1,
+                0
+              ],
+              "errors": 214
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 188
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 168
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 112
+            },
+            {
+              "tile": [
+                4,
+                4
+              ],
+              "errors": 76
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 66
+            }
+          ]
+        },
+        {
+          "field": 17047,
+          "native_sha256": "6f5b0ec38ab1fbf3e1da0051298309ec28d0c35d6d67d9787ce31a7edcee6595",
+          "reference_frame": 6,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-exhibition/reference-ntsc-output/ncaa-cold-ntsc_frame00006.png",
+          "reference_sha256": "77d6fdcf2ad220cafb99a062fcb9123b2be362d74e2f139327e4415c20467505",
+          "pixels": 286720,
+          "exact_pixels": 278620,
+          "pixels_over_tolerance": 2516,
+          "agreement_percent": 99.12248883928572,
+          "worst_channel_error": 15,
+          "mean_absolute_channel_error": 0.059200613839285716,
+          "error_bounds": [
+            0,
+            4,
+            638,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 288
+            },
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 264
+            },
+            {
+              "tile": [
+                1,
+                0
+              ],
+              "errors": 202
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 184
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 154
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 138
+            },
+            {
+              "tile": [
+                3,
+                2
+              ],
+              "errors": 68
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 66
+            }
+          ]
+        },
+        {
+          "field": 17048,
+          "native_sha256": "9fd86b359aacea6d11145c980e83efa65ae3962727ae6aea40f11399f968ff7b",
+          "reference_frame": 7,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-exhibition/reference-ntsc-output/ncaa-cold-ntsc_frame00007.png",
+          "reference_sha256": "24d14ae893fa93abafcd24571ebbc1ee24ac68b0fdf34072a07bf11f4aac3873",
+          "pixels": 286720,
+          "exact_pixels": 278494,
+          "pixels_over_tolerance": 2516,
+          "agreement_percent": 99.12248883928572,
+          "worst_channel_error": 62,
+          "mean_absolute_channel_error": 0.06107700892857143,
+          "error_bounds": [
+            0,
+            0,
+            639,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 304
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 302
+            },
+            {
+              "tile": [
+                1,
+                0
+              ],
+              "errors": 214
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 184
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 150
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 108
+            },
+            {
+              "tile": [
+                4,
+                4
+              ],
+              "errors": 76
+            },
+            {
+              "tile": [
+                3,
+                4
+              ],
+              "errors": 66
+            }
+          ]
+        }
+      ],
+      "minimum_agreement_percent": 99.08272879464286,
+      "maximum_agreement_percent": 99.14481026785714,
+      "ordinary_native_parity": {
+        "route": "exhibition",
+        "images_exact": 8,
+        "pcm_stereo_frames_exact": 6400,
+        "native_runner_sha256": "48d163468a5bd9bba21f52d398cdba7bb682316e8110106ee6aa4ba025ad199e",
+        "capture": "mipmap-reference-exhibition"
+      }
+    },
+    {
+      "route": "older-wide",
+      "initial_native_field": 36894,
+      "source_state": "games/ncaa11/widescreen-field.state",
+      "source_state_sha256": "19d256bd8936bc3e84cb7784fbe50194ab2dcca439f298a550748c1e0c477103",
+      "initial_vram_sha256": "a4e16af3924d30c5514725f549734abdf5598bb439fd914de62b93f41f8a6635",
+      "initial_vram_all_zero": false,
+      "samples": [
+        {
+          "field": 36896,
+          "native_sha256": "39e1439caeac36b4f9a9082f115e4c7041e6c8db1e257e8b59dc849cb2076115",
+          "reference_frame": 1,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-older-wide/reference-ntsc-output/ncaa-cold-ntsc_frame00001.png",
+          "reference_sha256": "c54db1662298e67c6400d0560eeb5317f275542af824f1ed4c9fb0f35b183ebb",
+          "pixels": 286720,
+          "exact_pixels": 281042,
+          "pixels_over_tolerance": 828,
+          "agreement_percent": 99.71121651785714,
+          "worst_channel_error": 124,
+          "mean_absolute_channel_error": 0.029561941964285715,
+          "error_bounds": [
+            0,
+            28,
+            631,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                7,
+                1
+              ],
+              "errors": 108
+            },
+            {
+              "tile": [
+                6,
+                1
+              ],
+              "errors": 96
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 88
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 78
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 62
+            },
+            {
+              "tile": [
+                0,
+                7
+              ],
+              "errors": 56
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 52
+            },
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 44
+            }
+          ]
+        },
+        {
+          "field": 36897,
+          "native_sha256": "75f96c8ca038d8e813c4a4c7e34d55244f40d1aca88ff86a651691652db3abd0",
+          "reference_frame": 2,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-older-wide/reference-ntsc-output/ncaa-cold-ntsc_frame00002.png",
+          "reference_sha256": "65ab1930dba4d1188c995bdd3a47115c9c7aa1dd343b38b4b87d9faf78a05c95",
+          "pixels": 286720,
+          "exact_pixels": 281256,
+          "pixels_over_tolerance": 748,
+          "agreement_percent": 99.73911830357143,
+          "worst_channel_error": 114,
+          "mean_absolute_channel_error": 0.025711495535714286,
+          "error_bounds": [
+            0,
+            12,
+            609,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                7,
+                1
+              ],
+              "errors": 128
+            },
+            {
+              "tile": [
+                6,
+                1
+              ],
+              "errors": 84
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 72
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 68
+            },
+            {
+              "tile": [
+                0,
+                7
+              ],
+              "errors": 56
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 54
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 46
+            },
+            {
+              "tile": [
+                0,
+                6
+              ],
+              "errors": 42
+            }
+          ]
+        },
+        {
+          "field": 36898,
+          "native_sha256": "85faf2fab3f0ad3cb1729b9e9ae812c48c5fef8daba19112bb8da0302da759e9",
+          "reference_frame": 3,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-older-wide/reference-ntsc-output/ncaa-cold-ntsc_frame00003.png",
+          "reference_sha256": "5a8a0a6bb9d7c6aae192da03688f01062c38ea0ca50125e86e96846f24a70fe7",
+          "pixels": 286720,
+          "exact_pixels": 281066,
+          "pixels_over_tolerance": 808,
+          "agreement_percent": 99.71819196428572,
+          "worst_channel_error": 124,
+          "mean_absolute_channel_error": 0.02660435267857143,
+          "error_bounds": [
+            0,
+            28,
+            606,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                7,
+                1
+              ],
+              "errors": 108
+            },
+            {
+              "tile": [
+                6,
+                1
+              ],
+              "errors": 96
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 88
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 76
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 62
+            },
+            {
+              "tile": [
+                0,
+                7
+              ],
+              "errors": 56
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 52
+            },
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 44
+            }
+          ]
+        },
+        {
+          "field": 36899,
+          "native_sha256": "f8ff2f9380ba08ef70e59296ba64d6733b617ddaf3cce84f4fced7f9d2b14a11",
+          "reference_frame": 4,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-older-wide/reference-ntsc-output/ncaa-cold-ntsc_frame00004.png",
+          "reference_sha256": "7a8c4cfff6f19fb6b7869dc90f7b57c2b4f4235e5f2cf51eacc27c8296271ae3",
+          "pixels": 286720,
+          "exact_pixels": 281256,
+          "pixels_over_tolerance": 748,
+          "agreement_percent": 99.73911830357143,
+          "worst_channel_error": 114,
+          "mean_absolute_channel_error": 0.025711495535714286,
+          "error_bounds": [
+            0,
+            12,
+            609,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                7,
+                1
+              ],
+              "errors": 128
+            },
+            {
+              "tile": [
+                6,
+                1
+              ],
+              "errors": 84
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 72
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 68
+            },
+            {
+              "tile": [
+                0,
+                7
+              ],
+              "errors": 56
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 54
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 46
+            },
+            {
+              "tile": [
+                0,
+                6
+              ],
+              "errors": 42
+            }
+          ]
+        },
+        {
+          "field": 36900,
+          "native_sha256": "1eb14d7cb6418dfdde4177fc781c663e5f47b620f0a71f676bc01b172555d1c5",
+          "reference_frame": 5,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-older-wide/reference-ntsc-output/ncaa-cold-ntsc_frame00005.png",
+          "reference_sha256": "151b146b4e80356d91f849080ad97533c09c2280af48a9ffadc2ef5946eaf59a",
+          "pixels": 286720,
+          "exact_pixels": 281066,
+          "pixels_over_tolerance": 808,
+          "agreement_percent": 99.71819196428572,
+          "worst_channel_error": 124,
+          "mean_absolute_channel_error": 0.02660435267857143,
+          "error_bounds": [
+            0,
+            28,
+            606,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                7,
+                1
+              ],
+              "errors": 108
+            },
+            {
+              "tile": [
+                6,
+                1
+              ],
+              "errors": 96
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 88
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 76
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 62
+            },
+            {
+              "tile": [
+                0,
+                7
+              ],
+              "errors": 56
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 52
+            },
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 44
+            }
+          ]
+        },
+        {
+          "field": 36901,
+          "native_sha256": "2d3aa7beac5c1a6ce7315dfa8647626270a36621b073fd11b981bdcfec20430a",
+          "reference_frame": 6,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-older-wide/reference-ntsc-output/ncaa-cold-ntsc_frame00006.png",
+          "reference_sha256": "1af2df4af4a87907bb28cf5931c060e42c84cd45be7d9573a0d0be1aac109b85",
+          "pixels": 286720,
+          "exact_pixels": 281256,
+          "pixels_over_tolerance": 748,
+          "agreement_percent": 99.73911830357143,
+          "worst_channel_error": 114,
+          "mean_absolute_channel_error": 0.025711495535714286,
+          "error_bounds": [
+            0,
+            12,
+            609,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                7,
+                1
+              ],
+              "errors": 128
+            },
+            {
+              "tile": [
+                6,
+                1
+              ],
+              "errors": 84
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 72
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 68
+            },
+            {
+              "tile": [
+                0,
+                7
+              ],
+              "errors": 56
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 54
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 46
+            },
+            {
+              "tile": [
+                0,
+                6
+              ],
+              "errors": 42
+            }
+          ]
+        },
+        {
+          "field": 36902,
+          "native_sha256": "9c43b99ac72e35cb63fbfdc16f9f3a2b7463345e69d95f6e6314ee1eead02263",
+          "reference_frame": 7,
+          "field_offset": 0,
+          "reference_path": "build/mipmap-reference-older-wide/reference-ntsc-output/ncaa-cold-ntsc_frame00007.png",
+          "reference_sha256": "9adb96bcbb8e3ce789fd3875d059d4b4b2e8201779632261b551a3f6caed9c20",
+          "pixels": 286720,
+          "exact_pixels": 281066,
+          "pixels_over_tolerance": 808,
+          "agreement_percent": 99.71819196428572,
+          "worst_channel_error": 124,
+          "mean_absolute_channel_error": 0.02660435267857143,
+          "error_bounds": [
+            0,
+            28,
+            606,
+            447
+          ],
+          "worst_tiles": [
+            {
+              "tile": [
+                7,
+                1
+              ],
+              "errors": 108
+            },
+            {
+              "tile": [
+                6,
+                1
+              ],
+              "errors": 96
+            },
+            {
+              "tile": [
+                8,
+                7
+              ],
+              "errors": 88
+            },
+            {
+              "tile": [
+                9,
+                7
+              ],
+              "errors": 76
+            },
+            {
+              "tile": [
+                7,
+                7
+              ],
+              "errors": 62
+            },
+            {
+              "tile": [
+                0,
+                7
+              ],
+              "errors": 56
+            },
+            {
+              "tile": [
+                3,
+                0
+              ],
+              "errors": 52
+            },
+            {
+              "tile": [
+                2,
+                0
+              ],
+              "errors": 44
+            }
+          ]
+        }
+      ],
+      "minimum_agreement_percent": 99.71121651785714,
+      "maximum_agreement_percent": 99.73911830357143,
+      "ordinary_native_parity": {
+        "route": "older-wide",
+        "images_exact": 8,
+        "pcm_stereo_frames_exact": 6400,
+        "native_runner_sha256": "48d163468a5bd9bba21f52d398cdba7bb682316e8110106ee6aa4ba025ad199e",
+        "capture": "mipmap-reference-older-wide"
+      }
+    }
+  ],
+  "runner_sha256": "742547acb5d635a5a3b3fe35007e7df5c1f82aa5ec72a91b59ac15a49cd35a5f"
+}
