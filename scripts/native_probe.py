@@ -42,6 +42,7 @@ def main():
     parser.add_argument('--record-vu', type=Path, help='Record newly encountered VU programs for AOT compilation')
     parser.add_argument('--widescreen', action='store_true', help='Use 16:9 presentation when booting or loading older snapshots')
     parser.add_argument('--compact-state', action='store_true', help='Keep the output checkpoint as verified lossless gzip')
+    parser.add_argument('--strict-ee', action='store_true', help='Disable EE interpreter fallback; VU/IOP coverage is separate')
     args = parser.parse_args()
     if args.frames <= 60 or args.frame_every <= 0:
         parser.error('frames must exceed 60 and frame-every must be positive')
@@ -85,7 +86,7 @@ def main():
         'PS2_GPU_PROFILE', 'PS2_TIME', 'PS2_WATCH', 'PS2_VU_RECORD',
         'PS2_DUMP_AUDIO', 'PS2_SPU2_LEVELS', 'PS2_SPU2_COUNT', 'PS2_SPU2_MUTE'
     ) if key in env}
-    recorded_env['PS2_INTERP'] = '1'
+    recorded_env['PS2_INTERP'] = '0' if args.strict_ee else '1'
     if args.record_vu:
         args.record_vu = args.record_vu.resolve()
         args.record_vu.mkdir(parents=True, exist_ok=True)

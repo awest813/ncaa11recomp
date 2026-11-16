@@ -1,0 +1,3 @@
+# Runtime-generated asset reader code; preceding words are mutable data.
+# Preserve the executable range rather than capturing its whole 16 KiB unit.
+01a87400 4c00 exact

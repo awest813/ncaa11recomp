@@ -1,4 +1,5 @@
 #include "raster.hpp"
+#include "texcoord.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -78,15 +79,13 @@ std::uint32_t fetch(const Setup &s, int x, int y) {
 }
 
 std::uint32_t sample(const Setup &s, float u, float v) {
-    if (!s.bilinear) return fetch(s, static_cast<int>(std::floor(u)), static_cast<int>(std::floor(v)));
-    u -= 0.5f;
-    v -= 0.5f;
-    const int x0 = static_cast<int>(std::floor(u)), y0 = static_cast<int>(std::floor(v));
+    if (!s.bilinear) return fetch(s, texcoord::nearest(u), texcoord::nearest(v));
+    const auto cu = texcoord::linear(u), cv = texcoord::linear(v);
+    const auto x0 = cu.base, y0 = cv.base;
     // GS filtering keeps four fractional coordinate bits and truncates each
     // horizontal/vertical lerp. Floating weights plus final rounding share a
     // visible error with the GPU path, despite CPU/GPU agreement.
-    const unsigned fx = static_cast<unsigned>((u - static_cast<float>(x0)) * 16.0f);
-    const unsigned fy = static_cast<unsigned>((v - static_cast<float>(y0)) * 16.0f);
+    const unsigned fx = cu.fraction, fy = cv.fraction;
     const std::uint32_t c00 = fetch(s, x0, y0), c10 = fetch(s, x0 + 1, y0), c01 = fetch(s, x0, y0 + 1), c11 = fetch(s, x0 + 1, y0 + 1);
     std::uint32_t out = 0;
     for (int ch = 0; ch < 32; ch += 8) {

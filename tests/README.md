@@ -26,6 +26,10 @@ trigger pressure, then checks actual SIO2 replies for both ports. It needs no
 window or physical gamepad; physical device and live window checks remain
 separate. Set `SDL2_DIR` when configuring to enable this test.
 The GPU/reference raster test skips explicitly if no adapter is available.
+`code_windows` checks legacy aligned captures and word-aligned `exact` ranges,
+including an actual synthetic ELF/RAM capture whose checksum excludes mutable
+neighboring data. Exact ranges are useful for runtime-generated code that shares
+a 16 KiB unit with writable objects; integrity guards remain enabled.
 The browser audio and input tests run the embedded handlers from `web/shell.html`
 under Node, without game files:
 
@@ -281,3 +285,14 @@ texture colors. The prior weights darken equal colors by one; keeping only
 integer F also fails the gradient anchors. The fixture manifest pins source,
 private harness and numeric output hashes. General scanline/subpixel stepping
 and console capture qualification remain outside this component coverage.
+
+
+`gs_coordinates`, `gs_coordinates_gpu` and `gs_coordinates_direct_gpu` each
+check 41,488 sample outputs plus two framebuffer-feedback cases. Golden values
+come from independently executed SIMD float-to-fixed conversion, integer bias,
+shifts and four-bit lerps. Cases include adjacent floats at fractional
+boundaries, signed conversion limits, all wrap modes and repeated extreme
+batches. The GPU tests exercise both predecoded (144 dispatches) and direct
+texture access. Feedback cases independently expose stale reads with the old
+host hazard bounds. See `fixtures/gs-coordinates-reference.json` for pinned
+sources, fixture hashes and the component proxy's hardware limitations.

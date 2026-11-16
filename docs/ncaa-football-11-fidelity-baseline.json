@@ -2,7 +2,7 @@
   "target_rendering_percent": 99,
   "reference_kind": "internal_cpu_rasterizer_diagnostic",
   "hardware_rendering_accuracy_proven": false,
-  "independent_reference_status": "Bilinear and fog SIMD component proxies established; independent full-frame corpus not yet established",
+  "independent_reference_status": "Bilinear, fog and signed-coordinate SIMD component proxies established; independent full-frame corpus not yet established",
   "rgb_channel_tolerance": 2,
   "renderer_samples": [
     {
@@ -42,7 +42,7 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 43,
+    "all_ctest_groups": 47,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
@@ -173,8 +173,8 @@
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "92b38e61f8e1ce14d541c2dbbea7da2b95756623c15b5aae6157f1d36f3b3409",
-  "web_wasm_sha256": "bdc2d09e90b39fc4a5abe421fd14ae4a2e8f141789b25cf79047162c122dd7c4",
+  "native_runner_sha256": "b0e1d62bceb57d0ff09301faf7b7487f2e7d4550926d67971d1db2a8196fe4b2",
+  "web_wasm_sha256": "4c3afbfb3501c177ee8c422ca481bff6be899cbd54ae13412166225e03c0f6d7",
   "headless_diagnostic": {
     "report": "games/ncaa11/gs-fog-headless-timing.json",
     "after_mean_ms_per_field": 9.475000000000001,
@@ -220,7 +220,7 @@
     "interactive_window_verified": false
   },
   "independent_gs_reference_setup": {
-    "status": "runner unavailable; independent bilinear and fog SIMD component comparisons executed",
+    "status": "runner unavailable; independent bilinear, fog and signed-coordinate SIMD component comparisons executed",
     "project": "PCSX2",
     "version": "v2.8.2",
     "official_macos_archive_sha256": "3ed9eb40a33eae67134142c24255a079be444f0616ca29575a04a37981f7d426",
@@ -316,6 +316,61 @@
     "arbitrary_scanline_stepping_qualified": false
   },
   "release_candidate": {
+    "archive": "build/ncaa11-launcher-coordinates-readers.tar.gz",
+    "archive_bytes": 16996061,
+    "archive_sha256": "cf07957afa60baba3db557a5e19dd43f679835985874ed54a19389a2a9a17833",
+    "public_directory": "build/deploy-ncaa11-coordinates-readers/public",
+    "iso_only": true,
+    "preloaded_bytes": 161,
+    "snapshot_version": 13,
+    "static_http_and_manifest_checks_passed": true,
+    "checked_files": [
+      "_headers",
+      "index.html",
+      "ps2web.data",
+      "ps2web.data.gz",
+      "ps2web.html",
+      "ps2web.js",
+      "ps2web.js.gz",
+      "ps2web.wasm",
+      "ps2web.wasm.gz"
+    ],
+    "interactive_browser_qualified": false,
+    "published": false
+  },
+  "coordinates_reference": {
+    "manifest": "tests/fixtures/gs-coordinates-reference.json",
+    "reference_coordinate_pairs": 1569,
+    "reference_rgba_samples": 12552,
+    "sample_comparisons_per_backend": 41488,
+    "feedback_cases_per_backend": 2,
+    "backends": [
+      "cpu",
+      "gpu_decoded",
+      "gpu_direct"
+    ],
+    "predecoded_dispatches": 144,
+    "hardware_accuracy_proven": false,
+    "game_frames_and_pcm_unchanged": true
+  },
+  "native_ee_coverage": {
+    "image": "01A87400_E94559E4",
+    "base": "0x01A87400",
+    "bytes": 19456,
+    "compiled_instructions": 1409,
+    "observed_entry_roots": 5,
+    "strict_ee_cold_boot_fields": 1200,
+    "strict_ee_stadium_fields": 1800,
+    "strict_ee_reload_fields": 120,
+    "comparison": "games/ncaa11/reader-exact-final-comparison.json",
+    "all_game_modes_qualified": false,
+    "vu_iop_interpreter_free_proven": false,
+    "matched_pcm_stereo_frames": 96000,
+    "matched_render_captures": 4,
+    "state_equal_except_cpu_base_and_crc": true,
+    "memory_card_unchanged": true
+  },
+  "previous_release_candidate": {
     "archive": "build/ncaa11-launcher-gs-fidelity.tar.gz",
     "archive_bytes": 17101224,
     "archive_sha256": "9001368cea9a6a203e29d99e49b0ccdbabab53c19aedd0ae61ccf755fbb051b6",

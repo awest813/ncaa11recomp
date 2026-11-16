@@ -606,16 +606,24 @@ fn convert(s: Setup, raw: u32) -> u32 {
     }
 }
 
+fn texture_fixed(value: f32) -> i32 {
+    let scaled = value * 65536.0;
+    if (!(scaled >= -2147483648.0 && scaled < 2147483648.0)) {
+        return bitcast<i32>(0x80000000u);
+    }
+    return i32(scaled);
+}
+
 fn sample(s: Setup, uin: f32, vin: f32, k: u32) -> u32 {
     if (!has(s, F_BILINEAR)) {
-        return fetch(s, i32(floor(uin)), i32(floor(vin)), k);
+        return fetch(s, texture_fixed(uin) >> 16u, texture_fixed(vin) >> 16u, k);
     }
-    let u = uin - 0.5;
-    let v = vin - 0.5;
-    let x0 = i32(floor(u));
-    let y0 = i32(floor(v));
-    let fx = u32((u - f32(x0)) * 16.0);
-    let fy = u32((v - f32(y0)) * 16.0);
+    let u = bitcast<u32>(texture_fixed(uin)) - 0x8000u;
+    let v = bitcast<u32>(texture_fixed(vin)) - 0x8000u;
+    let x0 = bitcast<i32>(u) >> 16u;
+    let y0 = bitcast<i32>(v) >> 16u;
+    let fx = (u >> 12u) & 15u;
+    let fy = (v >> 12u) & 15u;
     return blend4(fetch(s, x0, y0, k), fetch(s, x0 + 1, y0, k), fetch(s, x0, y0 + 1, k), fetch(s, x0 + 1, y0 + 1, k), fx, fy);
 }
 

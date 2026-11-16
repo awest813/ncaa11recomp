@@ -9,6 +9,23 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+Signed texture coordinates now convert through 16.16 integers before nearest
+sampling or the bilinear half-texel bias. Both renderers pass 41,488 sample
+comparisons and two framebuffer-feedback checks per backend against independent
+SIMD observations. The GPU hazard tracker flushes conservatively when conversion
+or bias wraps. All 47 CTest groups and the rebuilt Web snapshot validator pass.
+
+Five observed runtime-generated EE asset-reader entries now compile ahead of
+time. A bounded code capture excludes adjacent mutable data while retaining
+all code-window integrity checks. Strict EE runs pass cold boot (1,200 fields),
+stadium play (1,800 fields) and snapshot reload (120 fields). A matched 120-field
+run preserves four render captures and 96,000 stereo PCM frames exactly; state
+differs only in module-dispatch bookkeeping. This establishes native EE coverage
+for those routes; other modes and VU/IOP fallback remain separate gates. The
+updated ISO-only candidate is `build/deploy-ncaa11-coordinates-readers/public`.
+It passes static packaging checks but remains unpublished and needs interactive
+qualification. Current evidence is recorded in the fidelity baseline.
+
 Fog blending now keeps weights summing to 256 and retains seven fractional
 bits of interpolated F. The former code darkened equal source/fog colors by
 one and discarded fractional gradients. Each renderer passes 55,296 independent

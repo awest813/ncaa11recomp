@@ -2,8 +2,8 @@
 
 Current target: native execution/native-speed play, 99% rendering accuracy,
 audio accuracy, then readiness for modern logos/uniforms and 720p menu art.
-The browser and desktop builds remain under validation while the intended
-meaning of “native” is clarified. Online play is excluded. Existing offline-mode
+The browser and desktop builds remain under validation for compiled execution
+and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
 ## Current evidence and gates
@@ -13,7 +13,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
-| Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
+| Native execution and speed | Apple M1 and Web/Wasm builds succeed; strict EE cold boot, stadium and reload routes pass with five generated asset-reader entries compiled | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
 | Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.320% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
@@ -482,3 +482,53 @@ temporary localhost server, which is closed after validation. No ISO, boot ELF,
 card or snapshot is bundled. This candidate is not published or interactively
 qualified; the earlier verified release remains available. Provenance and
 archive hash: `games/ncaa11/gs-fidelity-release-candidate.json`.
+
+
+## Signed texture coordinates and native asset readers
+
+Nearest sampling and bilinear filtering now convert coordinates to signed
+16.16 before shifting, biasing or extracting four-bit fractions. Floating
+half-texel subtraction could round a fraction up to 16 beside a boundary;
+large coordinates also disagreed with the independently executed SIMD
+conversion. The CPU, decoded GPU and direct GPU each pass 41,488 sample
+comparisons plus two framebuffer-feedback checks. The enabled GPU run performs
+144 texture-decode dispatches. The new coordinate mapping also requires the
+host feedback hazard tracker to flush conservatively outside its bounded
+coordinate range: the old tracker can read stale framebuffer texels with the
+new shader. This tracker does not control the full-texture pre-decoder.
+Numeric fixture provenance and limitations are pinned in
+`tests/fixtures/gs-coordinates-reference.json`. These tests qualify component
+behavior against an emulator SIMD proxy, not the PS2 divider, nonfinite GPU
+arithmetic, arbitrary scanline stepping or complete hardware frames.
+
+The canonical stadium snapshot previously stopped immediately in strict EE
+mode at `0x01A88600`. Capturing runtime-generated asset-reader code now compiles
+five observed roots and 1,409 instructions. Its final window starts at
+`0x01A87400`, contains `0x4C00` bytes and hashes to image
+`01A87400_E94559E4`. A broader trial included neighboring mutable data and
+correctly tripped code guards later in play. The bounded capture excludes that
+data; no code-integrity checks were disabled. `scripts/windows.py` accepts
+`base size exact` in the tracked `games/ncaa11/windows.txt`; ordinary two-column
+windows retain the previous 16 KiB base alignment. The captured game-code image
+and generated C++ remain local ignored inputs, not repository assets.
+
+With `scripts/native_probe.py --strict-ee`, `PS2_INTERP=0` disables EE fallback.
+The final native build passes 1,200 cold-boot fields, stadium fields
+19,320–21,120 and a reload from 21,060 through 21,180, without interpreted EE
+entries. The old binary fails the same strict stadium start. A matched
+120-field before/after route has identical four rendered PPMs and 96,000 stereo
+PCM frames (SHA-256 `2e348ab69191a3fe29809bdbd06260a08b3ca65edf056aaecaf43e2dfd9f6591`).
+Its checkpoint differs only at `Cpu.base`, the native module-dispatch field,
+and the enclosing CRC; every other state byte agrees. The isolated card hash
+is unchanged. Evidence: `games/ncaa11/reader-exact-final-comparison.json` and
+`probes/reader-exact-final-{match,long,coldboot,reload}/report.json`.
+This covers these EE routes, not all game modes, VU/IOP execution or live speed.
+
+All 47 CTest groups pass. Native and Web builds and the built HTML snapshot
+validator pass with snapshot version 13 unchanged. The updated ISO-only
+candidate is `build/deploy-ncaa11-coordinates-readers/public`, archived as
+`build/ncaa11-launcher-coordinates-readers.tar.gz`. Manifest hashes, isolation
+and Wasm MIME headers, and missing-game-data 404s pass on a temporary localhost
+server. It contains 161 bytes of preload metadata, no ISO/ELF/card/snapshot,
+and remains unpublished and unqualified in an interactive browser. Private
+package evidence: `games/ncaa11/coordinate-reader-release-candidate.json`.

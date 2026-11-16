@@ -1,4 +1,5 @@
 #include "gpu.hpp"
+#include "../texcoord.hpp"
 #include "ps2/system.hpp"
 #include "ps2/video.hpp"
 
@@ -1102,7 +1103,7 @@ bool texel_rect(const std::uint32_t *setup, const Vertex *v, int count, std::uin
             u = v[i].s / q * static_cast<float>(tw);
             t = v[i].t / q * static_cast<float>(th);
         }
-        if (!std::isfinite(u) || !std::isfinite(t)) return false;
+        if (!texcoord::bounded_footprint(u) || !texcoord::bounded_footprint(t)) return false;
         u0 = std::min(u0, u);
         u1 = std::max(u1, u);
         v0 = std::min(v0, t);

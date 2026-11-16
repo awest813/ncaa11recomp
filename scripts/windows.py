@@ -27,6 +27,8 @@ exactly the image the game was running when it called the missing entry.
                                      a loader copies past the executable, which
                                      no segment announces; the image is always
                                      the whole listed size
+                                     Add "exact" to retain a word-aligned base
+                                     instead of rounding it to a 16 KiB unit.
 """
 import binascii
 import os
@@ -139,10 +141,21 @@ def disc_images(wins, path, outdir):
 
 def extra_windows(path):
     out = []
-    for line in open(path):
+    with open(path) as source:
+        lines = source.readlines()
+    for line in lines:
         words = line.split('#', 1)[0].split()
+        if not words:
+            continue
         if len(words) == 2:
             out.append((int(words[0], 16) & ~(UNIT - 1), int(words[1], 16)))
+        elif len(words) == 3 and words[2] == 'exact':
+            base, size = (int(v, 16) for v in words[:2])
+            if base < 0 or size <= 0 or (base | size) & 3:
+                raise ValueError('exact code windows need a nonnegative word-aligned base and positive word-aligned size')
+            out.append((base, size))
+        else:
+            raise ValueError('expected base size [exact] in code window list')
     return out
 
 
