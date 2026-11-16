@@ -14,7 +14,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
-| Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.184% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
+| Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.320% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -109,7 +109,7 @@ CPU renderer. A proxy result must remain labeled as such.
 The independent reference corpus is not established yet. CPU/GPU agreement
 already exceeds 99% in the four stadium samples, but both implementations can
 share a hardware error. The remaining pixels also include significant local
-errors, with worst-channel differences up to 85. This cannot be reported as
+errors, with worst-channel differences up to 86. This cannot be reported as
 “99% console rendering accuracy.”
 
 Build coverage across menu text/icons and models; uniforms and skin; field lines
@@ -433,3 +433,52 @@ Means of 9.525 before and 9.545 after do not establish a meaningful speed change
 No audio playback, window surface or frame readback is active in those trials;
 interactive native speed remains unproven. Report:
 `games/ncaa11/gs-filter-headless-timing.json`. The Mac remains locked on recheck.
+
+## Fog color and interpolation precision
+
+The old CPU and GPU fog weights summed to 255 but were divided by 256. This
+darkened even equal source/fog colors: white became RGB 254 instead of 255.
+The corrected integer-vertex weights sum to 256. Interpolated F also retains
+seven fractional bits, matching the reference vertex scaling and SIMD multiply;
+rounding F down to an integer before blending loses gradient detail. RGB uses
+those weights, while alpha remains unchanged. The state format stays version 13.
+
+The private reference executes the unmodified `GSVector4i::lerp16<0>` and
+`mix16` methods, with the reference's factor scaling. It supplies 18,432 numeric
+results across 36 source/fog colors, all 256 integer factors and 256 positions
+along a linear fractional gradient. Each renderer checks 55,296 values through
+points, a horizontal line and a triangle's top row, both with vertex colors
+and textured decal colors. Different vertex/texture alpha values check that
+textured alpha is retained through fog. Arbitrary scanline stepping and subpixel
+interpolation are not fully qualified by these anchors. Provenance is pinned in
+`tests/fixtures/gs-fog-reference.json`. The original paths fail the white-color
+case; an intermediate integer-only fix fails the fractional gradient at x=2
+(expected RGB 1, actual 0). References:
+[vertex scaling](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/GS/Renderers/SW/GSRendererSW.cpp),
+[fog SIMD operation](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/GS/Renderers/SW/GSDrawScanline.cpp).
+
+The four stadium fields now differ internally in 1,856/1,950/1,790/1,826 of
+286,720 pixels, with the same RGB tolerance of two. Their minimum agreement is
+99.319894%; worst channel errors remain 54/86/33/28. These numbers describe
+CPU/GPU agreement, not independent full-frame or console accuracy. The matched
+96,000-frame PCM and the isolated card remain identical. Evidence:
+`games/ncaa11/gs-fog-field-comparison.json` and `gs-fog-fixed-after`. The earlier
+`gs-fog-after` probe used only the intermediate integer-weight correction and
+is not the final renderer. All 43 CTest groups, the native/Web builds and the
+built snapshot validator pass.
+
+Four isolated headless fog timing trials, before/after/after/before, measure
+9.49/9.49/9.46/9.50 ms per field over 600 timed fields each. Means of 9.495 before
+and 9.475 after do not establish a meaningful speed change. This diagnostic
+still excludes window presentation, frame readback and audio playback. Report:
+`games/ncaa11/gs-fog-headless-timing.json`.
+
+The latest build is also staged as the ISO-only launcher candidate under
+`build/deploy-ncaa11-gs-fidelity/public`, with archive
+`build/ncaa11-launcher-gs-fidelity.tar.gz`. Packaging checks permit only launcher
+artifacts; the preload is 161 bytes of boot/build metadata. Every manifest
+hash, the required isolation/MIME headers and real 404s for game data pass on a
+temporary localhost server, which is closed after validation. No ISO, boot ELF,
+card or snapshot is bundled. This candidate is not published or interactively
+qualified; the earlier verified release remains available. Provenance and
+archive hash: `games/ncaa11/gs-fidelity-release-candidate.json`.

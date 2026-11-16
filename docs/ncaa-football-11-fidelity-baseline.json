@@ -2,39 +2,39 @@
   "target_rendering_percent": 99,
   "reference_kind": "internal_cpu_rasterizer_diagnostic",
   "hardware_rendering_accuracy_proven": false,
-  "independent_reference_status": "Bilinear SIMD component proxy established; independent full-frame corpus not yet established",
+  "independent_reference_status": "Bilinear and fog SIMD component proxies established; independent full-frame corpus not yet established",
   "rgb_channel_tolerance": 2,
   "renderer_samples": [
     {
       "field": 19350,
       "pixels": 286720,
-      "pixels_over_tolerance": 2228,
+      "pixels_over_tolerance": 1856,
       "worst_channel_error": 54,
-      "agreement_percent": 99.22293526785714
+      "agreement_percent": 99.35267857142857
     },
     {
       "field": 19380,
       "pixels": 286720,
-      "pixels_over_tolerance": 2340,
-      "worst_channel_error": 85,
-      "agreement_percent": 99.18387276785714
+      "pixels_over_tolerance": 1950,
+      "worst_channel_error": 86,
+      "agreement_percent": 99.31989397321429
     },
     {
       "field": 19410,
       "pixels": 286720,
-      "pixels_over_tolerance": 2330,
-      "worst_channel_error": 32,
-      "agreement_percent": 99.18736049107143
+      "pixels_over_tolerance": 1790,
+      "worst_channel_error": 33,
+      "agreement_percent": 99.37569754464286
     },
     {
       "field": 19440,
       "pixels": 286720,
-      "pixels_over_tolerance": 2322,
-      "worst_channel_error": 27,
-      "agreement_percent": 99.19015066964286
+      "pixels_over_tolerance": 1826,
+      "worst_channel_error": 28,
+      "agreement_percent": 99.36314174107143
     }
   ],
-  "worst_sample_agreement_percent": 99.18387276785714,
+  "worst_sample_agreement_percent": 99.31989397321429,
   "source_state": "games/ncaa11/shortgame-field.state.gz",
   "source_state_sha256": "56df84f470cfdcd00a93ddc2e1bb52183a3cfc9558a75be2c9e0cacb8d925443",
   "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
@@ -42,7 +42,7 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 41,
+    "all_ctest_groups": 43,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
@@ -162,8 +162,8 @@
     "host/main.cpp": "a1931ea0ef631bcf96cf3b7ae8f29f4b5dd00fec9ff93e3c43f3f481b9f96360",
     "runtime/include/ps2/state_file.hpp": "055e5c25d69399a48b71f8381f49b5ca465da81b467158d92c60dbc292cdc0bc",
     "web/shell.html": "7835a3b0c5d9f4ed84a8ec3c7f43075d91915c10febbb7d5e1dd01ac1e8e9bea",
-    "runtime/src/gs/raster.cpp": "40a287c3d75aef1eb796a66b898048ce713bd4c653043a4cc2e1a4cfc3292bc6",
-    "runtime/src/gs/gpu/gs.wgsl": "e403de5ac5a07a720136c8c3b422ebcc82213e5faaaa4f41e38f14ca9ca3a1cd"
+    "runtime/src/gs/raster.cpp": "af27ddf1c3ce60df8e6474e937ea637fc3f5f722ff59535e2bc9a66b073952d0",
+    "runtime/src/gs/gpu/gs.wgsl": "9daeb6a2d70befa0aa4c53aff787717a11d3c7c4f604eb969f2942590bcf00f7"
   },
   "pending": [
     "independent console rendering reference corpus",
@@ -173,12 +173,12 @@
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "0135d5d71e6207224dd234943ae76d7c95a7a4887f6cb6ad775b7dc79811e7e4",
-  "web_wasm_sha256": "1ce389ef5eab50b1ce5220263587fe897e268324b817f34a767919ca0dcc96c1",
+  "native_runner_sha256": "92b38e61f8e1ce14d541c2dbbea7da2b95756623c15b5aae6157f1d36f3b3409",
+  "web_wasm_sha256": "bdc2d09e90b39fc4a5abe421fd14ae4a2e8f141789b25cf79047162c122dd7c4",
   "headless_diagnostic": {
-    "report": "games/ncaa11/gs-filter-headless-timing.json",
-    "after_mean_ms_per_field": 9.545,
-    "before_mean_ms_per_field": 9.524999999999999,
+    "report": "games/ncaa11/gs-fog-headless-timing.json",
+    "after_mean_ms_per_field": 9.475000000000001,
+    "before_mean_ms_per_field": 9.495000000000001,
     "trials_per_build": 2,
     "trial_order": [
       "before",
@@ -189,7 +189,8 @@
     "timed_fields_each": 600,
     "audio_playback": false,
     "surface_presentation": false,
-    "interactive_speed_proven": false
+    "interactive_speed_proven": false,
+    "measured_runner_sha256": "92b38e61f8e1ce14d541c2dbbea7da2b95756623c15b5aae6157f1d36f3b3409"
   },
   "fifo_headless_diagnostic": {
     "report": "games/ncaa11/native-headless-fifo-timing.json",
@@ -219,7 +220,7 @@
     "interactive_window_verified": false
   },
   "independent_gs_reference_setup": {
-    "status": "runner unavailable; independent bilinear SIMD component comparison executed",
+    "status": "runner unavailable; independent bilinear and fog SIMD component comparisons executed",
     "project": "PCSX2",
     "version": "v2.8.2",
     "official_macos_archive_sha256": "3ed9eb40a33eae67134142c24255a079be444f0616ca29575a04a37981f7d426",
@@ -270,5 +271,60 @@
     "game_comparison": "games/ncaa11/gs-filter-field-comparison.json",
     "game_pcm_identical": true,
     "snapshot_version_unchanged": 13
+  },
+  "renderer_samples_after_fixed_bilinear": [
+    {
+      "field": 19350,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2228,
+      "worst_channel_error": 54,
+      "agreement_percent": 99.22293526785714
+    },
+    {
+      "field": 19380,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2340,
+      "worst_channel_error": 85,
+      "agreement_percent": 99.18387276785714
+    },
+    {
+      "field": 19410,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2330,
+      "worst_channel_error": 32,
+      "agreement_percent": 99.18736049107143
+    },
+    {
+      "field": 19440,
+      "pixels": 286720,
+      "pixels_over_tolerance": 2322,
+      "worst_channel_error": 27,
+      "agreement_percent": 99.19015066964286
+    }
+  ],
+  "fog_reference": {
+    "manifest": "tests/fixtures/gs-fog-reference.json",
+    "reference_filtered_samples": 18432,
+    "cpu_comparisons": 55296,
+    "gpu_comparisons": 55296,
+    "interpolated_fractional_bits_retained": 7,
+    "integer_weights_sum": 256,
+    "hardware_accuracy_proven": false,
+    "game_comparison": "games/ncaa11/gs-fog-field-comparison.json",
+    "game_pcm_identical": true,
+    "memory_card_unchanged": true,
+    "arbitrary_scanline_stepping_qualified": false
+  },
+  "release_candidate": {
+    "archive": "build/ncaa11-launcher-gs-fidelity.tar.gz",
+    "archive_bytes": 17101224,
+    "archive_sha256": "9001368cea9a6a203e29d99e49b0ccdbabab53c19aedd0ae61ccf755fbb051b6",
+    "public_directory": "build/deploy-ncaa11-gs-fidelity/public",
+    "iso_only": true,
+    "preloaded_bytes": 161,
+    "snapshot_version": 13,
+    "static_http_and_manifest_checks_passed": true,
+    "interactive_browser_qualified": false,
+    "published": false
   }
 }

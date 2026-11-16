@@ -9,7 +9,16 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
-Both renderers now quantize bilinear texture weights to four fractional bits
+Fog blending now keeps weights summing to 256 and retains seven fractional
+bits of interpolated F. The former code darkened equal source/fog colors by
+one and discarded fractional gradients. Each renderer passes 55,296 independent
+SIMD comparisons across point/line/triangle and textured/untextured cases,
+including preserved alpha. All 43 CTest groups pass; native/Web builds and the
+built snapshot validator pass. Current stadium samples agree internally at
+99.320% or better, with unchanged PCM and card. Independent full-frame and
+console qualification remain open.
+
+Both renderers also quantize bilinear texture weights to four fractional bits
 and truncate after each interpolation stage. The previous floating filter
 shared an error that internal CPU/GPU agreement could not reveal. All 46,080
 samples on each of the CPU, decoded-GPU and direct-GPU paths match independently

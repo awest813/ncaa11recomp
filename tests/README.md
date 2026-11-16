@@ -273,3 +273,11 @@ The old CPU and GPU paths both round 0→255 at 1/16 to 16 instead of 15.
 The fixture manifest pins the reference headers, private harness and numeric
 results. This qualifies the sampled filter component against an emulator proxy,
 not complete game frames or console hardware.
+
+`gs_fog` and `gs_fog_gpu` each check 55,296 outputs against independently
+executed SIMD fog operations: 36 RGB/alpha color sets, all 256 integer F values,
+and a fractional gradient, through points, lines and triangles with vertex or
+texture colors. The prior weights darken equal colors by one; keeping only
+integer F also fails the gradient anchors. The fixture manifest pins source,
+private harness and numeric output hashes. General scanline/subpixel stepping
+and console capture qualification remain outside this component coverage.

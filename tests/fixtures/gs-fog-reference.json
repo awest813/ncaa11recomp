@@ -1,0 +1,33 @@
+{
+  "classification": "independently executed emulator SIMD component proxy, not console capture or full-frame corpus",
+  "source_urls": [
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/GS/Renderers/SW/GSDrawScanline.cpp",
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/GS/GSVector4i.h",
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/GS/Renderers/SW/GSRendererSW.cpp"
+  ],
+  "source_sha256": {
+    "GSDrawScanline.cpp": "49c0c51546f31d357518b3a6de993263e8efc2d34f8fb2f1142cbbca77e8dd75",
+    "GSVector4i.h": "f469fab789fd335e9544149eccd00bb20ab4e39566d1ca1df573fa2cdf049992",
+    "GSRendererSW.cpp": "61016efbbd3b3ef60b9df9f9fc5b658f16d30ab525d592f256699a1c357b3570"
+  },
+  "methods_executed": [
+    "GSVector4i::lerp16<0>",
+    "GSVector4i::modulate16<0>",
+    "GSVector4i::mix16"
+  ],
+  "reference_filtered_samples": 18432,
+  "runtime_samples_per_backend": 55296,
+  "coverage": "36 source/fog colors; every integer F factor 0..255 and 256 positions along a fractional F=0..255 gradient; RGB and retained alpha; untextured and textured decal inputs; point, horizontal line and top row of a linear triangle. Arbitrary scanline stepping and subpixel interpolation remain unqualified.",
+  "fog_factor_scaling": "F*128 as in GSRendererSW s_pos_scale. Fractional gradient weights floor(255*x/2), as for a 256-pixel F=0..255 line; SIMD high multiply implements division by 32768.",
+  "private_harness_sha256": "b5f0f78ffad125152944b9e2dd60f38f0ddc900ffe298ce8ad47dad7095ad601",
+  "golden_fixture_sha256": "dd28a56580d3e71c4a1de8202cc9a52e2a5a649873ae5d43837303970fb039a0",
+  "prior_runtime_negative_control": {
+    "CPU": "white source and fog, factor 0: expected FFFFFFFF got FFFEFEFE",
+    "GPU": "white source and fog, factor 0: expected FFFFFFFF got FFFEFEFE"
+  },
+  "hardware_accuracy_proven": false,
+  "integer_only_intermediate_negative_control": {
+    "CPU": "untextured fog gradient pattern 2 x=2: expected 80010101 got 80000000",
+    "GPU": "untextured fog gradient pattern 2 x=2: expected 80010101 got 80000000"
+  }
+}

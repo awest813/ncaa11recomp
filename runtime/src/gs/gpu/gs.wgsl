@@ -801,13 +801,13 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
         }
     }
     if (has(s, F_FGE)) {
-        let f = i32(at.f);
+        let f = i32(at.f * 128.0);
         let fr = i32(s.fogcol & 0xFFu);
         let fg = i32((s.fogcol >> 8u) & 0xFFu);
         let fb = i32((s.fogcol >> 16u) & 0xFFu);
-        r = (f * r + (255 - f) * fr) >> 8u;
-        g = (f * g + (255 - f) * fg) >> 8u;
-        b = (f * b + (255 - f) * fb) >> 8u;
+        r = (f * r + (32768 - f) * fr) >> 15u;
+        g = (f * g + (32768 - f) * fg) >> 15u;
+        b = (f * b + (32768 - f) * fb) >> 15u;
     }
 
     var write_fb = true;

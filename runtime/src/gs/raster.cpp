@@ -193,11 +193,13 @@ void plot(const Setup &s, int x, int y, const Attr &at) {
         }
     }
     if (s.fge) {
-        const int f = static_cast<int>(at.f);
+        // Preserve the seven fractional bits of interpolated F. Integer-only
+        // weights lose smooth gradients even when vertex endpoints agree.
+        const int f = static_cast<int>(at.f * 128.0f);
         const int fr = static_cast<int>(s.fogcol & 0xFFu), fg = static_cast<int>((s.fogcol >> 8) & 0xFFu), fb = static_cast<int>((s.fogcol >> 16) & 0xFFu);
-        r = (f * r + (255 - f) * fr) >> 8;
-        g = (f * g + (255 - f) * fg) >> 8;
-        b = (f * b + (255 - f) * fb) >> 8;
+        r = (f * r + (32768 - f) * fr) >> 15;
+        g = (f * g + (32768 - f) * fg) >> 15;
+        b = (f * b + (32768 - f) * fb) >> 15;
     }
 
     bool write_fb = true, write_z = !s.zmsk, write_alpha = true;
