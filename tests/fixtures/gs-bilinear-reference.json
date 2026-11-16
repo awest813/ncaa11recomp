@@ -1,0 +1,31 @@
+{
+  "classification": "independently executed emulator SIMD component proxy, not console capture or full-frame corpus",
+  "source_urls": [
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/GS/Renderers/SW/GSDrawScanline.cpp",
+    "https://raw.githubusercontent.com/PCSX2/pcsx2/master/pcsx2/GS/GSVector4i.h"
+  ],
+  "source_sha256": {
+    "GSDrawScanline.cpp": "49c0c51546f31d357518b3a6de993263e8efc2d34f8fb2f1142cbbca77e8dd75",
+    "GSVector4i.h": "f469fab789fd335e9544149eccd00bb20ab4e39566d1ca1df573fa2cdf049992",
+    "GSVector.h": "d367b3833de9cacb4f62e785d7d7bb0482509c95c699603e4f93f16eb4d80f03"
+  },
+  "method_executed": "unmodified GSVector4i::lerp16_4 via the complete reference header; three two-tap lerps per RGBA sample",
+  "execution_architecture": "x86_64 SSE4.1, Rosetta on Apple M1",
+  "controlled_parts": "36 synthetic four-texel RGBA neighborhoods and all 16x16 bilinear fractions. UV/STQ mapping and wrap-edge placement are host test setup, not independently replayed GS packets.",
+  "reference_filtered_samples": 9216,
+  "runtime_samples_per_backend": 46080,
+  "coordinate_modes": [
+    "UV exact fractions",
+    "STQ exact fractions with Q=0.5",
+    "STQ sub-1/16 fractions with Q=2",
+    "negative STQ repeat edge",
+    "UV repeat edge"
+  ],
+  "golden_fixture_sha256": "0f1bb19787701ca983d45f2419e4e40d543a83474676a710d5b131a225b8856e",
+  "private_harness_sha256": "b602d78ddf28f2b2dca1f1c70df43d8c9262121d35db76ed8dbcbb68e39b5010",
+  "prior_runtime_negative_control": {
+    "CPU": "pattern 2 mode 0 fraction 1/0: expected 0F0F0F0F, got 10101010",
+    "GPU": "pattern 2 mode 0 fraction 1/0: expected 0F0F0F0F, got 10101010"
+  },
+  "hardware_accuracy_proven": false
+}

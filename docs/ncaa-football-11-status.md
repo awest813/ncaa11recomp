@@ -9,6 +9,17 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+Both renderers now quantize bilinear texture weights to four fractional bits
+and truncate after each interpolation stage. The previous floating filter
+shared an error that internal CPU/GPU agreement could not reveal. All 46,080
+samples on each of the CPU, decoded-GPU and direct-GPU paths match independently
+executed PCSX2 SIMD observations. All 41 CTest groups pass. The four stadium
+fields now agree internally at 99.184% or better; the matched audio and isolated
+card remain unchanged. This component reference does not establish a complete
+independent frame corpus or 99% console accuracy. Two isolated headless trials
+per build average 9.525 ms/field before and 9.545 after; this small difference
+does not establish a speed change or close the interactive performance gate.
+
 Desktop input parity now includes both keyboard sticks, L3/R3, numpad right
 stick controls, focus release and refresh after reset/state load. A dedicated
 test uses an SDL virtual controller and actual SIO2 replies, including analog

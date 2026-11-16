@@ -14,7 +14,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
-| Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
+| Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.184% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -109,7 +109,7 @@ CPU renderer. A proxy result must remain labeled as such.
 The independent reference corpus is not established yet. CPU/GPU agreement
 already exceeds 99% in the four stadium samples, but both implementations can
 share a hardware error. The remaining pixels also include significant local
-errors, with worst-channel differences up to 88. This cannot be reported as
+errors, with worst-channel differences up to 85. This cannot be reported as
 “99% console rendering accuracy.”
 
 Build coverage across menu text/icons and models; uniforms and skin; field lines
@@ -393,3 +393,43 @@ Private report: `games/ncaa11/probes/audio-modulation-coldboot/pcm-report.json`.
 Negative controls linked with the prior SPU2 implementation fail independently:
 noise-selection PCM differs, and an ADPCM-only PMON cascade reports the wrong
 NAX trajectory. Report: `build/modulation-negative-control/report.json`.
+
+## Fixed-point bilinear texture filtering
+
+Both renderers previously used full floating-point fractions and rounded the
+final color. The independent PCSX2 SIMD filter uses four fractional coordinate
+bits, with truncation after each horizontal and vertical interpolation. For
+example, a 0→255 channel at fraction 1/16 produces 15; both old paths produced
+16. The CPU and WGSL filters now follow the fixed-point operation, for all four
+channels. Nearest filtering and host presentation scaling retain their behavior.
+
+The complete reference `GSVector4i` header was executed in a private x86_64 SSE4.1
+harness through Rosetta, using its unmodified `lerp16_4`. It generates 9,216
+numeric RGBA anchors across 36 neighborhoods and every 16×16 fraction pair.
+Each runtime path checks 46,080 results, including exact UV/STQ coordinates,
+sub-1/16 STQ fractions, non-unit Q, negative coordinates and wrap edges. The GPU
+checks both pre-decoded textures (180 decode dispatches) and direct sampling
+(zero decode dispatches). Only numeric observations and provenance are committed
+in `tests/gs_bilinear_golden.hpp` and `tests/fixtures/gs-bilinear-reference.json`.
+Both prior renderers fail the 0→255 case. References:
+[software sampling](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/GS/Renderers/SW/GSDrawScanline.cpp),
+[SIMD interpolation](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/GS/GSVector4i.h).
+
+The matched stadium fields now differ internally in 2,228/2,340/2,330/2,322 of
+286,720 pixels, at the unchanged RGB tolerance of two; worst channel errors are
+54/85/32/27. Their minimum agreement is 99.183873%. The shader change affects
+52,164–53,170 pixels per frame beyond that tolerance compared with its prior
+output, so the former image hashes are historical, not current expectations.
+The audio remains identical (96,000 stereo frames, peak 22,184, zero clipped
+samples) and the isolated card remains unchanged. Evidence:
+`games/ncaa11/gs-filter-field-comparison.json` and the `gs-filter-before/after`
+probes. These are integration and internal agreement checks; only the filter
+component has an independent proxy oracle, not the full game frames.
+
+All 41 CTest groups pass, as do the native/Web builds and built snapshot
+validator. Four sequential headless timing trials in before/after/after/before
+order measure 9.52/9.52/9.57/9.53 ms per field over 600 timed fields each.
+Means of 9.525 before and 9.545 after do not establish a meaningful speed change.
+No audio playback, window surface or frame readback is active in those trials;
+interactive native speed remains unproven. Report:
+`games/ncaa11/gs-filter-headless-timing.json`. The Mac remains locked on recheck.

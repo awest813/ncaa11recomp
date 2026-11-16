@@ -614,19 +614,21 @@ fn sample(s: Setup, uin: f32, vin: f32, k: u32) -> u32 {
     let v = vin - 0.5;
     let x0 = i32(floor(u));
     let y0 = i32(floor(v));
-    return blend4(fetch(s, x0, y0, k), fetch(s, x0 + 1, y0, k), fetch(s, x0, y0 + 1, k), fetch(s, x0 + 1, y0 + 1, k), u - f32(x0), v - f32(y0));
+    let fx = u32((u - f32(x0)) * 16.0);
+    let fy = u32((v - f32(y0)) * 16.0);
+    return blend4(fetch(s, x0, y0, k), fetch(s, x0 + 1, y0, k), fetch(s, x0, y0 + 1, k), fetch(s, x0 + 1, y0 + 1, k), fx, fy);
 }
 
-fn blend4(c00: u32, c10: u32, c01: u32, c11: u32, fx: f32, fy: f32) -> u32 {
+fn blend4(c00: u32, c10: u32, c01: u32, c11: u32, fx: u32, fy: u32) -> u32 {
     var out = 0u;
     for (var ch = 0u; ch < 32u; ch = ch + 8u) {
-        let a = f32((c00 >> ch) & 0xFFu);
-        let b = f32((c10 >> ch) & 0xFFu);
-        let c = f32((c01 >> ch) & 0xFFu);
-        let d = f32((c11 >> ch) & 0xFFu);
-        let top = a + (b - a) * fx;
-        let bottom = c + (d - c) * fx;
-        out = out | (u32(clamp(top + (bottom - top) * fy + 0.5, 0.0, 255.0)) << ch);
+        let a = (c00 >> ch) & 0xFFu;
+        let b = (c10 >> ch) & 0xFFu;
+        let c = (c01 >> ch) & 0xFFu;
+        let d = (c11 >> ch) & 0xFFu;
+        let top = (a * (16u - fx) + b * fx) >> 4u;
+        let bottom = (c * (16u - fx) + d * fx) >> 4u;
+        out = out | (((top * (16u - fy) + bottom * fy) >> 4u) << ch);
     }
     return out;
 }

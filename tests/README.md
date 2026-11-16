@@ -264,3 +264,12 @@ clock phase. Coefficient readback and ignored EEA-low writes are also checked.
 Provenance is in `fixtures/spu2-reverb-reference.json`. This verifies the tested
 proxy behavior; it does not prove hardware arithmetic, bus ordering or fidelity
 of every real-game sound. Older states never stored effect coefficients/history.
+
+`gs_bilinear` checks 46,080 CPU samples against independently executed PCSX2
+SIMD results; `gs_bilinear_gpu` and `gs_bilinear_direct_gpu` repeat them with
+pre-decoded and direct GPU sampling. All RGBA channels, 16×16 fractions, UV/STQ,
+sub-1/16 fractions, non-unit Q and negative/wrapped footprints are covered.
+The old CPU and GPU paths both round 0→255 at 1/16 to 16 instead of 15.
+The fixture manifest pins the reference headers, private harness and numeric
+results. This qualifies the sampled filter component against an emulator proxy,
+not complete game frames or console hardware.
