@@ -1,0 +1,11 @@
+--- a/pcsx2-gsrunner/Main.cpp
++++ b/pcsx2-gsrunner/Main.cpp
+@@ -883,7 +883,7 @@
+ 	s_settings_interface.SetBoolValue("InputSources", "XInput", false);
+ 
+ 	// we don't need any sound output
+-	s_settings_interface.SetStringValue("SPU2/Output", "OutputModule", "nullout");
++	s_settings_interface.SetStringValue("SPU2/Output", "Backend", "Null");
+ 
+ 	// none of the bindings are going to resolve to anything
+ 	Pad::ClearPortBindings(s_settings_interface, 0);

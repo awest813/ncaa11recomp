@@ -2,7 +2,7 @@
   "target_rendering_percent": 99,
   "reference_kind": "internal_cpu_rasterizer_diagnostic",
   "hardware_rendering_accuracy_proven": false,
-  "independent_reference_status": "Bilinear, fog and signed-coordinate SIMD component proxies established; independent full-frame corpus not yet established",
+  "independent_reference_status": "Provisional independent full-frame cold-boot proxy established: one sampled field exact, stable title 94.2194475%; NTSC HLE metadata and field/presentation differences identified; target and hardware qualification remain open",
   "rgb_channel_tolerance": 2,
   "renderer_samples": [
     {
@@ -301,19 +301,29 @@
     "interactive_window_verified": false
   },
   "independent_gs_reference_setup": {
-    "status": "runner unavailable; independent bilinear, fog and signed-coordinate SIMD component comparisons executed",
+    "status": "Standalone GSRunner built from pinned v2.8.2 source; synthetic and cold-boot game replays execute surfaceless",
     "project": "PCSX2",
     "version": "v2.8.2",
     "official_macos_archive_sha256": "3ed9eb40a33eae67134142c24255a079be444f0616ca29575a04a37981f7d426",
     "runner_in_downloaded_bundle": false,
-    "headless_cli_help": "Official Qt 6.11.1 offscreen/minimal plugins abort: required QPlatformIntegration::createPlatformOpenGLContext symbol absent from bundled OpenGL-disabled QtGui",
-    "source_build_started": false,
+    "headless_cli_help": "Compatible minimal Qt 6.11.1 plugin built with OpenGL disabled; help recognized (normal help exit 1), isolated -testconfig passes with exit 0",
+    "source_build_started": true,
     "qt_plugin_package_sha256": "a116552ad5b6660562308e8341ce25f3c81b857ca293fb67727a9f1fcfb1fded",
     "headless_probe_logs": [
       "build/reference-qt-offscreen.log",
       "build/reference-qt-minimal.log"
     ],
-    "independent_full_frames_produced": 0
+    "previous_qt_plugin_failure": "Official Qt 6.11.1 offscreen/minimal plugins abort: required QPlatformIntegration::createPlatformOpenGLContext symbol absent from bundled OpenGL-disabled QtGui",
+    "source_build_succeeded": true,
+    "source_built_runner": "build/pcsx2-gsrunner-reference/pcsx2-gsrunner/pcsx2-gsrunner",
+    "independent_game_frames_retained": 12,
+    "synthetic_frames_verified": 3,
+    "manifest": "tests/fixtures/gs-full-frame-reference.json",
+    "runner_sha256": "742547acb5d635a5a3b3fe35007e7df5c1f82aa5ec72a91b59ac15a49cd35a5f",
+    "renderer_and_replay_source_unmodified": true,
+    "source_files_verified": 176,
+    "source_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
+    "host_audio_patch": "scripts/reference/pcsx2-v2.8.2-gsrunner-null-audio.patch"
   },
   "renderer_samples_before_fixed_bilinear": [
     {
@@ -774,5 +784,57 @@
     "runner_sha256": "87ead7143c39e6e6599844a466e18ca5e69232c976a4217bd58f500992690b6a",
     "interactive_speed_proven": false,
     "hardware_audio_accuracy_proven": false
+  },
+  "full_frame_reference": {
+    "manifest": "tests/fixtures/gs-full-frame-reference.json",
+    "report": "games/ncaa11/gs-reference-first-frames.json",
+    "initial_vram_all_zero": true,
+    "cold_capture_vsyncs": 1162,
+    "cold_capture_transfers": 70195,
+    "cold_capture_read_fifo_events": 13,
+    "nominal_samples": [
+      {
+        "field": 300,
+        "agreement_percent": 100.0,
+        "pixels_over_tolerance": 0,
+        "worst_channel_error": 0
+      },
+      {
+        "field": 600,
+        "agreement_percent": 51.97405133928572,
+        "pixels_over_tolerance": 137700,
+        "worst_channel_error": 182
+      },
+      {
+        "field": 900,
+        "agreement_percent": 47.923409598214285,
+        "pixels_over_tolerance": 149314,
+        "worst_channel_error": 175
+      },
+      {
+        "field": 1200,
+        "agreement_percent": 94.21944754464285,
+        "pixels_over_tolerance": 16574,
+        "worst_channel_error": 14
+      }
+    ],
+    "all_samples_reach_99_percent": false,
+    "presentation_metadata": "SMODE1.CMOD=2 supplied from three traced SetGsCrt(mode 2) calls; runtime HLE leaves SMODE1 zero. Original capture and first replay retained. No image transforms.",
+    "field_phase_qualified": false,
+    "hardware_accuracy_proven": false,
+    "title_repro_checkpoint": "build/reference-title-repro/title.state",
+    "title_repro_sha256": "f4f1bd2e2e95b14905bcd6b4ee9fd8a0e0b2b8c6bf9f06e82ece1553dc6c7915",
+    "constant_color_diagnostic": {
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "Constant-depth mismatch: depth 1, greater 0, sub 0, winding 0 at 11,9: z 1, color 7f7f7f7f\n",
+      "change": "Existing depth fixture additionally requires the exact constant RGBA (128,128,128,128)",
+      "source_sha256": "448aeb7c53a679deb122fe7f9093f7e805aaa0f6bc5b8cfe430a4a44f0368c93",
+      "source": "build/constant-color-negative.cpp",
+      "original_test": "tests/gs_depth_interpolation_test.cpp",
+      "original_test_sha256": "1de72ce10e64e9215e174b09bc2d2f51239539459678081e981815399c1e5c45",
+      "fixed": false,
+      "relationship_to_title_mismatch": "Not yet isolated; this independently demonstrates loss of a constant interpolated RGBA value."
+    }
   }
 }

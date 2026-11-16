@@ -14,7 +14,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Twelve fields across three saved stadium routes agree with the internal CPU rasterizer at 99.057% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
+| Rendering ≥99% | Twelve internal stadium comparisons reach 99.057%; first independent cold-boot replay has one exact sample and a stable title sample at 94.219% | Correct remaining pixels and field/presentation behavior, expand independent scene coverage and qualify console capture; target is unmet |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -107,7 +107,9 @@ game/ISO revision, card and scene state, exact inputs, field/animation alignment
 real PS2 output from an independent emulator proxy and from this project's own
 CPU renderer. A proxy result must remain labeled as such.
 
-The independent reference corpus is not established yet. CPU/GPU agreement
+The first independent cold-boot proxy captures are now available; they fail the
+target overall and expose unresolved CRT metadata and field/presentation behavior.
+Broad independent scene coverage and console capture qualification remain open. CPU/GPU agreement
 already exceeds 99% in the four stadium samples, but both implementations can
 share a hardware error. The remaining pixels also include significant local
 errors, with worst-channel differences up to 86. This cannot be reported as
@@ -773,9 +775,88 @@ HTTP isolation/MIME headers and game-file/room 404 checks pass. Report:
 `games/ncaa11/disc-boot-web-package.json`. Interactive browser qualification
 remains open; the Mac is still locked.
 
-The independent PCSX2 full-frame route remains unavailable. Matching-version
+At that stage the independent PCSX2 full-frame route was unavailable. Matching-version
 Qt 6.11.1 offscreen/minimal plugins require a platform OpenGL method absent
 from the reference app's OpenGL-disabled QtGui and abort before emulation.
 The original app bundle is unchanged and no independent full frames have been
 produced. The numerical component proxy coverage remains separate from this
 unmet full-frame reference gate.
+
+
+## First independent full-frame proxy
+
+PCSX2 GSRunner now builds locally from the pinned v2.8.2 source archive. The
+176 GS/replay source files are byte-identical to that archive. Qt UI, Vulkan,
+OpenGL and precompiled headers are disabled; the native software renderer uses
+the matching release dependencies, with Metal for output. A one-line host patch
+changes an obsolete audio-output key to `Backend=Null`; no GS/replay core change
+is included. The compatible Qt minimal plugin separately passes the app's
+headless configuration check, but is not needed by GSRunner.
+
+The standalone pipeline passes a ROM-free transport smoke check:
+
+```sh
+python3 scripts/gs_reference_smoke.py \
+  --runner build/pcsx2-gsrunner-reference/pcsx2-gsrunner/pcsx2-gsrunner \
+  --workdir build/new-reference-smoke
+```
+
+The output directory must be new, so old PNGs cannot produce a false pass.
+The script writes a small supported legacy-v8 GS freeze and synthetic sprite
+commands, requests software/surfaceless replay, checks PNG integrity and verifies
+all 12,288 RGB pixels across three 64×64 outputs. A no-op runner and a corrupted
+PNG are rejected. This proves transport for the tested case, not game accuracy.
+
+The private game bridge captures a strict-EE serial cold boot with zero initial
+VRAM: 70,195 GIF transfers, 1,162 VSyncs and 13 FIFO reads. It rejects later GS
+resets and overlapping path fragments rather than silently flattening them.
+It does not import a rendered framebuffer or bootstrap from a snapshot. The
+ordinary runner's four images and PCM match exactly with capture enabled; the
+isolated card remains unchanged. Two explicitly recorded VSync drain events let
+the reference snapshot worker emit the final captured picture. Selected frames
+and their neighbors are retained; unrequested generated screenshots are removed.
+
+The first replay leaves runtime `SMODE1=0` unchanged and produces duplicated
+vertical images after the mode transition. The runtime HLE stores `SetGsCrt`
+arguments but does not program SMODE1. A separate replay supplies NTSC
+`SMODE1.CMOD=2` from the three traced mode-2 calls. This is explicit input-metadata
+translation, not a product CRT-register fix or an image transform. Original
+captures and first-replay failures remain available. The PNG reader's decoded
+RGB agrees exactly with macOS CoreGraphics for a 640×448 reference image.
+
+| Native field | Reference VSync index | Pixels over RGB tolerance 2 | Agreement | Worst channel error |
+| --- | --- | --- | --- | --- |
+| 300 | 262 | 0 | 100% | 0 |
+| 600 | 562 | 137,700 | 51.974% | 182 |
+| 900 | 862 | 149,314 | 47.923% | 175 |
+| 1200 | 1162 | 16,574 | 94.219% | 14 |
+
+The mapping uses the first GIF field (38), not a best-image search. Adjacent
+captures diagnose field/presentation differences but are not substituted for
+these nominal samples. Field/display parity is unresolved at intermediate
+captures. The stable title sample remains below 99% across all retained adjacent
+images, so presentation metadata alone does not remove the remaining errors.
+The matching title checkpoint SHA-256 is
+`f4f1bd2e2e95b14905bcd6b4ee9fd8a0e0b2b8c6bf9f06e82ece1553dc6c7915`;
+it and the draw log are private under `build/reference-title-repro/`.
+
+Manifest: [full-frame reference](../tests/fixtures/gs-full-frame-reference.json).
+Full private audit: `games/ncaa11/gs-reference-first-frames.json`. Source/build
+commands and dependency provenance remain under `build/reference-runner-*` and
+`tools/pcsx2-reference/`. This is provisional independent emulator-proxy evidence.
+The rendering gate remains open, as do gameplay/replay/weather/uniform coverage,
+console capture qualification, whole-game native coverage and audio qualification.
+
+Primary references: [GSRunner documentation](https://pcsx2.net/docs/advanced/gsdumprunner/),
+[pinned GSRunner source](https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2-gsrunner/Main.cpp),
+[pinned freeze layout](https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSState.cpp).
+
+
+A strengthened private copy of the existing depth-interpolation fixture also
+exposes a separate constant-color failure: input RGBA (128,128,128,128) becomes
+(127,127,127,127) at pixel (11,9), while depth remains exactly 1. It checks the
+actual CPU rasterizer output, not only an arithmetic model. The current weighted
+sum does not preserve a constant attribute when float weights round separately.
+This defect is uncorrected; its contribution to the title-screen differences
+still needs isolation. Report: `build/constant-color-negative.json`. The normal
+existing test checks nonzero color and therefore does not catch this failure.

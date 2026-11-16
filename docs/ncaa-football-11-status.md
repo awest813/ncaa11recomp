@@ -9,6 +9,37 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+An independent PCSX2 GS dump runner now builds and executes surfaceless from
+pinned v2.8.2 source. All 176 GS/replay source files match the source archive;
+the sole runner-host patch corrects its obsolete no-audio setting to `Backend=Null`.
+The GS core is unchanged. Three synthetic 64×64 frames match all 12,288 RGB
+pixels, and a no-op runner is rejected rather than accepting missing output.
+
+A private serial cold-boot bridge records 70,195 GIF transfers, 1,162 VSyncs and
+13 FIFO reads from NCAA, starting with entirely zero VRAM. Its four native images
+and PCM remain exact against the ordinary runner; the isolated card is unchanged.
+An initial replay exposes missing CRT metadata: HLE `SetGsCrt` records NTSC but
+leaves `SMODE1` zero, making PCSX2 choose a computer-display mode. A separate
+replay supplies NTSC CMOD from the three traced mode-2 calls, with the original
+capture and mismatch results retained. No image rescale/crop/color correction is
+used. The PNG decoder agrees byte-for-byte with macOS CoreGraphics on a game
+capture. Four nominal samples agree at **100%, 51.974%, 47.923%, and 94.219%**
+for fields 300/600/900/1200. Intermediate field/display parity remains unresolved;
+the stable title screen still fails 99% with maximum channel error 14 even after
+supplying NTSC metadata. Adjacent frames are diagnostic only, not substituted to
+obtain a pass. Manifest: `tests/fixtures/gs-full-frame-reference.json`.
+
+A strengthened private depth-fixture check additionally finds constant RGBA
+128 becoming 127 at pixel (11,9), despite correct constant depth. This is a
+reproduced interpolation defect, not a completed fix; its contribution to the
+title mismatch still needs isolation. The ordinary test only requires nonzero
+color and misses it. `build/constant-color-negative.json` records the failure.
+
+A matching title checkpoint and draw capture preserve that remaining failure
+under `build/reference-title-repro/`. This establishes a useful independent
+full-frame diagnostic, not console accuracy, broad scene coverage, audio
+accuracy or achievement of the target. Gameplay/reference capture work remains.
+
 The native developer runner now accepts `ps2run "NCAA Football 11 (USA).iso"`
 and loads the `SYSTEM.CNF` BOOT2 executable directly in memory. No extracted
 ELF is required at launch. ISO directory extents/records and complete reads are
@@ -28,12 +59,12 @@ Web candidate is `build/deploy-ncaa11-disc-boot/public`, archived as
 archive and static HTTP checks pass; it remains unpublished and unqualified
 interactively.
 
-The downloaded independent PCSX2 reference still has no standalone GSRunner.
+The earlier downloaded PCSX2 app bundle has no standalone GSRunner.
 Official Qt 6.11.1 offscreen/minimal plugins now load far enough to expose a
 build-feature incompatibility: they require a platform OpenGL virtual method
-absent from the app's OpenGL-disabled QtGui. Both help probes abort before
-emulation. The app bundle was preserved. No independent full frame was produced;
-the 99% accuracy gate remains open.
+absent from the app's OpenGL-disabled QtGui. Those prebuilt-plugin help probes aborted before
+emulation. The compatible source-built plugin and standalone runner above now
+supersede that failed setup attempt. The original app bundle was preserved.
 
 Native render/VU queue posts now notify the condition variable used by timed
 macOS consumers. Previously they notified only the atomic/futex path, leaving

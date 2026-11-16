@@ -325,3 +325,14 @@ targets, complete bounded file reads, corrupt/truncated directory records and
 extents, executable format/table/segment bounds, BSS and scratchpad loading.
 Malformed later ELF segments must leave guest memory and the output entry
 unchanged. No proprietary game data is required.
+
+
+The optional `scripts/gs_reference_smoke.py` uses an external PCSX2 GSRunner,
+not CTest's internal rasterizer. See `fixtures/gs-full-frame-reference.json`.
+It generates a ROM-free v8 GS dump, forces software/surfaceless replay into a
+new directory, checks PNG CRCs/encoding and requires three exact 64×64 RGB
+outputs. It rejects missing/stale output; no-op-renderer and corrupt-PNG negative
+controls were exercised. Its game-frame audit is provisional and currently
+fails 99%; it must not be counted as another passing internal GPU test group.
+The one-line reference-runner host patch selects the current `Backend=Null`
+setting so graphics validation does not open device audio.
