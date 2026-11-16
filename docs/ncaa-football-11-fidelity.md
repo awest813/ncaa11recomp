@@ -74,8 +74,8 @@ cmake -S . -B build/native-ncaa11 \
   -DSDL2_DIR="$PWD/tools/SDL2.framework/Resources/CMake"
 cmake --build build/native-ncaa11 --target ps2run -j2
 PS2_GS=gpu PS2_INTERP=1 PS2_WINDOW_STATS=1 \
-  build/native-ncaa11/ps2run games/ncaa11/disc/SLUS_219.32 \
-  --disc games/ncaa11/disc.iso --memcard games/ncaa11/widescreen-clean.ps2 \
+  build/native-ncaa11/ps2run "NCAA Football 11 (USA).iso" \
+  --memcard games/ncaa11/widescreen-clean.ps2 \
   --ntsc --window --widescreen
 ```
 
@@ -85,8 +85,9 @@ logical/drawable window dimensions, focus state, queued audio, dropped sample
 frames and queue errors to stderr. These queue counters do not measure device
 underruns. Internal render dimensions still need a separate measurement.
 Desktop audio startup reports the negotiated format or its actual
-failure. The developer command still needs the checkout and extracted boot ELF;
-a standalone ISO-only desktop package remains unfinished. The separate Web
+failure. The developer command reads the boot ELF from the ISO in memory;
+a standalone desktop package, bundled dependencies and a native file-picker flow
+remain unfinished. The separate Web
 launcher already has an ISO-only packaging flow.
 
 SDL references: [official release](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10),
@@ -741,3 +742,40 @@ after equality verification. Report:
 `games/ncaa11/queue-wake-web-package-comparison.json`. Older staging directories
 were removed only after every staged file was verified against retained release
 archives; `build/archived-release-staging.json` records those recoverable copies.
+
+
+## Direct ISO boot in the native developer runner
+
+The game-specific native executable now reads the `SYSTEM.CNF` BOOT2 program
+from the supplied ISO into memory and uses the same ELF loader as the extracted
+file route. No extracted executable is needed at launch. Directory records,
+extents and complete file reads are checked. ELF format, table and segment
+bounds are checked before any segment changes guest memory. This does not yet
+provide a standalone native package or native ISO picker.
+
+All 52 CTest groups pass; `disc_boot` adds 29 synthetic loading checks. Strict
+EE comparisons of 1,200-field cold boots and 120-field stadium reloads preserve
+eight sampled images and 948,032 stereo PCM frames exactly between ELF and ISO
+launches. The isolated card remains unchanged. For the accepted cold-boot
+comparison, a private test interposer fixes `time()` at Unix 1700000000; it is
+independently checked and does not change the normal runtime. Uncontrolled
+cold-boot PCM varied, while the stadium reload was exact without clock control.
+Report: `games/ncaa11/disc-boot-comparison.json`. The prior committed stadium
+PPMs also remain exact. This qualifies launch parity, not hardware accuracy.
+
+The shared runtime's Web build and built HTML snapshot validator pass. The
+current unpublished ISO-only candidate is
+`build/deploy-ncaa11-disc-boot/public`, with archive
+`build/ncaa11-launcher-disc-boot.tar.gz` (17,020,284 bytes, SHA-256
+`8875528be5c7f86acaf38b29c09c8d8b2d23a833d9fcfafaa53b51eda0c18e60`).
+The 161-byte preload, manifest hashes, compressed assets, archive contents,
+HTTP isolation/MIME headers and game-file/room 404 checks pass. Report:
+`games/ncaa11/disc-boot-web-package.json`. Interactive browser qualification
+remains open; the Mac is still locked.
+
+The independent PCSX2 full-frame route remains unavailable. Matching-version
+Qt 6.11.1 offscreen/minimal plugins require a platform OpenGL method absent
+from the reference app's OpenGL-disabled QtGui and abort before emulation.
+The original app bundle is unchanged and no independent full frames have been
+produced. The numerical component proxy coverage remains separate from this
+unmet full-frame reference gate.

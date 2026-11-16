@@ -317,3 +317,11 @@ batches. The GPU tests exercise both predecoded (144 dispatches) and direct
 texture access. Feedback cases independently expose stale reads with the old
 host hazard bounds. See `fixtures/gs-coordinates-reference.json` for pinned
 sources, fixture hashes and the component proxy's hardware limitations.
+
+
+`disc_boot` checks direct ISO boot using a synthetic ISO9660 image and ELF32
+MIPS executable. Its 29 checks cover BOOT2 whitespace/case, missing/foreign boot
+targets, complete bounded file reads, corrupt/truncated directory records and
+extents, executable format/table/segment bounds, BSS and scratchpad loading.
+Malformed later ELF segments must leave guest memory and the output entry
+unchanged. No proprietary game data is required.

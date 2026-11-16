@@ -412,33 +412,55 @@ bool load_elf(const std::string &path, std::uint32_t &entry) {
     std::ifstream file(path, std::ios::binary);
     if (!file) return false;
     const std::vector<std::uint8_t> data{std::istreambuf_iterator<char>(file), {}};
-    if (data.size() < 52 || std::memcmp(data.data(), "\x7f" "ELF", 4) != 0) return false;
-    const auto u32 = [&](std::size_t o) { std::uint32_t v; std::memcpy(&v, data.data() + o, 4); return v; };
-    const auto u16 = [&](std::size_t o) { std::uint16_t v; std::memcpy(&v, data.data() + o, 2); return v; };
-    entry = u32(24);
-    const std::uint32_t phoff = u32(28);
-    for (std::uint32_t i = 0; i < u16(44); ++i) {
-        const std::size_t ph = phoff + i * u16(42);
+    return load_elf(data.data(), data.size(), entry);
+}
+
+bool load_elf(const std::uint8_t *data, std::size_t size, std::uint32_t &entry) {
+    if (!data || size < 52 || std::memcmp(data, "\x7f" "ELF", 4) != 0 ||
+        data[4] != 1 || data[5] != 1 || data[6] != 1) return false;
+    const auto u32 = [&](std::size_t o) { std::uint32_t v; std::memcpy(&v, data + o, 4); return v; };
+    const auto u16 = [&](std::size_t o) { std::uint16_t v; std::memcpy(&v, data + o, 2); return v; };
+    if (u16(18) != 8 || u32(20) != 1) return false; // ELF32 little-endian MIPS
+    const std::size_t phoff = u32(28), stride = u16(42), count = u16(44);
+    if (!count || stride < 32 || phoff > size || count > (size - phoff) / stride) return false;
+    bool loaded = false;
+    // Validate every segment before touching guest RAM, including a later bad segment.
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t ph = phoff + i * stride;
         if (u32(ph) != 1) continue;
-        const std::uint32_t offset = u32(ph + 4), filesz = u32(ph + 16), memsz = u32(ph + 20);
-        if (offset + filesz > data.size() || filesz > memsz) return false;
-        if (const std::uint32_t at = u32(ph + 8); (at >> 14) == (kScratchpadBase >> 14)) {
-            const std::uint32_t start = at & (kScratchpadSize - 1);
-            if (start + memsz > kScratchpadSize) return false;
-            std::memcpy(g_spr + start, data.data() + offset, filesz);
-            std::memset(g_spr + start + filesz, 0, memsz - filesz);
-            continue;
+        const std::size_t offset = u32(ph + 4), filesz = u32(ph + 16), memsz = u32(ph + 20);
+        if (offset > size || filesz > size - offset || filesz > memsz) return false;
+        const std::uint32_t at = u32(ph + 8);
+        if ((at >> 14) == (kScratchpadBase >> 14)) {
+            if (memsz > kScratchpadSize - (at & (kScratchpadSize - 1))) return false;
+        } else {
+            const std::uint32_t vaddr = physical(at);
+            if (vaddr >= kRamSize || memsz > kRamSize - vaddr) {
+                if (!filesz) continue;
+                return false;
+            }
         }
-        const std::uint32_t vaddr = physical(u32(ph + 8));
-        if (vaddr + memsz > kRamSize) {
-            if (!filesz) continue;
-            return false;
-        }
-        std::memcpy(g_ram + vaddr, data.data() + offset, filesz);
-        watch_span(vaddr, filesz, "boot:load_exec");
-        std::memset(g_ram + vaddr + filesz, 0, memsz - filesz);
+        loaded = true;
     }
-    g_game_checksum = state::checksum(data.data(), data.size());
+    if (!loaded) return false;
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t ph = phoff + i * stride;
+        if (u32(ph) != 1) continue;
+        const std::uint32_t offset = u32(ph + 4), filesz = u32(ph + 16), memsz = u32(ph + 20), at = u32(ph + 8);
+        if ((at >> 14) == (kScratchpadBase >> 14)) {
+            const std::uint32_t start = at & (kScratchpadSize - 1);
+            std::memcpy(g_spr + start, data + offset, filesz);
+            std::memset(g_spr + start + filesz, 0, memsz - filesz);
+        } else {
+            const std::uint32_t vaddr = physical(at);
+            if (vaddr >= kRamSize || memsz > kRamSize - vaddr) continue;
+            std::memcpy(g_ram + vaddr, data + offset, filesz);
+            watch_span(vaddr, filesz, "boot:load_exec");
+            std::memset(g_ram + vaddr + filesz, 0, memsz - filesz);
+        }
+    }
+    entry = u32(24);
+    g_game_checksum = state::checksum(data, size);
     return true;
 }
 

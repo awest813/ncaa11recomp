@@ -26,6 +26,9 @@ bool is_open();
 bool read(std::uint32_t sector, std::uint32_t count, void *out);
 bool ready(std::uint32_t sector, std::uint32_t count);
 std::optional<Entry> find(const std::string &path);
+// Bounded, complete reads for boot metadata and executables; no extraction.
+bool read_file(const std::string &path, std::size_t limit, std::vector<std::uint8_t> &data);
+bool boot_program(std::string &path, std::vector<std::uint8_t> &data);
 std::uint32_t layer1_start();
 std::uint64_t sector_count();
 

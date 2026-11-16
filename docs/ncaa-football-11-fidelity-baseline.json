@@ -306,9 +306,14 @@
     "version": "v2.8.2",
     "official_macos_archive_sha256": "3ed9eb40a33eae67134142c24255a079be444f0616ca29575a04a37981f7d426",
     "runner_in_downloaded_bundle": false,
-    "headless_cli_help": "Qt offscreen plugin unavailable; exit 134",
+    "headless_cli_help": "Official Qt 6.11.1 offscreen/minimal plugins abort: required QPlatformIntegration::createPlatformOpenGLContext symbol absent from bundled OpenGL-disabled QtGui",
     "source_build_started": false,
-    "available_disk_gib_approx": 1.2
+    "qt_plugin_package_sha256": "a116552ad5b6660562308e8341ce25f3c81b857ca293fb67727a9f1fcfb1fded",
+    "headless_probe_logs": [
+      "build/reference-qt-offscreen.log",
+      "build/reference-qt-minimal.log"
+    ],
+    "independent_full_frames_produced": 0
   },
   "renderer_samples_before_fixed_bilinear": [
     {
@@ -397,18 +402,18 @@
     "arbitrary_scanline_stepping_qualified": false
   },
   "release_candidate": {
-    "archive": "build/ncaa11-launcher-reader-templates.tar.gz",
-    "archive_bytes": 17021101,
-    "archive_sha256": "3774f83ff70ef1f847986738af9685ce1624493883c651189998f10f6ceee8b0",
-    "public_directory": "build/deploy-ncaa11-reader-templates/public",
+    "archive": "build/ncaa11-launcher-disc-boot.tar.gz",
+    "archive_bytes": 17020284,
+    "archive_sha256": "8875528be5c7f86acaf38b29c09c8d8b2d23a833d9fcfafaa53b51eda0c18e60",
+    "public_directory": "build/deploy-ncaa11-disc-boot/public",
     "iso_only": true,
     "preloaded_bytes": 161,
     "snapshot_version": 14,
     "static_http_and_manifest_checks_passed": true,
     "interactive_browser_qualified": false,
     "published": false,
-    "native_wakeup_fix_web_package_unchanged": true,
-    "package_equality_report": "games/ncaa11/queue-wake-web-package-comparison.json"
+    "validation_report": "games/ncaa11/disc-boot-web-package.json",
+    "wasm_sha256": "1eaf3b8a4a8ae34b41fc7433ee96721999f96eddd5d34867971c93dd53cd5797"
   },
   "coordinates_reference": {
     "manifest": "tests/fixtures/gs-coordinates-reference.json",
@@ -644,16 +649,18 @@
     }
   },
   "previous_release_candidate": {
-    "archive": "build/ncaa11-launcher-envelope-clock.tar.gz",
-    "archive_bytes": 16997798,
-    "archive_sha256": "510ceff071f493f62f245bfa6a0c9956fc7d40666517ad72ef6ce3010d6b1974",
-    "public_directory": "build/deploy-ncaa11-envelope-clock/public",
+    "archive": "build/ncaa11-launcher-reader-templates.tar.gz",
+    "archive_bytes": 17021101,
+    "archive_sha256": "3774f83ff70ef1f847986738af9685ce1624493883c651189998f10f6ceee8b0",
+    "public_directory": "build/deploy-ncaa11-reader-templates/public",
     "iso_only": true,
     "preloaded_bytes": 161,
     "snapshot_version": 14,
     "static_http_and_manifest_checks_passed": true,
     "interactive_browser_qualified": false,
-    "published": false
+    "published": false,
+    "native_wakeup_fix_web_package_unchanged": true,
+    "package_equality_report": "games/ncaa11/queue-wake-web-package-comparison.json"
   },
   "renderer_sample_scope": "12 fields from three saved stadium routes; internal CPU/GPU diagnostic, not console reference",
   "source_states": {
@@ -748,5 +755,24 @@
     "measured_probe_sha256": "e7893f70d436b0be165c522ec292254e476c1b4bb216d15a9a18fbdae9fdefa9",
     "harness_source_sha256": "97f2d6ffeb262a69ace4fbac7104fcb3eb382e9db52d50f6fcf0ca9f7c997cd3"
   },
-  "older_staging_archive_record": "build/archived-release-staging.json"
+  "older_staging_archive_record": "build/archived-release-staging.json",
+  "native_iso_boot": {
+    "implemented": true,
+    "extracted_elf_required": false,
+    "standalone_package_ready": false,
+    "native_file_picker_ready": false,
+    "synthetic_checks": 29,
+    "full_ctest_groups": 52,
+    "comparison": "games/ncaa11/disc-boot-comparison.json",
+    "cold_boot_fields": 1200,
+    "stadium_reload_fields": 120,
+    "images_identical": 8,
+    "pcm_stereo_frames_identical": 948032,
+    "clock_control": "Private dyld interposition of time() for repeatable CDVD RTC; normal runtime behavior unchanged",
+    "clock_unix": 1700000000,
+    "card_unchanged": true,
+    "runner_sha256": "87ead7143c39e6e6599844a466e18ca5e69232c976a4217bd58f500992690b6a",
+    "interactive_speed_proven": false,
+    "hardware_audio_accuracy_proven": false
+  }
 }

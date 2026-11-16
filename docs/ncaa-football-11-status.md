@@ -9,6 +9,32 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+The native developer runner now accepts `ps2run "NCAA Football 11 (USA).iso"`
+and loads the `SYSTEM.CNF` BOOT2 executable directly in memory. No extracted
+ELF is required at launch. ISO directory extents/records and complete reads are
+checked; ELF headers, program tables and segments are validated before guest
+memory changes. The existing extracted-ELF launch remains available.
+All 52 CTest groups pass, including 29 new boot/loading checks. Matched strict
+EE cold boots (1,200 fields) and a stadium reload (120 fields) preserve all
+eight sampled images and 948,032 stereo PCM frames exactly between ELF and ISO
+launches. The isolated card is unchanged. Cold-boot PCM initially varied with
+the host clock; the accepted comparison fixes `time()` to Unix 1700000000 using
+a private test interposer, verified separately. Normal runtime clocks are unchanged.
+Private report: `games/ncaa11/disc-boot-comparison.json`. These are launch parity
+checks, not independent rendering, device-audio or live-speed qualification.
+Standalone desktop packaging and a native file picker remain open. The rebuilt
+Web candidate is `build/deploy-ncaa11-disc-boot/public`, archived as
+`build/ncaa11-launcher-disc-boot.tar.gz`. Its 161-byte preload, manifest, gzip,
+archive and static HTTP checks pass; it remains unpublished and unqualified
+interactively.
+
+The downloaded independent PCSX2 reference still has no standalone GSRunner.
+Official Qt 6.11.1 offscreen/minimal plugins now load far enough to expose a
+build-feature incompatibility: they require a platform OpenGL virtual method
+absent from the app's OpenGL-disabled QtGui. Both help probes abort before
+emulation. The app bundle was preserved. No independent full frame was produced;
+the 99% accuracy gate remains open.
+
 Native render/VU queue posts now notify the condition variable used by timed
 macOS consumers. Previously they notified only the atomic/futex path, leaving
 render and VU workers to their 4/50 ms polling timeouts. The new regression
@@ -34,7 +60,7 @@ templates restores the exhibition missing-code failure. This expands observed
 native EE coverage without establishing whole-game or VU/IOP coverage.
 
 All 50 CTest groups, native/Web builds and the built snapshot validator pass.
-The ISO-only candidate is `build/deploy-ncaa11-reader-templates/public`.
+The earlier ISO-only candidate was `build/deploy-ncaa11-reader-templates/public`.
 Matched headless trials average 9.455 ms/field after and 9.505 before, excluding
 audio playback and presentation; the small difference does not establish a
 speedup. The expanded 12-field renderer diagnostic has minimum CPU/GPU agreement

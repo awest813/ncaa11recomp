@@ -1,4 +1,5 @@
 #include "ps2/system.hpp"
+#include "ps2/disc.hpp"
 
 #ifdef PS2_WINDOW
 #include "window.hpp"
@@ -8,6 +9,7 @@
 #endif
 
 #include <cstdio>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -23,7 +25,7 @@ namespace {
 
 int usage() {
     std::fprintf(stderr,
-                 "usage: ps2run <elf> [--arg text]... [--frames n] [--run n] [--ntsc] [--misses file]\n"
+                 "usage: ps2run <elf | image.iso> [--arg text]... [--frames n] [--run n] [--ntsc] [--misses file]\n"
                  "              [--disc image.iso] [--memcard card.ps2] [--pal | --ntsc] [--trace-syscalls] [--trace-io] [--trace-threads]\n"
                  "              [--trace-iop] [--trace-iop-hle] [--frames-dir dir] [--frame-every n]\n"
                  "              [--press frame:button[+button][:frames]]... [--window] [--fullscreen]\n"
@@ -64,6 +66,10 @@ std::filesystem::path learn_in_game_folder() {
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
     std::vector<std::string> args{argv[1]};
+    std::string extension = std::filesystem::path(argv[1]).extension().string();
+    for (char &c : extension) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    const bool iso_boot = extension == ".iso";
+    if (iso_boot) ps2::g_options.disc_path = argv[1];
     [[maybe_unused]] bool window = false, fullscreen = false;
     std::string load_path;
     std::uint64_t run_frames = 0;
@@ -122,7 +128,16 @@ int main(int argc, char **argv) {
     register_generated_vu();
     const auto emulate = [&]() -> int {
         std::uint32_t entry = 0;
-        if (!ps2::load_elf(argv[1], entry)) {
+        std::vector<std::uint8_t> boot_data;
+        if (iso_boot && ps2::g_options.disc_path != argv[1]) {
+            std::fprintf(stderr, "ISO boot cannot use a different --disc image\n");
+            return 1;
+        }
+        if (iso_boot && (!ps2::disc::open(argv[1]) || !ps2::disc::boot_program(args[0], boot_data))) {
+            std::fprintf(stderr, "cannot find a valid SYSTEM.CNF BOOT2 program in %s\n", argv[1]);
+            return 1;
+        }
+        if (!(iso_boot ? ps2::load_elf(boot_data.data(), boot_data.size(), entry) : ps2::load_elf(argv[1], entry))) {
             std::fprintf(stderr, "cannot load %s\n", argv[1]);
             return 1;
         }

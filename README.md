@@ -97,8 +97,10 @@ keyboard/touch with the first gamepad and assigns the next gamepad to player two
 The native runner, `build/native-mygame/ps2run`, plays the game in a window when SDL2 is installed; `scripts/port.sh mygame "My Game.iso" --native-only` builds only this one. It draws through wgpu-native on Vulkan and plays sound through SDL. Face and shoulder buttons use the browser's keyboard mappings, with arrows for the D-pad and I, J, K and L for the left stick. Any game controller SDL recognizes works too, the Steam Deck's own controls included, with the same trigger pressure and vibration as in the browser.
 
 ```bash
-build/native-mygame/ps2run games/mygame/disc/SLUS_123.45 --disc games/mygame/disc.iso --window --memcard mygame.ps2
+build/native-mygame/ps2run "My Game.iso" --window --memcard mygame.ps2
 ```
+
+The ISO route reads the `SYSTEM.CNF` boot program directly; it needs no extracted ELF at launch. Use the executable built for that game. The original `<elf> --disc image.iso` route remains available for development.
 
 `--fullscreen` starts in fullscreen and F11 switches back and forth. `--widescreen` is the 16:9 setting, and `--patches games/mygame/patches.txt` writes the patches `port.sh` collected, which it prints in the line to run. `PS2_SCALE=2` or `3` raises the internal resolution. As in the browser, the emulation, vector unit 1 and the GS each run on their own thread, which takes God of War II from 43 to 60 frames per second at the native resolution on the test laptop; `PS2_ONE_THREAD=1` puts everything back on one thread. The memory card file uses the same layout as the page's exported cards. On a Steam Deck the runner can be added to Steam as a non-Steam game, though nobody has tried it on one yet.
 
