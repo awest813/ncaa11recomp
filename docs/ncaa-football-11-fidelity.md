@@ -664,3 +664,80 @@ old build binaries and removal of redundant derived RAM dumps freed space;
 the checkpoint retry and the remaining route checks then passed. Native
 backup hashes/restoration modes are retained in
 `build/native-backup-compression.json`. User game inputs and saves were preserved.
+
+
+## Native worker wakeup correction
+
+On macOS, timed `Ring::wait_for_work` calls wait on a condition variable.
+Ordinary posts previously notified an atomic wait instead. That notification
+could not release the condition-variable waiter: the render loop used its
+4 ms timeout and the VU worker its 50 ms timeout. `Ring::post` now uses the same
+backend-aware `wake()` path as explicit wake requests, retaining release
+publication and the existing Linux/Web futex behavior. The old code fails the
+idle-post regression: work arrives but the consumer observes it only after
+its timeout. The corrected queue also passes explicit wake, empty timeout and
+4,096 ordered packets across wrapping/backpressure. All 51 CTest groups pass;
+the queue group also passes after explicit portable thread linkage is added.
+
+The optional `ps2threadprobe` target reproduces the native EE/VU/render workers
+without opening a window or audio device. It warms up for 60 fields and fences
+GPU completion at both measurement boundaries. The probe adds no per-field
+measurement fence or frame readback, pacing or surface presentation. Build and
+run it explicitly:
+
+```sh
+cmake --build build/native-ncaa11 --target ps2threadprobe -j2
+PS2_GS=gpu PS2_INTERP=0 build/native-ncaa11/ps2threadprobe \
+  games/ncaa11/disc/SLUS_219.32 games/ncaa11/disc.iso \
+  games/ncaa11/probes/strict-offline-exhibition-gameplay/audit.ps2 \
+  build/native-fidelity-field.state 660
+```
+
+Inputs must match the compiled game. The checkpoint input is a raw state, or
+`-` for a cold boot. `PS2_THREAD_PROBE_STATE=/path/to/checkpoint.state` saves
+60 fields before the end for functional tests; leave it unset for timing.
+`PS2_NO_VU_THREAD=1` selects the separate EE/render diagnostic. The executable
+is excluded from default builds and is not a new player or launcher.
+
+For the before comparison, the exact same probe object and current game/runtime
+libraries are linked with the pre-fix queue object from `f8d27fe`. Four sequential
+before/after/after/before trials, each with 600 measured fields, record
+23.204751 / 7.174243 / 7.178174 / 22.762725 ms per GPU-complete field. Means are
+22.983738 before and 7.176209 after. A separate single EE/render-only pair records
+8.390820 before and 8.678733 after; it is too small to establish a change. The
+default worker topology remains unchanged. These results establish a substantial
+reduction in avoidable polling delay for this threaded stadium fixture, not
+interactive 60 FPS or all-mode performance. The Mac is still locked; live
+window and device-audio verification await unlock. Report with binary, source,
+queue-object and input hashes: `games/ncaa11/queue-wake-threaded-timing.json`.
+
+Matched 120-field GPU-fenced worker runs keep the entire 54,905,162-byte
+checkpoint and all 96,000 stereo PCM frames identical, without normalizing any
+state fields. A second comparison reloads that version-14 checkpoint and agrees
+with continuous execution at field 19,500, with the same final field 19,560;
+all 144,000 resumed stereo frames match the continuous run's tail. The regular
+runner also preserves its four stadium PPMs, PCM and full checkpoint, with EE
+interpretation disabled and the isolated card unchanged. Earlier unfenced
+functional experiments overlapped builds and checkpoint I/O; their printed
+timings are not speed evidence. Reports:
+`games/ncaa11/queue-wake-fenced-comparison.json`,
+`queue-wake-reload-comparison.json` and `queue-wake-standard-comparison.json`.
+These are regression/parity checks, not hardware audio or independent rendering
+qualification.
+
+An additional serial-versus-threaded audit finds 25 differing snapshot bytes,
+confined to the VU-worker decoder copy, GIF signal-scan copies and CRC. The
+serial copies are zero; the active worker decoder matches the EE VIF1 view
+except ERR, and all scanner paths are idle. Every other state byte and the PCM
+match. This is not whole-file equality across modes and does not qualify
+cross-topology snapshot loading. The exact ranges and checks are recorded in
+`games/ncaa11/queue-wake-serial-parity.json`.
+
+Native/Web builds and the built HTML snapshot validator pass with snapshot
+version 14 unchanged. The optimized Wasm and all 14 packaged files are
+byte-identical to the existing reader-template ISO-only candidate; its staging
+and archive remain the current Web artifacts. The duplicate package was removed
+after equality verification. Report:
+`games/ncaa11/queue-wake-web-package-comparison.json`. Older staging directories
+were removed only after every staged file was verified against retained release
+archives; `build/archived-release-staging.json` records those recoverable copies.

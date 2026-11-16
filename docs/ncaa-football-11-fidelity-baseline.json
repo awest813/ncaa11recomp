@@ -110,7 +110,7 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 50,
+    "all_ctest_groups": 51,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
@@ -253,7 +253,7 @@
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "04628b71e5ddf478c0d41055ef19bdea3e111b0abced7d2882ecba6c648eade1",
+  "native_runner_sha256": "707907b0e18207315e3c64206db94dd5c054fff45429b54e0db1f8b1f95564bf",
   "web_wasm_sha256": "a74c9c9c954117cc054a420b4b120800afe36dc56c9bcc9fd025accb6ddbcd75",
   "headless_diagnostic": {
     "report": "games/ncaa11/reader-template-headless-timing.json",
@@ -406,7 +406,9 @@
     "snapshot_version": 14,
     "static_http_and_manifest_checks_passed": true,
     "interactive_browser_qualified": false,
-    "published": false
+    "published": false,
+    "native_wakeup_fix_web_package_unchanged": true,
+    "package_equality_report": "games/ncaa11/queue-wake-web-package-comparison.json"
   },
   "coordinates_reference": {
     "manifest": "tests/fixtures/gs-coordinates-reference.json",
@@ -691,5 +693,60 @@
     "retry_passed": true,
     "native_backup_compression_manifest": "build/native-backup-compression.json",
     "user_inputs_and_saves_preserved": true
-  }
+  },
+  "native_queue_wakeup": {
+    "platform_verified": "macOS arm64 Apple M1",
+    "ordinary_posts_wake_condition_variable": true,
+    "old_runtime_negative_control": "build/queue-wake-negative-control.log",
+    "regression": "tests/gs_queue_test.cpp",
+    "ordered_wrap_backpressure_packets": 4096,
+    "test_ring_bytes": 256,
+    "packet_payload_bytes": 17,
+    "full_ctest_groups": 51,
+    "threaded_functional_comparison": "games/ncaa11/queue-wake-fenced-comparison.json",
+    "entire_checkpoint_bytes_identical": true,
+    "checkpoint_bytes": 54905162,
+    "pcm_stereo_frames_identical": 96000,
+    "snapshot_version_unchanged": 14,
+    "threaded_reload_comparison": "games/ncaa11/queue-wake-reload-comparison.json",
+    "reload_state_matches_continuous": true,
+    "reload_pcm_matches_continuous_tail": true,
+    "reload_pcm_stereo_frames": 144000,
+    "standard_runner_comparison": "games/ncaa11/queue-wake-standard-comparison.json",
+    "default_worker_topology_changed": false,
+    "physical_window_retested": false,
+    "serial_threaded_parity_report": "games/ncaa11/queue-wake-serial-parity.json",
+    "serial_threaded_common_state_identical": true,
+    "serial_threaded_whole_file_identical": false,
+    "cross_topology_snapshot_loading_qualified": false
+  },
+  "threaded_headless_diagnostic": {
+    "report": "games/ncaa11/queue-wake-threaded-timing.json",
+    "harness": "host/thread_probe.cpp",
+    "target": "ps2threadprobe",
+    "excluded_from_default_build": true,
+    "after_mean_ms_per_field": 7.1762084999999995,
+    "before_mean_ms_per_field": 22.983738000000002,
+    "trials_per_default_configuration": 2,
+    "default_trial_order": [
+      "before",
+      "after",
+      "after",
+      "before"
+    ],
+    "warmup_fields": 60,
+    "timed_fields_each": 600,
+    "gpu_completion_fenced_at_boundaries": true,
+    "per_field_measurement_fences": false,
+    "frame_readback": false,
+    "audio_playback": false,
+    "surface_presentation": false,
+    "paced": false,
+    "ee_interpreter_enabled": false,
+    "interactive_speed_proven": false,
+    "all_mode_speed_proven": false,
+    "measured_probe_sha256": "e7893f70d436b0be165c522ec292254e476c1b4bb216d15a9a18fbdae9fdefa9",
+    "harness_source_sha256": "97f2d6ffeb262a69ace4fbac7104fcb3eb382e9db52d50f6fcf0ca9f7c997cd3"
+  },
+  "older_staging_archive_record": "build/archived-release-staging.json"
 }

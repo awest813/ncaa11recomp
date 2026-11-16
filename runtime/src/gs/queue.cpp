@@ -120,8 +120,9 @@ void Ring::post(Type type, std::uint32_t arg0, std::uint32_t arg1, const void *d
     std::memcpy(at, &h, sizeof h);
     if (bytes) std::memcpy(at + sizeof h, data, bytes);
     head_.store(head + need, std::memory_order_release);
-    posted_.fetch_add(1);
-    if (consumer_waiting_.exchange(0)) notify(posted_);
+    // Timed native consumers use the condition variable in wait_for_work;
+    // atomic notification alone only wakes the futex-based implementations.
+    wake();
 }
 
 bool Ring::peek(Header &header, const std::uint8_t *&payload) {

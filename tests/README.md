@@ -26,6 +26,12 @@ trigger pressure, then checks actual SIO2 replies for both ports. It needs no
 window or physical gamepad; physical device and live window checks remain
 separate. Set `SDL2_DIR` when configuring to enable this test.
 The GPU/reference raster test skips explicitly if no adapter is available.
+`gs_queue` checks that an idle consumer wakes on ordinary posted work and on an
+explicit no-message wake, then checks empty timeout behavior and 4,096 ordered
+17-byte packets through a 256-byte ring to force wrapping and backpressure.
+The old macOS notification path leaves ordinary posts waiting for the test's
+timeout; the condition-variable wake correction passes. These tests need no
+window, SDL device or game data.
 `code_windows` checks legacy aligned captures and word-aligned `exact` ranges,
 including an actual synthetic ELF/RAM capture whose checksum excludes mutable
 neighboring data. Exact ranges are useful for runtime-generated code that shares

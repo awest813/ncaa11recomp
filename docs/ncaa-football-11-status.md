@@ -9,6 +9,21 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+Native render/VU queue posts now notify the condition variable used by timed
+macOS consumers. Previously they notified only the atomic/futex path, leaving
+render and VU workers to their 4/50 ms polling timeouts. The new regression
+fails on that old behavior; all 51 CTest groups pass with the correction.
+Four isolated, GPU-complete threaded trials average 22.984 ms/field before
+and 7.176 after over 600 measured fields each. These exclude presentation and
+device audio and do not establish live FPS. Default worker settings are unchanged.
+The full 54,905,162-byte threaded checkpoint and 96,000 stereo PCM frames are
+identical before/after. A version-14 threaded reload also matches continuous
+execution exactly, including its resumed audio. The normal runner retains its
+four render captures, PCM and complete checkpoint. Native/Web builds and the
+built snapshot validator pass. All 14 files in the Web package are byte-identical,
+so the existing ISO-only candidate is retained. The Mac remains locked; an
+unlock request is pending for live player/audio verification.
+
 The six generated asset-reader functions now use a shared relocatable template.
 A scan of 103 local snapshots finds the same 5,636 code bytes at three heap
 placements. All three saved stadium routes pass with EE interpretation disabled;
