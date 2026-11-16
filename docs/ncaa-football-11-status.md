@@ -15,7 +15,7 @@ weights, and texture modulation retains interpolated 8.7 color/alpha precision.
 The earlier ST/Q input precision and screenshot-label corrections remain active.
 Mixed-depth batch eligibility and general scanline precision still need coverage.
 
-All **60 CTest groups pass**. Mip tests cover 792 scenes on CPU, GPU and direct
+All **63 CTest groups pass**. Mip tests cover 792 scenes on CPU, GPU and direct
 GPU reads; 128 texture-function cases pass per backend. Six old-behavior controls
 fail. Independent synthetic anchors use a documented valid SIMD lane because
 the pinned software reference has a constant-LOD blue-channel lane defect.
@@ -34,9 +34,9 @@ stale base-level decode reuse; per-level decoded caching remains a performance
 opportunity. Window, audio-device and pacing validation are still required.
 
 Native/Web builds, built HTML snapshot validation and deployment checks pass.
-The current unpublished ISO-only candidate is `build/deploy-ncaa11-mipmap/public`,
-archived as `build/ncaa11-launcher-mipmap.tar.gz`. It preloads only 161 bytes of
-metadata and keeps state version14. Interactive validation awaits the unlocked
+The current unpublished ISO-only candidate is `build/deploy-ncaa11-address/public`,
+archived as `build/ncaa11-launcher-address.tar.gz`. It preloads only 161 bytes of
+metadata and keeps state version 14. Interactive validation awaits the unlocked
 Mac. Broader execution/scene and hardware audio qualification remain open before
 HD production. Detailed local evidence: `games/ncaa11/mipmap-audit.json`.
 
@@ -71,10 +71,27 @@ native images and 6,400 stereo PCM frames exactly. The captures span only eight
 fields per route; complete matches, more scenes and physical-console references
 remain open. See `tests/fixtures/gs-additional-stadium-reference.json`.
 
-A separate 2,097,152-case CPU physical-address audit identifies zero-stride and
-unaligned Z-texture-base discrepancies against PCSX2's actual address methods.
-These synthetic addresses are not a scene agreement metric; no fix is counted
-yet, and GPU measurement remains pending. See `tests/fixtures/gs-address-audit.json`.
+The physical-address correction now removes all **498,432** prior discrepancies:
+all **2,097,152** dense CPU addresses match actual PCSX2 methods. Zero row stride
+is preserved, depth XOR follows full base addition, and conservative memory bounds
+include reordered pages and VRAM wrap. Another **10,240** independent cases check
+CPU reads, decoded/direct GPU texture reads and entire-VRAM upload results.
+Both zero-stride and depth-XOR old-code controls fail on CPU and GPU. This is
+component evidence, not whole-game/hardware accuracy. Constant-value uploads do
+not qualify ordering. See `tests/fixtures/gs-address-audit.json`.
+
+Fresh GS streams for the three stadium routes and cold boot are byte-exact
+against the accepted reference inputs. All checked images and **1,120,832** stereo
+PCM frames remain exact. The current full regression suite has **63 groups**.
+Isolated fenced ABBA means are **8.783 before / 8.986 after ms per field**, about
+2.3% more time after the correction; live speed/audio remains unqualified.
+
+The current unpublished candidate supersedes the earlier mip package:
+`build/deploy-ncaa11-address/public`, archive `build/ncaa11-launcher-address.tar.gz`.
+Built snapshot, manifest/gzip, exact archive file-set and deployment checks pass.
+Preload is 161 bytes of metadata, state format stays version 14. The Mac was
+rechecked and remains locked, so interactive window/speaker checks remain open.
+Detailed local evidence: `games/ncaa11/gs-address-correction.json`.
 
 ### Previous constant-color correction
 

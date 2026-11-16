@@ -205,12 +205,16 @@ void page_size(std::uint32_t psm, std::uint32_t &pw, std::uint32_t &ph) {
 Range region(std::uint32_t bp, std::uint32_t bw, std::uint32_t psm, int x0, int y0, int x1, int y1) {
     std::uint32_t pw, ph;
     page_size(psm, pw, ph);
-    const std::uint64_t per_row = std::max<std::uint32_t>(1, bw * 64 / pw);
+    const std::uint64_t per_row = bw * 64 / pw;
     const auto page = [&](int x, int y) {
         return static_cast<std::uint64_t>(bp) * 256 + (static_cast<std::uint64_t>(std::max(x, 0)) / pw + static_cast<std::uint64_t>(std::max(y, 0)) / ph * per_row) * 8192;
     };
     Range r;
-    r.add(std::min(page(x0, y0), static_cast<std::uint64_t>(bp) * 256), page(x1, y1) + 8192);
+    // Page-aligned bounds include final depth XOR on unaligned base pointers.
+    const auto lo = std::min(page(x0, y0), static_cast<std::uint64_t>(bp) * 256) & ~8191ull;
+    const auto hi = (page(x1, y1) + 16383ull) & ~8191ull;
+    if (hi > kMemorySize) return Range{0, kMemorySize};
+    r.add(lo, hi);
     return r;
 }
 
@@ -463,12 +467,15 @@ bool read_rect(const std::uint32_t *rec, const std::uint32_t *setup, int &u0, in
 Range pages(std::uint32_t bp, std::uint32_t bw, std::uint32_t psm, int x0, int y0, int x1, int y1) {
     std::uint32_t pw, ph;
     page_size(psm, pw, ph);
-    const std::uint64_t per_row = std::max<std::uint32_t>(1, bw * 64 / pw);
+    const std::uint64_t per_row = bw * 64 / pw;
     const auto page = [&](int x, int y) {
         return static_cast<std::uint64_t>(bp) * 256 + (static_cast<std::uint64_t>(std::max(x, 0)) / pw + static_cast<std::uint64_t>(std::max(y, 0)) / ph * per_row) * 8192;
     };
     Range r;
-    r.add(page(x0, y0), page(x1, y1) + 8192);
+    const auto lo = page(x0, y0) & ~8191ull;
+    const auto hi = (page(x1, y1) + 16383ull) & ~8191ull;
+    if (hi > kMemorySize) return Range{0, kMemorySize};
+    r.add(lo, hi);
     return r;
 }
 
@@ -536,7 +543,7 @@ std::uint32_t snapshot_batch(std::uint32_t prims, std::uint32_t &lo, std::uint32
     if (!any) return 0;
     std::uint32_t pw, ph;
     page_size(b.fpsm, pw, ph);
-    const int per_row = static_cast<int>(std::max<std::uint32_t>(1, b.fbw * 64 / pw));
+    const int per_row = static_cast<int>((b.fbw * 64 / pw));
     const int fx0 = std::max(b.minx, 0) / static_cast<int>(pw), fy0 = std::max(b.miny, 0) / static_cast<int>(ph);
     const int fx1 = b.maxx / static_cast<int>(pw), fy1 = b.maxy / static_cast<int>(ph);
     int px0 = 1 << 30, py0 = 1 << 30, px1 = -1, py1 = -1;
@@ -789,7 +796,7 @@ void finish_image_if_done() {
     if (psm != PSMCT32 && psm != PSMCT16 && psm != PSMCT16S && psm != PSMT8 && psm != PSMT4 && psm != PSMZ32 && psm != PSMZ16 && psm != PSMZ16S) return;
     std::uint32_t pw, ph;
     page_size(psm, pw, ph);
-    const std::uint32_t per_row = std::max<std::uint32_t>(1, im.dbw * 64 / pw), rows = im.rrw ? im.total / im.rrw : 0;
+    const std::uint32_t per_row = (im.dbw * 64 / pw), rows = im.rrw ? im.total / im.rrw : 0;
     for (std::uint32_t py = (im.dsay + ph - 1) / ph; py < (im.dsay + rows) / ph; ++py)
         for (std::uint32_t px = (im.dsax + pw - 1) / pw; px < (im.dsax + im.rrw) / pw; ++px)
             g_rendered[((im.dbp * 256 + (px + py * per_row) * 8192) >> 13) & 511u] = false;

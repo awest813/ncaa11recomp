@@ -50,7 +50,7 @@ struct Loc {
 }
 
 fn page_addr(bp: u32, bw: u32, x: u32, y: u32, pw: u32, ph: u32) -> u32 {
-    let per_row = max(1u, bw * 64u / pw);
+    let per_row = bw * 64u / pw;
     return bp * 256u + ((x / pw) + (y / ph) * per_row) * 8192u;
 }
 
@@ -60,10 +60,10 @@ fn locate(psm: u32, bp: u32, bw: u32, x: u32, y: u32) -> Loc {
     var mask = 0xFFFFFFFFu;
     switch psm {
         case 0x30u {
-            a = page_addr(bp, bw, x, y, 64u, 32u) + tables[T_OFFZ32 + (y & 31u) * 64u + (x & 63u)];
+            a = (page_addr(bp, bw, x, y, 64u, 32u) + tables[T_OFF32 + (y & 31u) * 64u + (x & 63u)]) ^ 0x1800u;
         }
         case 0x31u {
-            a = page_addr(bp, bw, x, y, 64u, 32u) + tables[T_OFFZ32 + (y & 31u) * 64u + (x & 63u)];
+            a = (page_addr(bp, bw, x, y, 64u, 32u) + tables[T_OFF32 + (y & 31u) * 64u + (x & 63u)]) ^ 0x1800u;
             mask = 0xFFFFFFu;
         }
         case 0x01u {
@@ -81,12 +81,12 @@ fn locate(psm: u32, bp: u32, bw: u32, x: u32, y: u32) -> Loc {
             mask = 0xFFFFu;
         }
         case 0x32u {
-            a = page_addr(bp, bw, x, y, 64u, 64u) + tables[T_OFFZ16 + (y & 63u) * 64u + (x & 63u)];
+            a = (page_addr(bp, bw, x, y, 64u, 64u) + tables[T_OFF16 + (y & 63u) * 64u + (x & 63u)]) ^ 0x1800u;
             shift = (a & 2u) * 8u;
             mask = 0xFFFFu;
         }
         case 0x3Au {
-            a = page_addr(bp, bw, x, y, 64u, 64u) + tables[T_OFFZ16S + (y & 63u) * 64u + (x & 63u)];
+            a = (page_addr(bp, bw, x, y, 64u, 64u) + tables[T_OFF16S + (y & 63u) * 64u + (x & 63u)]) ^ 0x1800u;
             shift = (a & 2u) * 8u;
             mask = 0xFFFFu;
         }
@@ -124,6 +124,7 @@ fn locate(psm: u32, bp: u32, bw: u32, x: u32, y: u32) -> Loc {
 }
 
 struct Fmt {
+    xor_mask: u32,
     base: u32,
     per_row: u32,
     table: u32,
@@ -135,16 +136,19 @@ fn fmt_of(psm: u32, bp: u32, bw: u32) -> Fmt {
     var pws = 6u;
     var phs = 5u;
     var table = T_OFF32;
+    var xor_mask = 0u;
     var amask = 0u;
     var nbit = 0u;
     var fixed = 0u;
     var mask = 0xFFFFFFFFu;
     switch psm {
         case 0x30u {
-            table = T_OFFZ32;
+            table = T_OFF32;
+            xor_mask = 0x1800u;
         }
         case 0x31u {
-            table = T_OFFZ32;
+            table = T_OFF32;
+            xor_mask = 0x1800u;
             mask = 0xFFFFFFu;
         }
         case 0x01u {
@@ -164,13 +168,15 @@ fn fmt_of(psm: u32, bp: u32, bw: u32) -> Fmt {
         }
         case 0x32u {
             phs = 6u;
-            table = T_OFFZ16;
+            table = T_OFF16;
+            xor_mask = 0x1800u;
             amask = 2u;
             mask = 0xFFFFu;
         }
         case 0x3Au {
             phs = 6u;
-            table = T_OFFZ16S;
+            table = T_OFF16S;
+            xor_mask = 0x1800u;
             amask = 2u;
             mask = 0xFFFFu;
         }
@@ -204,7 +210,7 @@ fn fmt_of(psm: u32, bp: u32, bw: u32) -> Fmt {
         default {
         }
     }
-    return Fmt(bp * 256u, max(1u, (bw * 64u) >> pws), table, pws | (phs << 4u) | (amask << 8u) | (nbit << 10u) | (fixed << 11u), mask);
+    return Fmt(xor_mask, bp * 256u, (bw * 64u) >> pws, table, pws | (phs << 4u) | (amask << 8u) | (nbit << 10u) | (fixed << 11u), mask);
 }
 
 fn addr(f: Fmt, x: u32, y: u32) -> Loc {
@@ -213,7 +219,7 @@ fn addr(f: Fmt, x: u32, y: u32) -> Loc {
     let amask = (f.bits >> 8u) & 3u;
     let nbit = (f.bits >> 10u) & 1u;
     let n = tables[f.table + ((y & ((1u << phs) - 1u)) << pws) + (x & ((1u << pws) - 1u))];
-    let a = f.base + ((x >> pws) + (y >> phs) * f.per_row) * 8192u + (n >> nbit);
+    let a = (f.base + ((x >> pws) + (y >> phs) * f.per_row) * 8192u + (n >> nbit)) ^ f.xor_mask;
     return Loc((a & 0x3FFFFFu) >> 2u, (f.bits >> 11u) + (a & amask) * 8u + (n & nbit) * 4u, f.mask);
 }
 

@@ -381,7 +381,7 @@ Gouraud shading, both windings and an alpha-rejection boundary are covered.
 `scripts/gs_texfunc_reference.py` uses the same runner/workdir arguments.
 See `fixtures/gs-texfunc-reference.json`. Old sampling, area-scaled Q for LOD,
 and truncated-color controls fail on both CPU and GPU. The full suite contains
-60 groups; broader scene and physical-console qualification remain separate.
+63 groups; broader scene and physical-console qualification remain separate.
 
 
 `fixtures/gs-additional-stadium-reference.json` records fourteen more independent
@@ -390,3 +390,21 @@ snapshot-initialized samples: exhibition 99.083–99.145%, older widescreen
 within two RGB levels with reference mipmapping enabled. Each route covers only
 eight captured fields and supplies native initial VRAM; whole-game and console
 accuracy remain unproven. Capture bridges preserve ordinary native images/PCM.
+
+
+`gs_address`, `gs_address_gpu` and `gs_address_gpu_direct` use 10,240 independent
+address cases from actual PCSX2 v2.8.2 `GSLocalMemory::PixelAddress*` calls.
+Eight formats, zero/odd widths, unaligned/wrapping bases, and coordinates through
+y=256 cover the known stride and final-depth-XOR failures. Each backend checks
+24,320 read channels and 10,240 uploads against an independently constructed
+entire-VRAM image. Upload values are constant, so write ordering is outside this
+coverage. The GPU paths exercise 302 and 0 decode dispatches respectively.
+Separate old zero-stride and old depth-XOR controls fail on both backends.
+The dense actual CPU-address probe also matches all 2,097,152 reference outputs.
+
+`reference/gs_address_oracle.cpp` is the ROM-free fixture producer. Build it
+against pinned external PCSX2 headers and its unmodified `GSTables.cpp` object,
+then capture stdout to regenerate `gs_address_golden.hpp`. The fixture manifest
+pins the header, table object, producer, gold and local build-command hashes.
+See `fixtures/gs-address-audit.json` for scope and provenance. These tests are
+component proxies and do not qualify console rendering accuracy.

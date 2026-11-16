@@ -65,7 +65,7 @@ audit of all venues. Exhibition is closer to the threshold, and sparse maximum
 errors still reach 118 and 124 in the added routes. See
 `tests/fixtures/gs-additional-stadium-reference.json`.
 
-All **60 CTest groups pass**. There are 264 independent mip input anchors across
+All **63 CTest groups pass**. There are 264 independent mip input anchors across
 three primitive phases (792 scenes on each backend, including direct GPU reads),
 plus 128 texture-function scenes per backend. Six negative controls fail as
 expected: old sampling, area-scaled Q for LOD, and truncated color, on CPU and GPU.
@@ -82,11 +82,37 @@ Sequential fenced headless ABBA means are **7.298 ms/field before** and
 **8.822 ms/field after** (about 20.9% more time). Mip levels currently use direct
 VRAM reads to preserve correctness; adding per-level decoded caching is a future
 performance option. These timings exclude the window, audio device and pacing
-and do not qualify interactive speed. The unpublished ISO-only package is
+and do not qualify interactive speed. The unpublished package at the mip milestone was
 `build/deploy-ncaa11-mipmap/public`, with 161 bytes of preload metadata.
 See `tests/fixtures/gs-mipmap-reference.json`, `gs-texfunc-reference.json` and
 `gs-stadium-reference.json`; the detailed local report is
 `games/ncaa11/mipmap-audit.json`. Earlier padded stadium results remain invalidated.
+
+GS physical addressing is now corrected on CPU and GPU: zero page-row strides
+stay zero, and depth-format XOR happens after adding the full base and color
+offset. Readback/hazard ranges include reordered pages and wrapped VRAM. The
+dense CPU probe now matches **all 2,097,152** independent addresses, eliminating
+**498,432** mismatches. A separate fixture adds **10,240 address cases** across
+eight formats, five bases (including wrap), four widths and cross-page heights.
+Each backend checks 24,320 read channels plus 10,240 constant-value uploads
+against independent expected VRAM. The GPU runs exercise 302 decoded dispatches
+and a separate zero-decode direct path. Old zero-stride and old depth-XOR controls
+fail independently on CPU and GPU. Upload ordering is outside the constant-value
+write checks; these component results do not qualify whole-game/hardware accuracy.
+
+Fresh capture streams for all three stadium routes and cold boot match the
+previous independent-reference inputs **byte for byte**, including initial
+VRAM, transfers, readbacks, register blocks and VSyncs. All checked images and
+1,120,832 stereo PCM frames remain exact, preserving the four cold and 21 stadium
+comparisons. The isolated address-change ABBA means are **8.783 before /
+8.986 after ms per field** (about 2.3% more time); interactive speed remains
+unqualified. The current unpublished ISO-only candidate is now
+`build/deploy-ncaa11-address/public`, archived as
+`build/ncaa11-launcher-address.tar.gz`. Manifest, gzip, exact archive file-set,
+server/header and built snapshot checks pass; archive metadata files are excluded.
+State format remains version 14. CUA rechecked the Mac during this correction:
+it remains locked. See `tests/fixtures/gs-address-audit.json` and the local report
+`games/ncaa11/gs-address-correction.json`.
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
 48,000 Hz, two-channel SDL device with 1,024-frame buffers. Its observed throughput

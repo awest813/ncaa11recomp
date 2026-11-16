@@ -1128,5 +1128,7 @@
   ],
   "before_mipmap_minimum_percent": 84.96512276785715,
   "before_mipmap_maximum_percent": 85.24135044642858,
-  "whole_game_target_met": false
+  "whole_game_target_met": false,
+  "current_runtime_revalidation": "games/ncaa11/gs-address-correction.json",
+  "current_runtime_reference_input_bytes_exact": true
 }

@@ -131,7 +131,7 @@ template <typename T>
 void put(std::uint32_t a, T v) { std::memcpy(g_memory + wrap(a), &v, sizeof v); }
 
 std::uint32_t page_address(std::uint32_t bp, std::uint32_t bw, std::uint32_t x, std::uint32_t y, std::uint32_t pw, std::uint32_t ph) {
-    const std::uint32_t per_row = std::max<std::uint32_t>(1, bw * 64 / pw);
+    const std::uint32_t per_row = bw * 64 / pw;
     return bp * 256 + ((x / pw) + (y / ph) * per_row) * 8192;
 }
 
@@ -164,8 +164,8 @@ void download_source(const State &s) {
     const std::uint32_t w = static_cast<std::uint32_t>(s.trxreg) & 0xFFFu, h = static_cast<std::uint32_t>(s.trxreg >> 32) & 0xFFFu;
     const bool half = bits_per_pixel(spsm) == 16;
     const std::uint32_t pw = spsm == PSMT8 || spsm == PSMT4 ? 128 : 64, ph = spsm == PSMT4 ? 128 : spsm == PSMT8 || half ? 64 : 32;
-    const std::uint32_t first = page_address(sbp, sbw, x, y, pw, ph);
-    const std::uint32_t end = page_address(sbp, sbw, x + w - 1, y + h - 1, pw, ph) + 8192;
+    const std::uint32_t first = page_address(sbp, sbw, x, y, pw, ph) & ~8191u;
+    const std::uint32_t end = (page_address(sbp, sbw, x + w - 1, y + h - 1, pw, ph) + 16383u) & ~8191u;
     ++g_transfer_serial;
     g_transfer_stale = false;
     if (!w || !h || x + w > 2048 || y + h > 2048 || end > kMemorySize) {
@@ -334,12 +334,12 @@ std::uint32_t read_pixel(std::uint32_t psm, std::uint32_t bp, std::uint32_t bw, 
     switch (psm) {
     case PSMCT32: return get<std::uint32_t>(page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63]);
     case PSMCT24: return get<std::uint32_t>(page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63]) & 0xFFFFFFu;
-    case PSMZ32: return get<std::uint32_t>(page_address(bp, bw, x, y, 64, 32) + g_offz32[y & 31][x & 63]);
-    case PSMZ24: return get<std::uint32_t>(page_address(bp, bw, x, y, 64, 32) + g_offz32[y & 31][x & 63]) & 0xFFFFFFu;
+    case PSMZ32: return get<std::uint32_t>(((page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63]) ^ 0x1800u));
+    case PSMZ24: return get<std::uint32_t>(((page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63]) ^ 0x1800u)) & 0xFFFFFFu;
     case PSMCT16: return get<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_off16[y & 63][x & 63]);
     case PSMCT16S: return get<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_off16s[y & 63][x & 63]);
-    case PSMZ16: return get<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_offz16[y & 63][x & 63]);
-    case PSMZ16S: return get<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_offz16s[y & 63][x & 63]);
+    case PSMZ16: return get<std::uint16_t>(((page_address(bp, bw, x, y, 64, 64) + g_off16[y & 63][x & 63]) ^ 0x1800u));
+    case PSMZ16S: return get<std::uint16_t>(((page_address(bp, bw, x, y, 64, 64) + g_off16s[y & 63][x & 63]) ^ 0x1800u));
     case PSMT8: return get<std::uint8_t>(page_address(bp, bw, x, y, 128, 64) + g_off8[y & 63][x & 127]);
     case PSMT4: {
         const std::uint32_t n = g_off4[y & 127][x & 127];
@@ -356,21 +356,21 @@ std::uint32_t read_pixel(std::uint32_t psm, std::uint32_t bp, std::uint32_t bw, 
 void write_pixel(std::uint32_t psm, std::uint32_t bp, std::uint32_t bw, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
     switch (psm) {
     case PSMCT32: put<std::uint32_t>(page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63], value); break;
-    case PSMZ32: put<std::uint32_t>(page_address(bp, bw, x, y, 64, 32) + g_offz32[y & 31][x & 63], value); break;
+    case PSMZ32: put<std::uint32_t>(((page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63]) ^ 0x1800u), value); break;
     case PSMCT24: {
         const std::uint32_t a = page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63];
         put<std::uint32_t>(a, (get<std::uint32_t>(a) & 0xFF000000u) | (value & 0xFFFFFFu));
         break;
     }
     case PSMZ24: {
-        const std::uint32_t a = page_address(bp, bw, x, y, 64, 32) + g_offz32[y & 31][x & 63];
+        const std::uint32_t a = ((page_address(bp, bw, x, y, 64, 32) + g_off32[y & 31][x & 63]) ^ 0x1800u);
         put<std::uint32_t>(a, (get<std::uint32_t>(a) & 0xFF000000u) | (value & 0xFFFFFFu));
         break;
     }
     case PSMCT16: put<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_off16[y & 63][x & 63], static_cast<std::uint16_t>(value)); break;
     case PSMCT16S: put<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_off16s[y & 63][x & 63], static_cast<std::uint16_t>(value)); break;
-    case PSMZ16: put<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_offz16[y & 63][x & 63], static_cast<std::uint16_t>(value)); break;
-    case PSMZ16S: put<std::uint16_t>(page_address(bp, bw, x, y, 64, 64) + g_offz16s[y & 63][x & 63], static_cast<std::uint16_t>(value)); break;
+    case PSMZ16: put<std::uint16_t>(((page_address(bp, bw, x, y, 64, 64) + g_off16[y & 63][x & 63]) ^ 0x1800u), static_cast<std::uint16_t>(value)); break;
+    case PSMZ16S: put<std::uint16_t>(((page_address(bp, bw, x, y, 64, 64) + g_off16s[y & 63][x & 63]) ^ 0x1800u), static_cast<std::uint16_t>(value)); break;
     case PSMT8: put<std::uint8_t>(page_address(bp, bw, x, y, 128, 64) + g_off8[y & 63][x & 127], static_cast<std::uint8_t>(value)); break;
     case PSMT4: {
         const std::uint32_t n = g_off4[y & 127][x & 127];

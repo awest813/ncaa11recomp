@@ -1,8 +1,35 @@
 {
-  "reference_kind": "PCSX2 v2.8.2 GSLocalMemory PixelAddress methods, linked with its unmodified GSTables object",
+  "reference_kind": "PCSX2 v2.8.2 GSLocalMemory PixelAddress methods linked with unmodified GSTables object",
   "source_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
-  "samples": 2097152,
-  "native_measurement": "Recover actual CPU read_pixel physical addresses through bit-plane VRAM patterns, not by duplicating its address formula",
+  "reference_source_url": "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSLocalMemory.h",
+  "source_hashes": {
+    "runtime/src/gs/gs.cpp": "6b15b5048eae641da2f5f38fb263c04b4c2ffcc0ff95c210b2fdfbd64c4f04e7",
+    "runtime/src/gs/gpu/gpu.cpp": "2903fe374e782c4938b00e42927d84a1759fa8b22fbd7677c99ffb0d1503ef2a",
+    "runtime/src/gs/gpu/gs.wgsl": "96e8f215456f5f4f638d1a5399c441c66616e04b29f624649a12e6ec40207519",
+    "tests/gs_address_test.cpp": "e235e39e316e35d1746a40c68a9da6e39b1974c30dba86d54ee78c4c3be85177",
+    "tests/gs_address_golden.hpp": "7e1a058097281c4c9a1e0f6d0c2c55517ff0ed3baa159ec8964173b4bd099c48",
+    "tests/reference/gs_address_oracle.cpp": "9a9cd84c7a54c70ecbb8892f3b867f061bf282fbda959d2c96b4acfce940305c"
+  },
+  "reference_header_sha256": "8cd6ed874f53aafde5f3d294048b2b0beed87765ab099a5f8aa93899cb988a19",
+  "reference_tables_source_sha256": "a9a226297ede32b89177d7bdb04e9d8e21728e7d55799405f6112e97fe4969e8",
+  "reference_tables_object_sha256": "6ba70e59e524c38116533daf32c898d3bb37e714c7351f9f6457dd6d97d963f8",
+  "reference_producer": "tests/reference/gs_address_oracle.cpp",
+  "reference_producer_executable_sha256": "c5221a55a69620c88b1fb9f2ae53acb8efc46b4072295b44e8ceb0b8725e6fb5",
+  "reference_build_commands": "build/reference-address-golden-build.json",
+  "report": "games/ncaa11/gs-address-correction.json",
+  "corrections": [
+    "Keep zero page-row stride after buffer-width conversion",
+    "Apply depth-format XOR after adding the full base and color offset",
+    "Page-align conservative hazard/readback bounds and include wrapped VRAM ranges"
+  ],
+  "dense_cpu_probe": {
+    "samples": 2097152,
+    "mismatched_addresses": 0,
+    "previous_mismatched_addresses": 498432,
+    "native_sha256": "16dfca2d7f9f7bf0c35839302e025559957bbf4792650a2e32821be2a091d431",
+    "reference_sha256": "16dfca2d7f9f7bf0c35839302e025559957bbf4792650a2e32821be2a091d431"
+  },
+  "fixture_address_cases": 10240,
   "psms": [
     0,
     2,
@@ -17,7 +44,8 @@
     0,
     1,
     31,
-    12013
+    12013,
+    16383
   ],
   "buffer_widths": [
     0,
@@ -25,125 +53,213 @@
     2,
     10
   ],
-  "coordinates": "All128x128 positions per combination",
-  "groups_with_mismatch": 59,
-  "total_mismatched_addresses": 498432,
-  "mismatch_groups_by_format_and_width": [
+  "x_coordinates": [
+    0,
+    7,
+    31,
+    63,
+    64,
+    127,
+    128,
+    255
+  ],
+  "y_coordinates": [
+    0,
+    31,
+    63,
+    64,
+    127,
+    128,
+    255,
+    256
+  ],
+  "read_channels_per_backend": 24320,
+  "uploads_per_backend": 10240,
+  "upload_validation": "Entire4MiB VRAM compared with independent address-set writes; upload ordering is not qualified by constant-value writes.",
+  "gpu_decode_dispatches": 302,
+  "gpu_direct_decode_dispatches": 0,
+  "ctest_groups": 63,
+  "all_passed": true,
+  "zero_stride_negative_controls": [
     {
-      "psm": 0,
-      "bw": 0,
-      "groups": 4,
-      "addresses": 49152
+      "backend": "cpu",
+      "returncode": 1,
+      "diagnostic": "CPU address PSM 0 BP 0 BW 0 x0 y63 pass0: 00000ab2 expected 000002b2"
     },
     {
-      "psm": 2,
-      "bw": 0,
-      "groups": 4,
-      "addresses": 32768
-    },
-    {
-      "psm": 10,
-      "bw": 0,
-      "groups": 4,
-      "addresses": 32768
-    },
-    {
-      "psm": 19,
-      "bw": 0,
-      "groups": 4,
-      "addresses": 32768
-    },
-    {
-      "psm": 19,
-      "bw": 1,
-      "groups": 4,
-      "addresses": 32768
-    },
-    {
-      "psm": 48,
-      "bw": 0,
-      "groups": 4,
-      "addresses": 52992
-    },
-    {
-      "psm": 48,
-      "bw": 1,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 48,
-      "bw": 2,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 48,
-      "bw": 10,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 50,
-      "bw": 0,
-      "groups": 4,
-      "addresses": 40448
-    },
-    {
-      "psm": 50,
-      "bw": 1,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 50,
-      "bw": 2,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 50,
-      "bw": 10,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 58,
-      "bw": 0,
-      "groups": 4,
-      "addresses": 40448
-    },
-    {
-      "psm": 58,
-      "bw": 1,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 58,
-      "bw": 2,
-      "groups": 3,
-      "addresses": 20480
-    },
-    {
-      "psm": 58,
-      "bw": 10,
-      "groups": 3,
-      "addresses": 20480
+      "backend": "gpu",
+      "returncode": 1,
+      "diagnostic": "[gpu] Apple M1 ()\nGPU address PSM 0 BP 0 BW 0 x0 y63 pass0: 00000ab2 expected 000002b2"
     }
   ],
-  "pending_findings": [
-    "Zero page-row stride is currently clamped to one in native CPU/GPU helpers",
-    "Unaligned Z-format texture base bits differ from reference XOR behavior; ordinary aligned framebuffer depth bases are distinct",
-    "PSMT4 width1 needs additional cross-page-height cases beyond the128-row grid"
-  ],
-  "full_comparison": "build/address-probe-comparison.json",
-  "raw_reference_sha256": "16dfca2d7f9f7bf0c35839302e025559957bbf4792650a2e32821be2a091d431",
-  "raw_native_sha256": "f4584d7155d553567f8173ed9c36263b162f33bf57881e71e6614510e84a6a5d",
+  "depth_xor_negative_controls": {
+    "scope": "Old GS/GPU/shader with zero page-row stride corrected; only old final depth-address XOR behavior remains among measured address formulas",
+    "runner_sha256": "eb48c1108b5e81b9ec55f1c56b247dce7929875ba670f9446fe905b32baf7b4e",
+    "results": [
+      {
+        "backend": "cpu",
+        "returncode": 1,
+        "diagnostic": "CPU address PSM 48 BP 1 BW 0 x31 y31 pass0: 0000063f expected 0000023f"
+      },
+      {
+        "backend": "gpu",
+        "returncode": 1,
+        "diagnostic": "[gpu] Apple M1 ()\nGPU address PSM 48 BP 1 BW 0 x31 y31 pass0: 0000063f expected 0000023f"
+      }
+    ]
+  },
+  "whole_game_accuracy_proven": false,
   "hardware_accuracy_proven": false,
-  "production_fix_applied": false,
-  "reference_source_url": "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSLocalMemory.h",
-  "report": "games/ncaa11/gs-address-audit.json",
-  "gpu_measurement_performed": false,
-  "qualification_scope": "Synthetic CPU physical-address probes; not a scene agreement metric or hardware qualification"
+  "production_fix_applied": true,
+  "gpu_measurement_performed": true,
+  "qualification_scope": "CPU raw reads plus GPU texture/decode reads and CPU/GPU image-upload address sets. Synthetic addresses are not a scene or hardware accuracy metric.",
+  "previous_audit": {
+    "reference_kind": "PCSX2 v2.8.2 GSLocalMemory PixelAddress methods, linked with its unmodified GSTables object",
+    "source_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
+    "samples": 2097152,
+    "native_measurement": "Recover actual CPU read_pixel physical addresses through bit-plane VRAM patterns, not by duplicating its address formula",
+    "psms": [
+      0,
+      2,
+      10,
+      19,
+      20,
+      48,
+      50,
+      58
+    ],
+    "base_pointers": [
+      0,
+      1,
+      31,
+      12013
+    ],
+    "buffer_widths": [
+      0,
+      1,
+      2,
+      10
+    ],
+    "coordinates": "All128x128 positions per combination",
+    "groups_with_mismatch": 59,
+    "total_mismatched_addresses": 498432,
+    "mismatch_groups_by_format_and_width": [
+      {
+        "psm": 0,
+        "bw": 0,
+        "groups": 4,
+        "addresses": 49152
+      },
+      {
+        "psm": 2,
+        "bw": 0,
+        "groups": 4,
+        "addresses": 32768
+      },
+      {
+        "psm": 10,
+        "bw": 0,
+        "groups": 4,
+        "addresses": 32768
+      },
+      {
+        "psm": 19,
+        "bw": 0,
+        "groups": 4,
+        "addresses": 32768
+      },
+      {
+        "psm": 19,
+        "bw": 1,
+        "groups": 4,
+        "addresses": 32768
+      },
+      {
+        "psm": 48,
+        "bw": 0,
+        "groups": 4,
+        "addresses": 52992
+      },
+      {
+        "psm": 48,
+        "bw": 1,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 48,
+        "bw": 2,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 48,
+        "bw": 10,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 50,
+        "bw": 0,
+        "groups": 4,
+        "addresses": 40448
+      },
+      {
+        "psm": 50,
+        "bw": 1,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 50,
+        "bw": 2,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 50,
+        "bw": 10,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 58,
+        "bw": 0,
+        "groups": 4,
+        "addresses": 40448
+      },
+      {
+        "psm": 58,
+        "bw": 1,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 58,
+        "bw": 2,
+        "groups": 3,
+        "addresses": 20480
+      },
+      {
+        "psm": 58,
+        "bw": 10,
+        "groups": 3,
+        "addresses": 20480
+      }
+    ],
+    "pending_findings": [
+      "Zero page-row stride is currently clamped to one in native CPU/GPU helpers",
+      "Unaligned Z-format texture base bits differ from reference XOR behavior; ordinary aligned framebuffer depth bases are distinct",
+      "PSMT4 width1 needs additional cross-page-height cases beyond the128-row grid"
+    ],
+    "full_comparison": "build/address-probe-comparison.json",
+    "raw_reference_sha256": "16dfca2d7f9f7bf0c35839302e025559957bbf4792650a2e32821be2a091d431",
+    "raw_native_sha256": "f4584d7155d553567f8173ed9c36263b162f33bf57881e71e6614510e84a6a5d",
+    "hardware_accuracy_proven": false,
+    "production_fix_applied": false,
+    "reference_source_url": "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSLocalMemory.h",
+    "report": "games/ncaa11/gs-address-audit.json",
+    "gpu_measurement_performed": false,
+    "qualification_scope": "Synthetic CPU physical-address probes; not a scene agreement metric or hardware qualification"
+  }
 }
