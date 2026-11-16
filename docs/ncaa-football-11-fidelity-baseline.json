@@ -42,10 +42,17 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 30,
+    "all_ctest_groups": 31,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
-    "fidelity_complete": false
+    "fidelity_complete": false,
+    "gaussian_regressions": 18,
+    "gaussian_rom_phases_cross_checked": 256,
+    "snapshot_version": 9,
+    "gaussian_game_comparison": "games/ncaa11/audio-gaussian-field-comparison.json",
+    "gaussian_real_game_pcm_changed": true,
+    "gaussian_real_game_render_captures_identical": true,
+    "version_9_native_game_reload_passed": true
   },
   "native_window": {
     "field_start": 19320,
@@ -66,17 +73,17 @@
     "matched_browser_speed_comparison": false
   },
   "sources": {
-    "runtime/src/iop/spu2.cpp": "e058a23491819f38b61cbd4b8d4a61052742125d790d16e8053beab8cc11cf3e",
+    "runtime/src/iop/spu2.cpp": "81c766c7353fe1d63aca1e86960cc6ba96b7bdf20c4c2a7aadfb3a06af2d65b1",
     "host/window.cpp": "2bc88fba571468786196f6ea35cc25e0d03c85f10592b349c77b5272b955ce58"
   },
   "pending": [
     "independent console rendering reference corpus",
     "unlocked native/window and browser performance tests",
-    "Gaussian interpolation and SPU2 reverb",
+    "SPU2 reverb",
     "ADPCM FIFO/end timing and audio reference traces",
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "f79cf92dc1c81ca1350699a1a482220a14f9969ed7caf00ba7f08bca4e83a0b5",
-  "web_wasm_sha256": "de80d9ba62ec3f1aae58033093e3753c00c6148fcefb4f2d930c91278f13f22b"
+  "native_runner_sha256": "d38a9d6e1ac4adefe563c9b92266b84192a951782c28dbd5691950417916b1ef",
+  "web_wasm_sha256": "750dd80078de4893f433fa1bfe2417d35ad1a7cd2fc3decd649be65968ccac82"
 }

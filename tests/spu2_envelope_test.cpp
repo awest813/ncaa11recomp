@@ -54,7 +54,7 @@ int main() {
         }
         for (std::size_t i = 0; i < pcm.size() / 2; ++i) {
             const int level = i < levels.size() ? levels[i] : 0;
-            const int expected = scale(scale(scale(4096, level), 32766), 32766);
+            const int expected = scale(scale(scale(4077, level), 32766), 32766);
             if (pcm[2 * i] != expected || pcm[2 * i + 1] != expected) {
                 std::fprintf(stderr, "release core %u shift %u initial %d sample %zu expected %d, got %d/%d\n", core, shift, initial, i, expected, pcm[2 * i], pcm[2 * i + 1]);
                 return 1;

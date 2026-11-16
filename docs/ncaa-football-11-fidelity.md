@@ -15,7 +15,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
 | Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
-| Audio accuracy | Exponential-envelope arithmetic corrected; 28 scheduled release/decay/sweep cases and 12 gain/mixing cases pass | Gaussian interpolation, reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
+| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain and 18 interpolation/state cases pass | Reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
@@ -116,13 +116,40 @@ shift. The voice/state layout is unchanged.
 The regression uses real scheduled SPU processing, register reads and stereo PCM,
 with an independent attenuation-magnitude oracle. It covers both cores, four
 starting levels and three release shifts, plus decay and volume-sweep completion.
-All 30 CTest groups pass. A matched 300-field stadium replay produces identical
+All 31 CTest groups pass. A matched 300-field stadium replay produces identical
 240,000-frame, 48 kHz stereo PCM before/after, with no clipping and identical
 render captures. That fixture does not expose this envelope defect and does not
 establish whole-game audio accuracy.
 
-Next, validate the SPU2 decode/FIFO/end-flag timing and implement the correct
-interpolation and reverb paths. Extend independent cases to ADSR phase/counter
+Four-tap Gaussian interpolation now replaces the former two-tap linear filter.
+The 512 documented hardware coefficients match all 256 phases of the PS2
+reference table. Each signed product is shifted before summing; the hardware
+coefficient attenuation is retained. Three previous decoded samples survive
+ADPCM block and loop boundaries and are cleared at key-on.
+
+Eighteen scheduled cases cover both cores, eight pitches (including every
+fractional phase and ignored low fraction bits), block/loop seams, key-on and
+snapshot history. Golden PCM checksums come from independent direct convolution
+over a repeating source rather than runtime interpolation helpers. The old
+linear runtime fails the new regression. New version-9 snapshots preserve the
+history exactly. Versions 2–8 still load; because they never stored the previous
+three decoded samples, a restore near a block boundary can have a short audio
+transient until three source samples advance. Version 8 retains paired-card
+semantics; the browser tests cover versions 7, 8 and 9 and reject version 10.
+
+A matched 300-field stadium replay changes 479,815 of 480,000 stereo samples,
+with RMS sample delta 1,091.02, peak 22,383 and no clipped samples. Its four
+rendered fields remain byte-identical. A new version-9 checkpoint reloads and
+advances another 120 fields; the isolated memory card remains unchanged.
+Private evidence: `games/ncaa11/audio-gaussian-field-comparison.json` and
+`games/ncaa11/probes/audio-gaussian-after` / `audio-gaussian-reload`.
+This confirms integration and the documented filter behavior, not whole-game
+agreement with captured PS2 audio.
+
+References: [documented Gaussian ROM](https://psx-spx.consoledev.net/soundprocessingunitspu/#4-point-gaussian-interpolation),
+[PS2 reference coefficients](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/interpolate_table.h).
+
+Next, validate the SPU2 decode/FIFO/end-flag timing and implement reverb. Extend independent cases to ADSR phase/counter
 transitions, sweeps, looping/key-on/off, pitch/modulation/noise, routing and DMA/IRQ
 behavior. Compare aligned PCM against independent references before judging
 content accuracy. Separately measure delivery underruns and latency; larger

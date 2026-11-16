@@ -13,10 +13,18 @@ Exponential SPU2 attenuation now floors signed fixed-point products instead of
 truncating them toward zero. A scheduled regression fails on the prior code
 with ENVX stuck at 4,095. The corrected runtime passes 28 release-PCM, decay and
 volume-sweep cases across both cores, alongside the existing 12 mixing cases.
-All 30 CTest groups pass; native and optimized Web builds succeed. The matched
+All 31 CTest groups pass; native and optimized Web builds succeed. The matched
 300-field stadium test keeps its exact PCM and four render captures, so it does
-not expose this defect. Linear interpolation, missing reverb and further
-SPU2 timing/routing work remain open. Private evidence is
+not expose this envelope defect. Four-tap Gaussian interpolation now replaces
+linear interpolation, with hardware ROM coefficients and block/loop history.
+Eighteen new scheduled cases cover pitch/phase, key-on, both cores and snapshot
+history. Version-9 snapshots retain that history; versions 2–8 remain loadable
+with a possible brief audio transient near a block boundary. The matched
+300-field replay changes PCM without clipping and retains all four render
+captures byte-for-byte; the version-9 checkpoint resumes for another 120 fields.
+Missing reverb and further SPU2 timing/routing work remain open. Gaussian private
+evidence is `audio-gaussian-field-comparison.json` and the
+`audio-gaussian-after` / `audio-gaussian-reload` probe reports. Private evidence is
 `audio-envelope-field-comparison.json` and the `audio-envelope-before/after`
 probe reports.
 
@@ -256,7 +264,7 @@ Verified on November 14–15, 2026, with Apple Clang 21 and the local USA disc
 `SLUS_219.32`. Native GPU tests use the Apple M1 adapter. The isolated browser
 tests use Chrome 157.0.8103.52 with Emscripten 6.0.11.
 
-New quick saves now use version 8 and pair machine state with the captured
+Quick saves since version 8 pair machine state with the captured
 memory card and host display shape. File checksums and the executable fingerprint
 are checked before restoration. The browser keeps a separate recovery card
 before a confirmed rollback; invalid imports preserve the existing quick-save

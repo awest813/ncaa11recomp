@@ -31,7 +31,7 @@ int main() {
         spu2::set_sink({});
         if (output.size() < 128 || output.size() % 2) return 2;
         const auto scale = [](std::int64_t sample, std::int64_t gain) { return (sample * gain) >> 15; };
-        const auto voice = scale(sign * 28672, 32767);
+        const auto voice = scale(sign > 0 ? 28559 : -28563, 32767);
         const std::int64_t sum_l = scale(voice, 32766) * voices, sum_r = scale(voice, 16384) * voices;
         const auto expected_l = std::clamp<std::int64_t>(scale(sum_l, static_cast<std::int16_t>(master_left * 2)), -32768, 32767);
         const auto expected_r = std::clamp<std::int64_t>(scale(sum_r, 16384), -32768, 32767);

@@ -81,7 +81,7 @@ priority through their final release, player two stays live, and held physical
 controls take over afterward; invalid script entries do not delay that handoff.
 Physical devices still need testing.
 
-`snapshot_pairing_test` verifies version-8 machine/card/display restoration,
+`snapshot_pairing_test` verifies current machine/card/display restoration,
 including pending card writes, legacy compatibility, corruption and executable
 mismatch rejection, and failed card-write rollback. Card bytes are staged until
 the entire machine body and metadata validate; a failed commit cannot leak its
@@ -194,3 +194,10 @@ decay and voice-volume sweeps on both cores. An attenuation-magnitude oracle
 checks stereo PCM and completion to zero/sustain. The prior signed division
 leaves ENVX at 4,095; the regression verifies the fix without treating an
 unchanged real-game recording as proof of complete sound fidelity.
+
+`spu2_gaussian_test.cpp` checks scheduled stereo PCM against pinned independent
+convolution checksums: eight pitches on both cores, all fractional phases,
+block/loop boundaries, key-on clearing, exact version-9 snapshot history and
+version-8 migration. The pre-Gaussian runtime fails the new test. Older snapshots
+cannot restore history they never stored, so migration checks convergence after
+three source samples advance rather than claiming an exact initial waveform.

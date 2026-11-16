@@ -1,4 +1,5 @@
 #include "spu2.hpp"
+#include "spu2_gaussian.hpp"
 
 #include "hw.hpp"
 #include "iop.hpp"
@@ -84,6 +85,12 @@ std::vector<std::uint16_t> g_ram(kRamWords);
 Core g_cores[2];
 std::uint32_t g_statx_settling[2] = {};
 bool g_block_end[2][24][2];
+std::int16_t g_sample_history[2][24][3] = {};
+
+std::int16_t *sample_history(const Voice &v) {
+    const int core = &v >= g_cores[1].voices ? 1 : 0;
+    return g_sample_history[core][&v - g_cores[core].voices];
+}
 
 bool *block_end(const Voice &v) {
     const int c = &v >= g_cores[1].voices ? 1 : 0;
@@ -145,6 +152,7 @@ void key_on(Voice &v) {
     v.position = 0;
     v.phase = kAttack;
     v.env = Envelope{};
+    std::fill_n(sample_history(v), 3, 0);
     decode_block(v, v.buffer);
     decode_block(v, v.buffer + 28);
     check_irq(v.block[0], 8);
@@ -181,6 +189,21 @@ std::int32_t volume(std::uint16_t reg, Envelope &e) {
 
 std::int16_t clamp16(std::int32_t v) { return static_cast<std::int16_t>(std::clamp(v, -32768, 32767)); }
 
+std::int32_t interpolate(const Voice &v, std::uint32_t position) {
+    const int index = static_cast<int>(position >> 12);
+    const unsigned phase = (position >> 4) & 0xFFu;
+    const unsigned coefficients[4] = {255u - phase, 511u - phase, 256u + phase, phase};
+    const auto *history = sample_history(v);
+    std::int32_t out = 0;
+    for (int tap = 0; tap < 4; ++tap) {
+        const int at = index + tap - 3;
+        const auto sample = at < 0 ? history[at + 3] : v.buffer[at];
+        // The SPU truncates each signed product separately, before summing.
+        out += (static_cast<std::int32_t>(kGaussianRom[coefficients[tap]]) * sample) >> 15;
+    }
+    return out;
+}
+
 void render_voice(Voice &v, std::int32_t (*sum)[2], std::int16_t *raw) {
     if (v.key_on) key_on(v);
     const std::uint32_t step = std::min<std::uint32_t>(v.pitch, 0x3FFFu);
@@ -189,11 +212,11 @@ void render_voice(Voice &v, std::int32_t (*sum)[2], std::int16_t *raw) {
     std::uint32_t position = v.position;
     for (unsigned n = 0; n < kBatch; ++n) {
         if (v.phase == kOff) break;
-        const std::uint32_t index = position >> 12, frac = position & 0xFFFu;
-        const std::int32_t sample = (v.buffer[index] * static_cast<std::int32_t>(0x1000 - frac) + v.buffer[index + 1] * static_cast<std::int32_t>(frac)) >> 12;
+        const std::int32_t sample = interpolate(v, position);
         position += step;
         while ((position >> 12) >= 28) {
             position -= 28u << 12;
+            std::copy_n(v.buffer + 25, 3, sample_history(v));
             std::memmove(v.buffer, v.buffer + 28, 28 * sizeof(std::int16_t));
             v.end |= block_end(v)[0];
             v.block[0] = v.block[1];
@@ -535,6 +558,7 @@ void reset() {
     std::fill(g_ram.begin(), g_ram.end(), 0);
     for (Core &k : g_cores) k = Core{};
     std::memset(g_block_end, 0, sizeof g_block_end);
+    std::memset(g_sample_history, 0, sizeof g_sample_history);
     g_spdif_out = g_spdif_mode = g_spdif_media = 0;
     g_audio.clear();
     g_record = std::getenv("PS2_DUMP_AUDIO") != nullptr;
@@ -653,6 +677,8 @@ void state(ps2::state::Stream &s) {
     s.pod(g_spdif_media);
     s.pod(g_next_tick);
     s.pod(g_tick_pending);
+    if (s.version() >= 9) s.pod(g_sample_history);
+    else if (s.loading()) std::memset(g_sample_history, 0, sizeof g_sample_history);
 }
 
 }
