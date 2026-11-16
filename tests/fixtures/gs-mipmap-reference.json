@@ -1,0 +1,75 @@
+{
+  "source_version": "PCSX2 v2.8.2 software renderer proxy",
+  "source_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
+  "runner_sha256": "742547acb5d635a5a3b3fe35007e7df5c1f82aa5ec72a91b59ac15a49cd35a5f",
+  "source_urls": [
+    "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/Renderers/SW/GSRendererSW.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSState.cpp",
+    "https://github.com/PCSX2/pcsx2/blob/v2.8.2/pcsx2/GS/GSVector.h"
+  ],
+  "source_hashes": {
+    "runtime/src/gs/mipmap.hpp": "a6874114ea599bd8bcd1a806001cf1909bc0efc0a5918f7840eae7b0ed7403b2",
+    "runtime/src/gs/gs.cpp": "0404eba60d537ed9d1961531cb7eb70550a10816ad741816eff6ba95aa2a2073",
+    "runtime/src/gs/raster.cpp": "f25e565d0334fe2d9fa88660514a9a1c7456d448b110fa991deee75bce299e43",
+    "runtime/src/gs/gpu/gpu.cpp": "784b8d1743225955c52ee7a05a46993fdf22c051632c97ebd3a80c0bc23b9e31",
+    "runtime/src/gs/gpu/gs.wgsl": "b08f6776b0d88476d3035daa0d43f3c6fc1cf7f2f823db7c7a871573c2728b14",
+    "scripts/gs_mipmap_reference.py": "91f7332dd0c03ed83410be3b5d24383747241f047035dc46060451029b4fb36f",
+    "scripts/gs_texfunc_reference.py": "537eda363ba1d68ef82d91e5c221016e8eca5dcd9c8dd317970a25502d0d92b6",
+    "tests/gs_mipmap_test.cpp": "081341d9e8663230ede35edd7064d644a67b9bdfa7b3de6353c910ced23c4aaf",
+    "tests/gs_mipmap_golden.hpp": "c9b1a9da14880ff98d3d1e70c0e60443ca1d7d4fa87f62d985fe5bde176b4e3d",
+    "tests/gs_texfunc_test.cpp": "80e79f651c19a795dbaa37271c74d1afc262f0c0bc8877ac5361187114541640",
+    "tests/gs_texfunc_golden.hpp": "9668ee87f3fa4114a000521069574eb945b80dbda96d6b3d1563289fe19e2663"
+  },
+  "report": "games/ncaa11/mipmap-audit.json",
+  "independent_input_cases": 264,
+  "independent_frames": 3,
+  "cpu_scenes": 792,
+  "gpu_scenes": 792,
+  "gpu_direct_scenes": 792,
+  "primitives_per_backend": 6336,
+  "rgb_and_alpha_channel_tolerance": 2,
+  "reference_dump_sha256": "f966c3dc21e2dca1929e9ddfab6f7ebad9ddd1beb2f77430130e04ba040c0df4",
+  "reference_limitation": "PCSX2 v2.8.2 SW constant-LOD blue fractions vanish in two SIMD lanes. Anchors use lane1; native constant-coordinate pixels must remain spatially uniform. No native workaround for the reference defect.",
+  "reference_cases_with_blue_lane_discrepancy": 16,
+  "reference_lane_probe": "build/mipmap-vector-probe.log",
+  "reference_lane_selection": "Fixed SIMD lane1 from source invariant, before comparing native outputs; all nine native interior pixels per case must match the same anchor.",
+  "mtba_scope": "Hand-calculated TEX0-only automatic bases for both contexts, width limits, Z exclusion and TEX2 exclusion; no console reference.",
+  "hazards": [
+    "Queued mip read before CPU upload",
+    "Framebuffer-to-mip feedback beyond nominal dimensions via region repeat"
+  ],
+  "negative_controls": [
+    {
+      "variant": "old-sampler",
+      "backend": "cpu",
+      "returncode": 1
+    },
+    {
+      "variant": "old-sampler",
+      "backend": "gpu",
+      "returncode": 1
+    },
+    {
+      "variant": "raw-q",
+      "backend": "cpu",
+      "returncode": 1
+    },
+    {
+      "variant": "raw-q",
+      "backend": "gpu",
+      "returncode": 1
+    },
+    {
+      "variant": "truncated-color",
+      "backend": "cpu",
+      "returncode": 1
+    },
+    {
+      "variant": "truncated-color",
+      "backend": "gpu",
+      "returncode": 1
+    }
+  ],
+  "ctest_groups": 60,
+  "hardware_accuracy_proven": false
+}

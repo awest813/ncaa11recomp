@@ -352,8 +352,33 @@ no-op-renderer and corrupt-PNG negative controls were exercised. Four calibrated
 cold-boot game samples now exceed 99%; broader independent scene/hardware
 qualification remains open. These optional external checks are separate from
 the internal CTest groups. Seven independent snapshot-initialized stadium samples
-fail 99%, at 84.965–85.241%; the reference's normal mipmapping remains enabled
+now reach 99.682–99.878% after mip/precision corrections; the reference's normal mipmapping remains enabled
 for qualification. Disabling mipmaps is a separate diagnostic, never a passing
 accuracy result. See `fixtures/gs-stadium-reference.json`.
 The one-line reference-runner host patch selects the current `Backend=Null`
 setting so graphics validation does not open device audio.
+
+
+`gs_mipmap`, `gs_mipmap_gpu` and `gs_mipmap_gpu_direct` each check 792 scenes
+from 264 independent input anchors, across sprites and both triangle windings.
+They cover levels0–6, filter modes, signed bias, Q/LCM/FST, clamp modes, automatic
+bases and queued upload/framebuffer hazards. Each case checks nine interior
+pixels, preventing a passing SIMD lane from masking a spatial error. The pinned
+reference has a blue-fraction defect in two constant-LOD SIMD lanes: 16 inputs
+show lane differences. A fixed source-verified lane1 supplies the anchors; native
+pixels must remain uniform. See `fixtures/gs-mipmap-reference.json` for the scope
+and limitation. Regenerate with an external runner using:
+
+```sh
+python3 scripts/gs_mipmap_reference.py --runner /absolute/path/pcsx2-gsrunner --workdir /new/output/directory
+```
+
+`gs_texfunc` and `gs_texfunc_gpu` check 128 exact RGBA cases with independently
+calculated 8.7 interpolation and modulation anchors. The external replay verifies
+RGB and alpha-test outcomes across three frames; stored alpha comes from numeric
+anchors, not presentation PNG alpha. All four texture functions, TCC, flat and
+Gouraud shading, both windings and an alpha-rejection boundary are covered.
+`scripts/gs_texfunc_reference.py` uses the same runner/workdir arguments.
+See `fixtures/gs-texfunc-reference.json`. Old sampling, area-scaled Q for LOD,
+and truncated-color controls fail on both CPU and GPU. The full suite contains
+60 groups; broader scene and physical-console qualification remain separate.

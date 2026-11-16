@@ -9,35 +9,36 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
-GS input preparation now truncates ST/Q precision for textured sprites and
-equal-depth primitives before either renderer receives them. Submitted strip/fan
-vertices and snapshot input state remain intact. The bit limits follow PCSX2
-v2.8.2's hardware-derived `GSState::FlushPrim` behavior; its eligibility is
-batch-wide, whereas this runtime checks one primitive at a time. Mixed-depth
-batches still need independent coverage.
+CPU and WebGPU now implement mip LOD selection, filtering, automatic bases and
+memory hazards. Triangle LOD retains normalized Q independently of S/Q edge
+weights, and texture modulation retains interpolated 8.7 color/alpha precision.
+The earlier ST/Q input precision and screenshot-label corrections remain active.
+Mixed-depth batch eligibility and general scanline precision still need coverage.
 
-The reference transport now calibrates screenshot labels with a different solid
-color at every VSync. GSRunner's screenshot label is **VSync ordinal minus one**.
-The former `native field - 38` mapping was one field late; the calibrated mapping
-is `native field - 39`, fixed before comparisons rather than selected by error.
-Original results remain preserved. With fresh same-input replay, fields
-300/600/900/1200 agree at **100%, 99.955%, 99.930%, 99.930%** within two RGB levels.
-The title improves from 4,710 failing pixels to 202, with maximum channel error
-11. These four cold-boot samples pass; whole-game/console accuracy is unproven.
+All **60 CTest groups pass**. Mip tests cover 792 scenes on CPU, GPU and direct
+GPU reads; 128 texture-function cases pass per backend. Six old-behavior controls
+fail. Independent synthetic anchors use a documented valid SIMD lane because
+the pinned software reference has a constant-LOD blue-channel lane defect.
+See `tests/fixtures/gs-mipmap-reference.json` and `gs-texfunc-reference.json`.
 
-All **55 CTest groups pass**. Twenty-four synthetic STQ scenes pass separately
-on CPU, WebGPU and the independent PCSX2 runner. Both old-code controls fail.
-The twelve stadium CPU/WebGPU comparisons now reach **99.976%** or better, but
-sparse exhibition errors still reach 182. All 1,120,832 common stereo PCM frames
-remain exact, and isolated cards stay unchanged. Isolated fenced headless means
-are 7.231 before and 7.221 ms/field; this establishes no meaningful speed change
-and does not qualify interactive playback. See `tests/fixtures/gs-stq-reference.json`.
+Four fresh independent cold-boot samples reach **100%, 99.955%, 99.930%, 99.930%**.
+Seven snapshot-initialized stadium samples now reach **99.682–99.878%**, with
+reference mipmapping enabled. Twelve internal CPU/GPU samples reach **99.978%**
+or better, but sparse exhibition differences reach 163. The common 1,120,832
+stereo PCM frames remain exact and isolated cards stay unchanged. These results
+do not qualify whole-game or console rendering/audio accuracy.
 
-Native/Web builds, the built HTML snapshot validator and package checks pass.
-The current unpublished ISO-only candidate is `build/deploy-ncaa11-stq/public`,
-archived as `build/ncaa11-launcher-stq.tar.gz`. Interactive validation awaits the
-unlocked Mac. Broader native execution, independent stadium/replay/weather
-coverage and hardware audio qualification remain open before HD production.
+Sequential fenced headless ABBA means are **7.298 before / 8.822 after ms/field**.
+Correct mip rendering adds about 20.9% to this diagnostic. Direct mip reads avoid
+stale base-level decode reuse; per-level decoded caching remains a performance
+opportunity. Window, audio-device and pacing validation are still required.
+
+Native/Web builds, built HTML snapshot validation and deployment checks pass.
+The current unpublished ISO-only candidate is `build/deploy-ncaa11-mipmap/public`,
+archived as `build/ncaa11-launcher-mipmap.tar.gz`. It preloads only 161 bytes of
+metadata and keeps state version14. Interactive validation awaits the unlocked
+Mac. Broader execution/scene and hardware audio qualification remain open before
+HD production. Detailed local evidence: `games/ncaa11/mipmap-audit.json`.
 
 ### Independent stadium validation
 
@@ -51,16 +52,16 @@ cold replays preserve all four nominal reference images exactly. The optional
 independent STQ test still passes all 24 scenes. See `gs-freeze-reference.json`
 under `tests/fixtures/`.
 
-Seven aligned stadium samples now provide independent renderer evidence:
-**84.965–85.241%**, below the target. The capture bridge preserves eight native
-images and 6,400 stereo PCM frames exactly, and a corrected direct export matches
-1,934 trace records. The initial VRAM comes from native; this does not independently
-qualify the preceding game execution. A diagnostic with reference mipmapping
-disabled reaches **98.873–99.005%**, isolating missing CPU/WebGPU mip support as
-a major gap while leaving other errors open. That diagnostic is excluded from
-accuracy qualification. The earlier padded stadium comparisons are invalidated.
-See `tests/fixtures/gs-stadium-reference.json`. Mip selection/filtering is the
-next renderer priority; modern art and 720p menu production remain downstream.
+Seven aligned stadium samples now provide independent renderer evidence at
+**99.682–99.878%**, improved from **84.965–85.241%** after mip and modulation fixes.
+A fresh direct export matches the initial state and all **15,320 transfers** plus
+eight register/VSync pairs in the corrected trace. The ordinary native runner
+preserves eight images and 6,400 PCM frames exactly. The initial VRAM comes from
+native, so this does not independently qualify preceding game execution. The
+reference's ordinary mipmapping stays enabled for acceptance. Earlier runs with
+mipmapping disabled remain diagnostic only; padded-freeze results are invalidated.
+See `tests/fixtures/gs-stadium-reference.json`. Broader scene coverage and residual
+pixel errors remain priorities; modern art and 720p production remain downstream.
 
 A separate 2,097,152-case CPU physical-address audit identifies zero-stride and
 unaligned Z-texture-base discrepancies against PCSX2's actual address methods.

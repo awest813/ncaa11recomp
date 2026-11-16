@@ -3,6 +3,7 @@
 #include "gif.hpp"
 #include "queue.hpp"
 #include "raster.hpp"
+#include "mipmap.hpp"
 #include "../hw.hpp"
 #ifdef PS2_GPU
 #include "gpu/gpu.hpp"
@@ -747,6 +748,7 @@ void write(std::uint32_t reg, std::uint64_t value) {
                       static_cast<std::uint32_t>(value >> 32), static_cast<std::uint8_t>(s.fog >> 56), true); break;
     case 0x06: case 0x07:
         s.ctx[reg - 6].tex0 = value;
+        mipmap::automatic_bases(value, s.ctx[reg - 6].tex1, s.ctx[reg - 6].miptbp1);
         load_clut(value);
         break;
     case 0x08: case 0x09: s.ctx[reg - 8].clamp = value; break;

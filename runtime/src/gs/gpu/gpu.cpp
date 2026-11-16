@@ -1,5 +1,6 @@
 #include "gpu.hpp"
 #include "../texcoord.hpp"
+#include "../mipmap.hpp"
 #include "ps2/system.hpp"
 #include "ps2/video.hpp"
 
@@ -37,7 +38,7 @@ constexpr std::uint32_t kParamStride = 256;
 constexpr std::uint32_t kClutSlots = 2048;
 constexpr std::uint32_t kClutEntries = 512;
 constexpr std::uint32_t kPrimWords = 28;
-constexpr std::uint32_t kSetupWords = 25;
+constexpr std::uint32_t kSetupWords = 32;
 constexpr std::uint32_t kDecodedWords = 4u << 20;
 constexpr std::uint32_t kDecodePrims = 64;
 
@@ -210,6 +211,24 @@ Range region(std::uint32_t bp, std::uint32_t bw, std::uint32_t psm, int x0, int 
     };
     Range r;
     r.add(std::min(page(x0, y0), static_cast<std::uint64_t>(bp) * 256), page(x1, y1) + 8192);
+    return r;
+}
+
+Range texture_range(const std::uint32_t *s) {
+    const unsigned tw = s[15] & 255u, th = s[15] >> 8;
+    const unsigned width = std::max(1u << tw, (s[18] >> 16) + 1);
+    const unsigned height = std::max(1u << th, (s[19] >> 16) + 1);
+    Range r = region(s[12], s[13], s[14], 0, 0, width - 1, height - 1);
+    if (mipmap::levels(s[31])) {
+        for (unsigned level = 1; level <= mipmap::maximum(s[31]); ++level) {
+            const auto desc = s[24 + level];
+            const auto t = region(desc & 16383u, desc >> 14, s[14], 0, 0,
+                std::max(std::max(1u, (1u << tw) >> level), ((s[18] >> 16) >> level) + 1) - 1,
+                std::max(std::max(1u, (1u << th) >> level), ((s[19] >> 16) >> level) + 1) - 1);
+            if (t.hi > kMemorySize) return Range{0, kMemorySize};
+            r.add(t.lo, t.hi);
+        }
+    }
     return r;
 }
 
@@ -394,6 +413,7 @@ void add_spans(const std::uint32_t *rec, std::uint32_t lo, std::uint32_t hi) {
 }
 
 bool reads_own_word(const std::uint32_t *rec, const std::uint32_t *setup) {
+    if (mipmap::levels(setup[31])) return false;
     const std::uint32_t fpsm = setup[3], tpsm = setup[14];
     if (rec[1] != 1 || (setup[0] & (16u | 16384u)) != 16u || setup[12] != setup[1] || setup[13] != setup[2]) return false;
     float f[6], uv[6];
@@ -476,6 +496,9 @@ void plan_decodes(std::uint32_t prims) {
     for (std::uint32_t i = 0; i < setups; ++i) {
         std::uint32_t *w = b.setups.data() + i * kSetupWords;
         if (!(w[0] & 2u)) continue;
+        // Mip levels use direct reads until each level has a separate decode
+        // allocation and invalidation key. Never reuse the base-level decode.
+        if (mipmap::levels(w[31])) continue;
         bool shared = false;
         for (const Decode &d : g_decodes) {
             const std::uint32_t *o = b.setups.data() + d.setup * kSetupWords;
@@ -525,7 +548,9 @@ std::uint32_t snapshot_batch(std::uint32_t prims, std::uint32_t &lo, std::uint32
         if (!(setup[0] & 2u) || reads_own_word(rec, setup)) continue;
         int u0, v0, u1, v1;
         read_rect(rec, setup, u0, v0, u1, v1);
-        const Range t = region(setup[12], setup[13], setup[14], u0, v0, u1, v1);
+        const bool mip = mipmap::levels(setup[31]);
+        const Range t = mip ? texture_range(setup) : region(setup[12], setup[13], setup[14], u0, v0, u1, v1);
+        if (mip) rect = false;
         if (b.zwrite && t.overlaps(z.lo, z.hi)) {
             shared.add(std::max(t.lo, z.lo), std::min(t.hi, z.hi));
             rect = false;
@@ -1086,6 +1111,8 @@ std::uint32_t make_setup(const State &st, std::uint64_t attr, std::uint32_t *w) 
     w[22] = g_clut_slot;
     w[23] = z_max(zpsm);
     w[24] = 0xFFFFFFFFu;
+    for (unsigned i = 0; i < 6; ++i) w[25 + i] = mipmap::descriptor(c.miptbp1, c.miptbp2, i + 1);
+    w[31] = mipmap::config(c.tex1);
     return flags;
 }
 
@@ -1340,9 +1367,7 @@ void draw(const State &st, const Vertex *v, int count) {
         cache.key = static_cast<std::uint64_t>(w[1]) | (static_cast<std::uint64_t>(w[2]) << 14) | (static_cast<std::uint64_t>(w[3]) << 20) |
                     (static_cast<std::uint64_t>(w[5]) << 26) | (static_cast<std::uint64_t>(w[6]) << 40);
         if (cache.flags & 2u) {
-            const std::uint32_t tw = w[15] & 0xFFu, th = w[15] >> 8;
-            const int tex_w = std::max(1 << tw, static_cast<int>(w[18] >> 16) + 1), tex_h = std::max(1 << th, static_cast<int>(w[19] >> 16) + 1);
-            cache.tex = region(w[12], w[13], w[14], 0, 0, tex_w - 1, tex_h - 1);
+            cache.tex = texture_range(w);
         }
     }
     const std::uint32_t *setup = cache.setup;
@@ -1451,7 +1476,7 @@ void draw(const State &st, const Vertex *v, int count) {
             const auto written = [&](const Range &t) { return t.overlaps(b.fb_range.lo, b.fb_range.hi) || (b.zwrite && t.overlaps(b.z_range.lo, b.z_range.hi)); };
             int rect[4];
             if (written(tex)) {
-                if (!texel_rect(setup, v, count, prim, fst, rect)) {
+                if (mipmap::levels(setup[31]) || !texel_rect(setup, v, count, prim, fst, rect)) {
                     emit_all();
                 } else {
                     const Range used = region(setup[12], setup[13], setup[14], rect[0], rect[1], rect[2], rect[3]);

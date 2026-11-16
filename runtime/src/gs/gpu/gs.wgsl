@@ -439,6 +439,8 @@ struct Setup {
     clut: u32,
     zmax: u32,
     dec: u32,
+    base: u32,
+    mip: u32,
     tf: Fmt,
     ff: Fmt,
     zf: Fmt,
@@ -463,6 +465,8 @@ const F_AEM: u32 = 32768u;
 
 fn load_setup(at: u32) -> Setup {
     var s: Setup;
+    s.base = at;
+    s.mip = data[at + 31u];
     s.flags = data[at];
     s.fbp = data[at + 1u];
     s.fbw = data[at + 2u];
@@ -506,6 +510,11 @@ fn has(s: Setup, f: u32) -> bool {
 
 fn mode(s: Setup, shift: u32, bits: u32) -> u32 {
     return (s.modes >> shift) & ((1u << bits) - 1u);
+}
+
+// Preserve the seven fractional Gouraud bits through texture multiplication.
+fn modulate_color(texture: i32, shade: f32) -> i32 {
+    return (texture * i32(shade * 128.0)) >> 14u;
 }
 
 fn clamp255(v: i32) -> i32 {
@@ -614,17 +623,73 @@ fn texture_fixed(value: f32) -> i32 {
     return i32(scaled);
 }
 
-fn sample(s: Setup, uin: f32, vin: f32, k: u32) -> u32 {
+fn sample_fixed(s: Setup, uf: i32, vf: i32, k: u32) -> u32 {
     if (!has(s, F_BILINEAR)) {
-        return fetch(s, texture_fixed(uin) >> 16u, texture_fixed(vin) >> 16u, k);
+        return fetch(s, uf >> 16u, vf >> 16u, k);
     }
-    let u = bitcast<u32>(texture_fixed(uin)) - 0x8000u;
-    let v = bitcast<u32>(texture_fixed(vin)) - 0x8000u;
+    let u = bitcast<u32>(uf) - 0x8000u;
+    let v = bitcast<u32>(vf) - 0x8000u;
     let x0 = bitcast<i32>(u) >> 16u;
     let y0 = bitcast<i32>(v) >> 16u;
     let fx = (u >> 12u) & 15u;
     let fy = (v >> 12u) & 15u;
     return blend4(fetch(s, x0, y0, k), fetch(s, x0 + 1, y0, k), fetch(s, x0, y0 + 1, k), fetch(s, x0 + 1, y0 + 1, k), fx, fy);
+}
+
+fn mip_log_q(q: f32) -> f32 {
+    let bits = bitcast<u32>(select(q, 1.0, q == 0.0));
+    let exponent = f32(i32((bits >> 23u) & 255u) - 127);
+    let m = bitcast<f32>((bits & 0x7FFFFFu) | 0x3F800000u);
+    let a = 0.204446009836232697516 * m;
+    let b = a - 1.04913055217340124191;
+    let d = b * m;
+    let p = d + 2.28330284476918490682;
+    return p * (m - 1.0) + exponent;
+}
+
+fn sample_level(s: Setup, uf: i32, vf: i32, level: u32, linear: bool, k: u32) -> u32 {
+    var t = s;
+    t.flags = (s.flags & ~F_BILINEAR) | select(0u, F_BILINEAR, linear);
+    if (level != 0u) {
+        let desc = data[s.base + 24u + level];
+        t.tbp = desc & 16383u;
+        t.tbw = desc >> 14u;
+        t.tw = u32(max(0, i32(s.tw) - i32(level)));
+        t.th = u32(max(0, i32(s.th) - i32(level)));
+        t.minu = s.minu >> level; t.maxu = s.maxu >> level;
+        t.minv = s.minv >> level; t.maxv = s.maxv >> level;
+        t.tf = fmt_of(t.tpsm, t.tbp, t.tbw);
+        t.dec = 0xFFFFFFFFu;
+    }
+    return sample_fixed(t, uf >> level, vf >> level, k);
+}
+
+fn sample(s: Setup, u: f32, v: f32, q: f32, k: u32) -> u32 {
+    let uf = texture_fixed(u); let vf = texture_fixed(v);
+    let mxl = min(6u, (s.mip >> 1u) & 7u);
+    if (mxl == 0u) { return sample_fixed(s, uf, vf, k); }
+    let bias = f32(bitcast<i32>(s.mip << 11u) >> 20u) / 16.0;
+    var lod = bias;
+    if ((s.mip & 1u) == 0u && !has(s, F_FST)) {
+        lod = bias - mip_log_q(q) * f32(1u << ((s.mip >> 7u) & 3u));
+    }
+    let mode = (s.mip >> 4u) & 7u;
+    let linear = select(has(s, F_BILINEAR), mode == 1u || (mode & 4u) != 0u, lod > 0.0);
+    if (mode < 2u || mode > 5u) { return sample_level(s, uf, vf, 0u, linear, k); }
+    let tri = (mode & 1u) != 0u;
+    let limit = (mxl << 16u) - select(0u, 1u, tri);
+    let fixed = u32(clamp(lod * 65536.0, 0.0, f32(limit)));
+    let level = select((fixed + 32768u) >> 16u, fixed >> 16u, tri);
+    let a = sample_level(s, uf, vf, level, linear, k);
+    if (!tri || ((fixed & 65535u) >> 1u) == 0u) { return a; }
+    let b = sample_level(s, uf, vf, level + 1u, linear, k);
+    let fraction = i32((fixed & 65535u) >> 1u);
+    var out = 0u;
+    for (var shift = 0u; shift < 32u; shift += 8u) {
+        let x = i32((a >> shift) & 255u); let y = i32((b >> shift) & 255u);
+        out |= u32(x + (((y - x) * fraction) >> 15u)) << shift;
+    }
+    return out;
 }
 
 fn blend4(c00: u32, c10: u32, c01: u32, c11: u32, fx: u32, fy: u32) -> u32 {
@@ -705,6 +770,7 @@ struct Attr {
     q: f32,
     f: f32,
     z: u32,
+    lod_q: f32,
 }
 
 fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
@@ -767,7 +833,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
             u = at.s / q * f32(1u << s.tw);
             v = at.t / q * f32(1u << s.th);
         }
-        let t = sample(s, u, v, k);
+        let t = sample(s, u, v, at.lod_q, k);
         let tr = i32(t & 0xFFu);
         let tg = i32((t >> 8u) & 0xFFu);
         let tb = i32((t >> 16u) & 0xFFu);
@@ -775,11 +841,11 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
         let tcc = has(s, F_TCC);
         switch mode(s, 20u, 2u) {
             case 0u {
-                r = clamp255((tr * r) >> 7u);
-                g = clamp255((tg * g) >> 7u);
-                b = clamp255((tb * b) >> 7u);
+                r = clamp255(modulate_color(tr, at.r));
+                g = clamp255(modulate_color(tg, at.g));
+                b = clamp255(modulate_color(tb, at.b));
                 if (tcc) {
-                    a = clamp255((ta * a) >> 7u);
+                    a = clamp255(modulate_color(ta, at.a));
                 }
             }
             case 1u {
@@ -791,17 +857,17 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
                 }
             }
             case 2u {
-                r = clamp255(((tr * r) >> 7u) + a);
-                g = clamp255(((tg * g) >> 7u) + a);
-                b = clamp255(((tb * b) >> 7u) + a);
+                r = clamp255((modulate_color(tr, at.r)) + a);
+                g = clamp255((modulate_color(tg, at.g)) + a);
+                b = clamp255((modulate_color(tb, at.b)) + a);
                 if (tcc) {
                     a = clamp255(ta + a);
                 }
             }
             default {
-                r = clamp255(((tr * r) >> 7u) + a);
-                g = clamp255(((tg * g) >> 7u) + a);
-                b = clamp255(((tb * b) >> 7u) + a);
+                r = clamp255((modulate_color(tr, at.r)) + a);
+                g = clamp255((modulate_color(tg, at.g)) + a);
+                b = clamp255((modulate_color(tb, at.b)) + a);
                 if (tcc) {
                     a = ta;
                 }
@@ -936,7 +1002,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
 }
 
 const PRIM_WORDS: u32 = 28u;
-const SETUP_WORDS: u32 = 25u;
+const SETUP_WORDS: u32 = 32u;
 
 fn fat(i: u32) -> f32 {
     return bitcast<f32>(data[i]);
@@ -995,6 +1061,8 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             }
             let w2 = 1.0 - w0 - w1;
             let c = color3(vertex_attr(p, 0u), vertex_attr(p, 1u), vertex_attr(p, 2u), w0, w1, w2);
+            let q0 = vertex_tex(p, 0u).z;
+            let lod_q = q0 + (vertex_tex(p, 1u).z - q0) * w1 + (vertex_tex(p, 2u).z - q0) * w2;
             var t = vertex_tex(p, 0u) * w0 + vertex_tex(p, 1u) * w1 + vertex_tex(p, 2u) * w2;
             if (has(s, F_TME) && !has(s, F_FST)) {
                 let raw = vertex_tex(p, 0u).xyz * e0 + vertex_tex(p, 1u).xyz * e1 + vertex_tex(p, 2u).xyz * e2;
@@ -1002,7 +1070,7 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
                     t = vec4<f32>(raw, t.w);
                 }
             }
-            at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, z_at(p, fat(p + 25u) * w1 + fat(p + 26u) * w2));
+            at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, z_at(p, fat(p + 25u) * w1 + fat(p + 26u) * w2), lod_q);
         }
         case 1u {
             let x0 = fat(p + 4u);
@@ -1048,7 +1116,7 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
                 ty = (uy - y0) / dy;
             }
             let c = vertex_attr(p, 1u);
-            at = Attr(c.x, c.y, c.z, c.w, a.x + (b.x - a.x) * tx, a.y + (b.y - a.y) * ty, b.z, b.w, data[p + 24u]);
+            at = Attr(c.x, c.y, c.z, c.w, a.x + (b.x - a.x) * tx, a.y + (b.y - a.y) * ty, b.z, b.w, data[p + 24u], b.z);
         }
         case 2u {
             let x0 = fat(p + 4u);
@@ -1087,7 +1155,7 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             }
             let c = vertex_attr(p, 0u) * (1.0 - t) + vertex_attr(p, 1u) * t;
             let tex = vertex_tex(p, 0u) * (1.0 - t) + vertex_tex(p, 1u) * t;
-            at = Attr(c.x, c.y, c.z, c.w, tex.x, tex.y, tex.z, tex.w, z_at(p, fat(p + 25u) * t));
+            at = Attr(c.x, c.y, c.z, c.w, tex.x, tex.y, tex.z, tex.w, z_at(p, fat(p + 25u) * t), tex.z);
         }
         default {
             if (x != i32(data[p + 4u]) || y != i32(data[p + 5u])) {
@@ -1095,7 +1163,7 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             }
             let c = vertex_attr(p, 0u);
             let t = vertex_tex(p, 0u);
-            at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, data[p + 24u]);
+            at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, data[p + 24u], t.z);
         }
     }
     plot(s, x, y, k, at);

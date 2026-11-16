@@ -1,0 +1,27 @@
+{
+  "correction": "Keep seven interpolated fractional color/alpha bits through texture modulation",
+  "source_hashes": {
+    "runtime/src/gs/raster.cpp": "f25e565d0334fe2d9fa88660514a9a1c7456d448b110fa991deee75bce299e43",
+    "runtime/src/gs/gpu/gs.wgsl": "b08f6776b0d88476d3035daa0d43f3c6fc1cf7f2f823db7c7a871573c2728b14",
+    "scripts/gs_texfunc_reference.py": "537eda363ba1d68ef82d91e5c221016e8eca5dcd9c8dd317970a25502d0d92b6",
+    "tests/gs_texfunc_test.cpp": "80e79f651c19a795dbaa37271c74d1afc262f0c0bc8877ac5361187114541640",
+    "tests/gs_texfunc_golden.hpp": "9668ee87f3fa4114a000521069574eb945b80dbda96d6b3d1563289fe19e2663"
+  },
+  "report": "games/ncaa11/mipmap-audit.json",
+  "cases_per_backend": 128,
+  "independent_frames": 3,
+  "runner_sha256": "742547acb5d635a5a3b3fe35007e7df5c1f82aa5ec72a91b59ac15a49cd35a5f",
+  "reference_dump_sha256": "be75f2f92b18bb2168a32ae4737ea18865910bf9803c1de91f332aa8f76c7404",
+  "rgb_tolerance": 0,
+  "stored_rgba_tolerance": 0,
+  "independent_shade_rgba": [
+    64.5,
+    18,
+    119.5,
+    64.5
+  ],
+  "alpha_scope": "Stored alpha follows independent fixed-point arithmetic; RGB and alpha-test outcomes are checked by actual GS replay. Presentation PNG alpha is not framebuffer alpha.",
+  "negative_control_first_got": "40ed237f",
+  "negative_control_first_expected": "40ee2380",
+  "hardware_accuracy_proven": false
+}

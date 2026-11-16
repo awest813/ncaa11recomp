@@ -1,5 +1,6 @@
 #include "raster.hpp"
 #include "texcoord.hpp"
+#include "mipmap.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -24,6 +25,7 @@ struct Setup {
     int ofx, ofy;
     std::uint32_t tbp, tbw, tpsm, tw, th, cpsm, csa;
     bool tcc, bilinear;
+    std::uint32_t mip_config, mip[6];
     int tfx, wms, wmt;
     std::uint32_t minu, maxu, minv, maxv;
     std::uint32_t ta0, ta1;
@@ -38,6 +40,7 @@ struct Attr {
     double s, t, q;
     float f;
     double z;
+    double lod_q;
 };
 
 int clamp255(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
@@ -94,6 +97,45 @@ std::uint32_t sample(const Setup &s, float u, float v) {
         const unsigned top = (a * (16 - fx) + b * fx) >> 4;
         const unsigned bottom = (c * (16 - fx) + d * fx) >> 4;
         out |= ((top * (16 - fy) + bottom * fy) >> 4) << ch;
+    }
+    return out;
+}
+
+std::uint32_t sample_level(const Setup &s, float u, float v, unsigned level, bool linear) {
+    Setup t = s;
+    t.bilinear = linear;
+    if (level) {
+        t.tbp = s.mip[level - 1] & 0x3FFFu;
+        t.tbw = s.mip[level - 1] >> 14;
+        t.tw = s.tw > level ? s.tw - level : 0;
+        t.th = s.th > level ? s.th - level : 0;
+        t.minu >>= level; t.maxu >>= level;
+        t.minv >>= level; t.maxv >>= level;
+    }
+    // Shift the GS's signed 16.16 coordinates before applying half-texel bias.
+    const float x = float(texcoord::fixed(u) >> level) / 65536.0f;
+    const float y = float(texcoord::fixed(v) >> level) / 65536.0f;
+    return sample(t, x, y);
+}
+
+std::uint32_t sample_mip(const Setup &s, float u, float v, float q) {
+    if (!mipmap::maximum(s.mip_config)) return sample(s, u, v);
+    const float lod = mipmap::lod(s.mip_config, q, s.fst);
+    const unsigned mode = mipmap::filter(s.mip_config);
+    const bool linear = lod > 0 ? mode == 1 || mode >= 4 : s.bilinear;
+    if (!mipmap::levels(s.mip_config)) return sample_level(s, u, v, 0, linear);
+    const bool tri = mode & 1u;
+    const unsigned max_lod = (mipmap::maximum(s.mip_config) << 16) - unsigned(tri);
+    const unsigned fixed = static_cast<unsigned>(std::clamp(lod * 65536.0f, 0.0f, float(max_lod)));
+    const unsigned level = tri ? fixed >> 16 : (fixed + 32768) >> 16;
+    const auto a = sample_level(s, u, v, level, linear);
+    if (!tri || ((fixed & 65535u) >> 1) == 0) return a;
+    const auto b = sample_level(s, u, v, level + 1, linear);
+    const int fraction = (fixed & 65535u) >> 1;
+    std::uint32_t out = 0;
+    for (unsigned shift = 0; shift < 32; shift += 8) {
+        const int x = (a >> shift) & 255u, y = (b >> shift) & 255u;
+        out |= std::uint32_t(x + (((y - x) * fraction) >> 15)) << shift;
     }
     return out;
 }
@@ -164,29 +206,34 @@ void plot(const Setup &s, int x, int y, const Attr &at) {
             u = at.s / q * static_cast<float>(1 << s.tw);
             v = at.t / q * static_cast<float>(1 << s.th);
         }
-        const std::uint32_t t = sample(s, u, v);
+        const std::uint32_t t = sample_mip(s, u, v, static_cast<float>(at.lod_q));
         const int tr = static_cast<int>(t & 0xFFu), tg = static_cast<int>((t >> 8) & 0xFFu), tb = static_cast<int>((t >> 16) & 0xFFu), ta = static_cast<int>(t >> 24);
+        // GS modulation consumes the interpolated 8.7 color, not an already
+        // truncated eight-bit channel. Alpha precision also affects rejection.
+        const auto modulate = [](int texture, float shade) {
+            return (texture * static_cast<int>(shade * 128.0f)) >> 14;
+        };
         switch (s.tfx) {
         case 0:
-            r = clamp255((tr * r) >> 7);
-            g = clamp255((tg * g) >> 7);
-            b = clamp255((tb * b) >> 7);
-            a = s.tcc ? clamp255((ta * a) >> 7) : a;
+            r = clamp255(modulate(tr, at.r));
+            g = clamp255(modulate(tg, at.g));
+            b = clamp255(modulate(tb, at.b));
+            a = s.tcc ? clamp255(modulate(ta, at.a)) : a;
             break;
         case 1:
             r = tr; g = tg; b = tb;
             a = s.tcc ? ta : a;
             break;
         case 2:
-            r = clamp255(((tr * r) >> 7) + a);
-            g = clamp255(((tg * g) >> 7) + a);
-            b = clamp255(((tb * b) >> 7) + a);
+            r = clamp255((modulate(tr, at.r)) + a);
+            g = clamp255((modulate(tg, at.g)) + a);
+            b = clamp255((modulate(tb, at.b)) + a);
             a = s.tcc ? clamp255(ta + a) : a;
             break;
         default:
-            r = clamp255(((tr * r) >> 7) + a);
-            g = clamp255(((tg * g) >> 7) + a);
-            b = clamp255(((tb * b) >> 7) + a);
+            r = clamp255((modulate(tr, at.r)) + a);
+            g = clamp255((modulate(tg, at.g)) + a);
+            b = clamp255((modulate(tb, at.b)) + a);
             a = s.tcc ? ta : a;
             break;
         }
@@ -333,6 +380,8 @@ Setup make_setup(const State &st) {
     s.cpsm = static_cast<std::uint32_t>(c.tex0 >> 51) & 0xFu;
     s.csa = static_cast<std::uint32_t>(c.tex0 >> 56) & 0x1Fu;
     s.bilinear = (c.tex1 >> 5) & 1u;
+    s.mip_config = mipmap::config(c.tex1);
+    for (unsigned i = 0; i < 6; ++i) s.mip[i] = mipmap::descriptor(c.miptbp1, c.miptbp2, i + 1);
     s.wms = static_cast<int>(c.clamp) & 3;
     s.wmt = static_cast<int>(c.clamp >> 2) & 3;
     s.minu = static_cast<std::uint32_t>(c.clamp >> 4) & 0x3FFu;
@@ -365,6 +414,7 @@ Attr attr_of(const Setup &s, const Vertex &v) {
     }
     a.f = v.f;
     a.z = static_cast<double>(v.z);
+    a.lod_q = a.q;
     return a;
 }
 
@@ -383,6 +433,9 @@ Attr lerp3(const Attr &a, const Attr &b, const Attr &c, float wa, float wb, floa
     r.s = a.s * wa + b.s * wb + c.s * wc;
     r.t = a.t * wa + b.t * wb + c.t * wc;
     r.q = a.q * wa + b.q * wb + c.q * wc;
+    // S/Q can retain raw triangle edge weights, but LOD needs Q without
+    // that area factor. Preserve constant Q exactly for the level boundaries.
+    r.lod_q = a.lod_q + (b.lod_q - a.lod_q) * wb + (c.lod_q - a.lod_q) * wc;
     r.f = a.f * wa + b.f * wb + c.f * wc;
     // Interpolate differences so a constant depth stays exact even when the
     // separately rounded float weights do not sum to exactly one in double.
@@ -470,7 +523,7 @@ void line(const Setup &s, const Vertex *v) {
     const float x0 = (static_cast<float>(v[0].x) - static_cast<float>(s.ofx)) / 16.0f, y0 = (static_cast<float>(v[0].y) - static_cast<float>(s.ofy)) / 16.0f;
     const float x1 = (static_cast<float>(v[1].x) - static_cast<float>(s.ofx)) / 16.0f, y1 = (static_cast<float>(v[1].y) - static_cast<float>(s.ofy)) / 16.0f;
     Attr a = attr_of(s, v[0]), b = attr_of(s, v[1]);
-    if (!s.iip) a = Attr{b.r, b.g, b.b, b.a, a.s, a.t, a.q, a.f, a.z};
+    if (!s.iip) a = Attr{b.r, b.g, b.b, b.a, a.s, a.t, a.q, a.f, a.z, a.lod_q};
     const int steps = static_cast<int>(std::max(std::fabs(x1 - x0), std::fabs(y1 - y0)));
     for (int i = 0; i < std::max(steps, 1); ++i) {
         const float t = steps ? static_cast<float>(i) / static_cast<float>(steps) : 0.0f;

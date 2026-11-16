@@ -14,7 +14,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | Gate | Current evidence | Still required |
 | --- | --- | --- |
 | Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers serve three observed heap placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
-| Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; seven independent snapshot-initialized stadium samples reach 84.965–85.241%; twelve internal stadium comparisons reach 99.976% | Implement CPU/WebGPU mip selection and filtering, isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
+| Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; seven independent snapshot-initialized stadium samples reach 99.682–99.878%; twelve internal stadium comparisons reach 99.978% | Isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
 | Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
@@ -34,18 +34,43 @@ a saved nonzero pixel plus destination blending now catches both eight- and
 sixteen-byte padding controls. All four corrected cold reference images remain
 byte-exact in decoded RGB. See `tests/fixtures/gs-freeze-reference.json`.
 
-The corrected stadium replay starts from native VRAM at a safe boundary, with no
-pending primitive or GPU upload. All eight native images and 6,400 stereo PCM
-frames match the ordinary runner. A newly rebuilt direct exporter matches 1,934
-records from the corrected trace, including its initial VRAM. Seven aligned
-samples fail 99%, reaching 84.965–85.241% with default reference mipmapping.
-Disabling mipmaps in a separate diagnostic raises agreement to 98.873–99.005%;
-that changed-reference run cannot qualify accuracy. Both runtime renderers
-currently ignore the game's mip levels. Additional errors remain after accounting
-for mipmaps. Initial history still comes from native, so this is a useful
-independent renderer proxy rather than independently emulated game execution.
-See `tests/fixtures/gs-stadium-reference.json`. Earlier nonzero-VRAM comparisons
-using the padded freeze are invalidated and retained as diagnostic history.
+CPU and WebGPU now select the game's mip levels, implement nearest/bilinear and
+trilinear filtering, generate TEX0 automatic mip bases, and track mip memory
+hazards. LOD uses normalized interpolated Q separately from the raw edge weights
+used for S/Q. Texture modulation retains seven fractional Gouraud color/alpha
+bits; truncating alpha early incorrectly rejects some stadium pixels.
+
+Seven aligned independent stadium samples improve from 84.965–85.241% to
+**99.682–99.878%**, with ordinary reference mipmapping enabled. The fresh capture
+matches all 15,320 transfers, initial VRAM and register/VSync records in the
+corrected trace. The ordinary current native runner preserves all eight sample
+images and 6,400 stereo PCM frames exactly. Initial VRAM still comes from native;
+this is a snapshot-initialized renderer proxy, not independent execution of the
+preceding game history. Sparse maximum channel errors still reach 176. Broader
+stadium, replay, weather, uniform and mixed-depth coverage remains open.
+
+All **60 CTest groups pass**. There are 264 independent mip input anchors across
+three primitive phases (792 scenes on each backend, including direct GPU reads),
+plus 128 texture-function scenes per backend. Six negative controls fail as
+expected: old sampling, area-scaled Q for LOD, and truncated color, on CPU and GPU.
+The pinned reference has a constant-LOD SIMD defect: blue fractions disappear in
+two lanes in 16 synthetic cases. The anchors use lane1 from a source-level
+invariant; all nine native interior pixels must remain uniform and match that
+anchor. The runtime does not reproduce the reference defect. This limits the
+synthetic proxy; it does not constitute console accuracy evidence.
+
+Fresh cold-boot replay retains **100%, 99.955%, 99.930%, 99.930%** agreement.
+All **1,120,832** stereo PCM frames across the cold and three saved routes are
+unchanged. This proves regression parity, not hardware audio accuracy.
+Sequential fenced headless ABBA means are **7.298 ms/field before** and
+**8.822 ms/field after** (about 20.9% more time). Mip levels currently use direct
+VRAM reads to preserve correctness; adding per-level decoded caching is a future
+performance option. These timings exclude the window, audio device and pacing
+and do not qualify interactive speed. The unpublished ISO-only package is
+`build/deploy-ncaa11-mipmap/public`, with 161 bytes of preload metadata.
+See `tests/fixtures/gs-mipmap-reference.json`, `gs-texfunc-reference.json` and
+`gs-stadium-reference.json`; the detailed local report is
+`games/ncaa11/mipmap-audit.json`. Earlier padded stadium results remain invalidated.
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
 48,000 Hz, two-channel SDL device with 1,024-frame buffers. Its observed throughput
