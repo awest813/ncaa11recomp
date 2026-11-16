@@ -137,6 +137,9 @@ int main(int argc, char **argv) {
             for (ps2::AxisPress &p : ps2::g_options.axis_presses) p.frame += from;
         }
         if (run_frames) ps2::g_options.max_frames = ps2::frame_count() + run_frames;
+#ifdef PS2_WINDOW
+        if (window) window_input_ready();
+#endif
 #ifdef PS2_PROFILE
         const char *profile = std::getenv("PS2_PROFILE");
         const char *profile_from = std::getenv("PS2_PROFILE_FROM");

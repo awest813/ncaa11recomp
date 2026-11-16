@@ -54,8 +54,9 @@ capacity is a useful diagnostic but cannot replace the interactive test.
 
 Include menus, a stadium match, replay/close-up, a busy UI/model scene and saved
 photos/readbacks. Exercise controls, native widescreen, cold card loading and
-quick-state restoration. Check desktop keyboard right-stick controls and input
-refresh after IOP reset/state load against the Web frontend. Audit interpreter
+quick-state restoration. Desktop keyboard right-stick controls and input
+refresh after IOP reset/state load now pass synthetic SIO2 tests; their live
+window behavior still needs an unlocked check. Audit interpreter
 fallbacks encountered by those paths;
 a successful compiled build alone is not evidence of sustained native speed.
 
@@ -79,8 +80,11 @@ PS2_GS=gpu PS2_INTERP=1 PS2_WINDOW_STATS=1 \
 ```
 
 Use an isolated card for destructive tests. `PS2_WINDOW_STATS=1` writes interval
-seconds, the emulated field counter, presented-frame count and queued audio to
-stderr. Desktop audio startup now reports the negotiated format or its actual
+seconds, the emulated field counter and delta/rate, presented-frame count,
+logical/drawable window dimensions, focus state, queued audio, dropped sample
+frames and queue errors to stderr. These queue counters do not measure device
+underruns. Internal render dimensions still need a separate measurement.
+Desktop audio startup reports the negotiated format or its actual
 failure. The developer command still needs the checkout and extracted boot ELF;
 a standalone ISO-only desktop package remains unfinished. The separate Web
 launcher already has an ISO-only packaging flow.
@@ -315,3 +319,29 @@ render resolution alone does not provide upscaled menu textures.
 Start with the LSU/Alabama/SEC pilot already planned, then expand only after
 school/conference/uniform IDs and aliases are verified. Keep game data, saves,
 quicksave behavior, render-target/readback semantics and performance intact.
+
+## Desktop input parity and independent GS setup (2026-11-16)
+
+The desktop keyboard now matches the browser's right stick (T/G/R/Y or numpad
+8/2/4/6) and L3/R3 (3/4). Keyboard stick components take precedence over the
+same controller components while other controls merge. Live input refreshes
+on every poll, including neutral controls, so state loads and IOP resets cannot
+leave stale controls merely because the host sample did not change. Focus loss
+publishes neutral input. Player one remains reserved through the final release
+of CLI button/axis scripts; snapshot rebasing publishes the updated bounds
+before guest execution. Player two remains live throughout.
+
+`desktop_input` exercises this through SIO2, including a real SDL virtual game
+controller and analog trigger pressure. All 37 CTest groups pass, and the SDL
+native player builds. These are headless regressions, not physical gamepad or
+interactive window validation. The Mac remains locked on the latest check.
+
+The independent rendering investigation selected PCSX2's
+[GS dump runner](https://pcsx2.net/docs/advanced/gsdumprunner/) for replaying
+identical GIF traffic with its software renderer. The official v2.8.2 macOS
+archive was downloaded and its published SHA-256 verified, but its app bundle
+contains no runner. Its Qt CLI help also fails with the unavailable offscreen
+platform plugin. No GUI workaround was attempted. Building the separate runner
+requires additional dependencies; with about 1.2 GiB free, that build has not
+been started. No independent rendering comparison has been executed, and the
+99% hardware accuracy gate remains open. Local reference downloads stay ignored.

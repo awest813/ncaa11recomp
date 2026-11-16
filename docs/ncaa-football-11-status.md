@@ -9,6 +9,17 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current fidelity correction and native build
 
+Desktop input parity now includes both keyboard sticks, L3/R3, numpad right
+stick controls, focus release and refresh after reset/state load. A dedicated
+test uses an SDL virtual controller and actual SIO2 replies, including analog
+trigger pressure, two ports and CLI script handoff after snapshot rebasing.
+All 37 CTest groups pass and the native SDL player builds. Physical controllers
+and the interactive desktop remain unverified; the Mac is still locked.
+Window diagnostics now report emulated field rates, logical/drawable sizes and
+audio queue errors/dropped frames. These counters do not prove gap-free playback.
+The independent GS runner setup and its dependency/storage limitation are
+recorded in the fidelity notes; no independent rendering percentage is claimed.
+
 Exponential SPU2 attenuation now floors signed fixed-point products instead of
 truncating them toward zero. A scheduled regression fails on the prior code
 with ENVX stuck at 4,095. The corrected runtime passes 28 release-PCM, decay and

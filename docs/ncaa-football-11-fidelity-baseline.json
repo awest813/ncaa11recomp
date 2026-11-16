@@ -42,7 +42,7 @@
   "audio": {
     "exponential_envelope_regressions": 28,
     "stereo_gain_regressions": 12,
-    "all_ctest_groups": 36,
+    "all_ctest_groups": 37,
     "real_game_comparison": "games/ncaa11/audio-envelope-field-comparison.json",
     "real_game_pcm_changed": false,
     "fidelity_complete": false,
@@ -130,12 +130,17 @@
     "audio_zero_queue_samples": 10,
     "presentation_widescreen": true,
     "drawable_size_recorded": false,
-    "matched_browser_speed_comparison": false
+    "matched_browser_speed_comparison": false,
+    "diagnostics_now_record_drawable_size": true,
+    "diagnostics_now_record_emulated_field_rate": true,
+    "diagnostics_now_record_audio_drops_and_errors": true
   },
   "sources": {
     "runtime/src/iop/spu2.cpp": "25848b9583f9465c636fc57d690a4e0b05d17d006169f2af3c97b7de514e7b14",
-    "host/window.cpp": "2bc88fba571468786196f6ea35cc25e0d03c85f10592b349c77b5272b955ce58",
-    "runtime/src/iop/spu2_reverb.hpp": "3124e85b02e2527feca93f54cd261e200bb16dc09f8201481cd8ef59d2b4e83e"
+    "host/window.cpp": "73be3a01c3819a5f9643bc361f8bcf27bf9ce30f2fb3135d8566fb0a329d4adc",
+    "runtime/src/iop/spu2_reverb.hpp": "3124e85b02e2527feca93f54cd261e200bb16dc09f8201481cd8ef59d2b4e83e",
+    "host/window_input.hpp": "612339c0840fc83be87a180de8875ccb5208893889c2961d6011ea1300f9204d",
+    "host/main.cpp": "a1931ea0ef631bcf96cf3b7ae8f29f4b5dd00fec9ff93e3c43f3f481b9f96360"
   },
   "pending": [
     "independent console rendering reference corpus",
@@ -145,7 +150,7 @@
     "HD replacement hooks and decoded semantic asset mapping",
     "720p menu asset production after fidelity gates"
   ],
-  "native_runner_sha256": "186d04c9d0b2d4f6110d76f4cf1b7bdd9476066924a05381230d24e586687f0d",
+  "native_runner_sha256": "ef7a42f96fafa6d626d2b4c38c384f8a4e7d4a25ad3137b0d60dc673d736c646",
   "web_wasm_sha256": "db6a0d5b5714d30130146ff13c50d7a7955ed44f5027baa6dcb45b0692c57fb6",
   "headless_diagnostic": {
     "report": "games/ncaa11/native-headless-fidelity-timing.json",
@@ -173,5 +178,24 @@
     "audio_playback": false,
     "surface_presentation": false,
     "interactive_speed_proven": false
+  },
+  "native_input": {
+    "keyboard_both_sticks_and_clicks": true,
+    "refresh_after_reset_and_snapshot": true,
+    "scripted_handoff_after_snapshot_rebase": true,
+    "focus_releases_input": true,
+    "sdl_virtual_controller_sio2_test_passed": true,
+    "physical_gamepad_tested": false,
+    "interactive_window_verified": false
+  },
+  "independent_gs_reference_setup": {
+    "status": "runner unavailable; no independent image comparison executed",
+    "project": "PCSX2",
+    "version": "v2.8.2",
+    "official_macos_archive_sha256": "3ed9eb40a33eae67134142c24255a079be444f0616ca29575a04a37981f7d426",
+    "runner_in_downloaded_bundle": false,
+    "headless_cli_help": "Qt offscreen plugin unavailable; exit 134",
+    "source_build_started": false,
+    "available_disk_gib_approx": 1.2
   }
 }

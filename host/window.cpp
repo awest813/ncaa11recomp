@@ -1,4 +1,5 @@
 #include "window.hpp"
+#include "window_input.hpp"
 
 #include "ps2/system.hpp"
 
@@ -21,41 +22,6 @@
 #include <vector>
 
 namespace {
-
-enum Button : std::uint16_t {
-    kSelect = 1u << 0, kL3 = 1u << 1, kR3 = 1u << 2, kStart = 1u << 3,
-    kUp = 1u << 4, kRight = 1u << 5, kDown = 1u << 6, kLeft = 1u << 7,
-    kL2 = 1u << 8, kR2 = 1u << 9, kL1 = 1u << 10, kR1 = 1u << 11,
-    kTriangle = 1u << 12, kCircle = 1u << 13, kCross = 1u << 14, kSquare = 1u << 15,
-};
-
-struct KeyBinding {
-    SDL_Scancode key;
-    std::uint16_t button;
-};
-
-constexpr KeyBinding kKeys[] = {
-    {SDL_SCANCODE_UP, kUp},         {SDL_SCANCODE_DOWN, kDown},     {SDL_SCANCODE_LEFT, kLeft},
-    {SDL_SCANCODE_RIGHT, kRight},   {SDL_SCANCODE_Z, kCross},       {SDL_SCANCODE_X, kCircle},
-    {SDL_SCANCODE_A, kSquare},      {SDL_SCANCODE_S, kTriangle},    {SDL_SCANCODE_Q, kL1},
-    {SDL_SCANCODE_W, kR1},          {SDL_SCANCODE_1, kL2},          {SDL_SCANCODE_2, kR2},
-    {SDL_SCANCODE_RETURN, kStart},  {SDL_SCANCODE_BACKSPACE, kSelect},
-};
-
-struct PadBinding {
-    SDL_GameControllerButton button;
-    std::uint16_t mask;
-};
-
-constexpr PadBinding kPadButtons[] = {
-    {SDL_CONTROLLER_BUTTON_A, kCross},          {SDL_CONTROLLER_BUTTON_B, kCircle},
-    {SDL_CONTROLLER_BUTTON_X, kSquare},         {SDL_CONTROLLER_BUTTON_Y, kTriangle},
-    {SDL_CONTROLLER_BUTTON_LEFTSHOULDER, kL1},  {SDL_CONTROLLER_BUTTON_RIGHTSHOULDER, kR1},
-    {SDL_CONTROLLER_BUTTON_LEFTSTICK, kL3},     {SDL_CONTROLLER_BUTTON_RIGHTSTICK, kR3},
-    {SDL_CONTROLLER_BUTTON_BACK, kSelect},      {SDL_CONTROLLER_BUTTON_START, kStart},
-    {SDL_CONTROLLER_BUTTON_DPAD_UP, kUp},       {SDL_CONTROLLER_BUTTON_DPAD_DOWN, kDown},
-    {SDL_CONTROLLER_BUTTON_DPAD_LEFT, kLeft},   {SDL_CONTROLLER_BUTTON_DPAD_RIGHT, kRight},
-};
 
 SDL_Window *g_window = nullptr;
 SDL_Renderer *g_renderer = nullptr;
@@ -121,11 +87,6 @@ bool attach_gpu() {
     return ps2::attach_window(target);
 }
 
-std::uint8_t axis(SDL_GameController *pad, SDL_GameControllerAxis a) {
-    const int v = SDL_GameControllerGetAxis(pad, a);
-    return static_cast<std::uint8_t>(std::clamp((v + 32768) >> 8, 0, 255));
-}
-
 void rumble(int port) {
     static double last_strong[2] = {};
     static bool last_weak[2] = {};
@@ -155,54 +116,19 @@ void open_pad(int device) {
         }
 }
 
+bool g_has_input_script = false; // Set before starting the emulation thread.
+std::atomic<std::uint64_t> g_input_script_through{UINT64_MAX};
+
 void poll_port(int port) {
-    static bool plugged[2] = {};
     SDL_GameController *pad = g_pads[port];
-    if (port > 0 && plugged[port] != (pad != nullptr)) {
-        plugged[port] = pad != nullptr;
-        ps2::set_pad_connected(port, plugged[port]);
-    }
-    std::uint16_t pressed = 0;
-    std::uint8_t l2 = 0xFF, r2 = 0xFF;
-    std::uint8_t lx = 0x80, ly = 0x80, rx = 0x80, ry = 0x80;
-    if (port == 0) {
-        const Uint8 *keys = SDL_GetKeyboardState(nullptr);
-        for (const KeyBinding &b : kKeys)
-            if (keys[b.key]) pressed |= b.button;
-        if (keys[SDL_SCANCODE_J]) lx = 0x00;
-        if (keys[SDL_SCANCODE_L]) lx = 0xFF;
-        if (keys[SDL_SCANCODE_I]) ly = 0x00;
-        if (keys[SDL_SCANCODE_K]) ly = 0xFF;
-    }
-    if (pad) {
-        for (const PadBinding &b : kPadButtons)
-            if (SDL_GameControllerGetButton(pad, b.button)) pressed |= b.mask;
-        const auto trigger = [&](SDL_GameControllerAxis a, std::uint16_t bit, std::uint8_t &pressure) {
-            const int v = SDL_GameControllerGetAxis(pad, a);
-            if (v <= 2000 || (pressed & bit)) return;
-            pressed |= bit;
-            pressure = static_cast<std::uint8_t>(std::max(1, v * 255 / 32767));
-        };
-        trigger(SDL_CONTROLLER_AXIS_TRIGGERLEFT, kL2, l2);
-        trigger(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, kR2, r2);
-        if (lx == 0x80) lx = axis(pad, SDL_CONTROLLER_AXIS_LEFTX);
-        if (ly == 0x80) ly = axis(pad, SDL_CONTROLLER_AXIS_LEFTY);
-        rx = axis(pad, SDL_CONTROLLER_AXIS_RIGHTX);
-        ry = axis(pad, SDL_CONTROLLER_AXIS_RIGHTY);
-    }
+    ps2::set_pad_connected(port, port == 0 || pad != nullptr);
+    int count = 0;
+    const Uint8 *keys = SDL_GetKeyboardState(&count);
+    const std::span<const Uint8> keyboard = port == 0 ? std::span<const Uint8>(keys, count) : std::span<const Uint8>{};
+    const bool focused = (SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    const ps2::desktop_input::ScriptWindow script{g_has_input_script, g_input_script_through.load(std::memory_order_acquire)};
+    ps2::desktop_input::publish(ps2::desktop_input::sample(keyboard, pad, focused), port, script, ps2::frame_count());
     rumble(port);
-    static std::uint64_t last[2] = {~0ull, ~0ull};
-    const std::uint64_t state = pressed | (static_cast<std::uint64_t>(rx) << 16) | (static_cast<std::uint64_t>(ry) << 24) | (static_cast<std::uint64_t>(lx) << 32) |
-                                (static_cast<std::uint64_t>(ly) << 40) | (static_cast<std::uint64_t>(l2) << 48) | (static_cast<std::uint64_t>(r2) << 56);
-    if (state == last[port]) return;
-    last[port] = state;
-    ps2::set_pad_pressure(8, l2, port);
-    ps2::set_pad_pressure(9, r2, port);
-    ps2::set_pad_buttons(pressed, port);
-    ps2::set_pad_axis(0, rx, port);
-    ps2::set_pad_axis(1, ry, port);
-    ps2::set_pad_axis(2, lx, port);
-    ps2::set_pad_axis(3, ly, port);
 }
 
 void poll() {
@@ -266,6 +192,7 @@ void present() {
 constexpr Uint32 kAudioBytesPerMs = 48 * 4;
 
 std::atomic<double> g_paced_ms{0.0};
+std::atomic<std::uint64_t> g_audio_dropped_frames{0}, g_audio_queue_errors{0};
 
 struct PaceTimer {
     std::uint64_t start = SDL_GetPerformanceCounter();
@@ -315,7 +242,7 @@ double resident_mb() {
 }
 
 void show_speed() {
-    static std::uint64_t start = 0, frames = 0;
+    static std::uint64_t start = 0, frames = 0, field_start = 0;
     static double cpu_start = 0.0, gpu_start = 0.0, emu_start = 0.0, vu_start = 0.0, gs_start = 0.0;
     static std::uint64_t interpreted_start = 0;
     const auto emu_idle = [] { return ps2::thread_waited_ms(0) + g_paced_ms.load(); };
@@ -328,12 +255,15 @@ void show_speed() {
         vu_start = ps2::vu_thread_idle_ms();
         gs_start = ps2::thread_waited_ms(2);
         interpreted_start = ps2::vu1_interpreted_calls();
+        field_start = ps2::frame_count();
     }
     ++frames;
     const double seconds = static_cast<double>(now - start) / static_cast<double>(SDL_GetPerformanceFrequency());
     if (seconds < 1.0) return;
     const double cpu = process_cpu_seconds(), gpu = ps2::gpu_busy_ms(), emu = emu_idle(), vu = ps2::vu_thread_idle_ms(), gs = ps2::thread_waited_ms(2);
     const std::uint64_t interpreted = ps2::vu1_interpreted_calls();
+    const auto field = ps2::frame_count();
+    const auto fields = field >= field_start ? field - field_start : 0;
     char title[256];
     const double queued = g_audio ? SDL_GetQueuedAudioSize(g_audio) / static_cast<double>(kAudioBytesPerMs) : 0.0;
     std::snprintf(title, sizeof title, "ps2-web-recomp  %.1f fps  CPU %.0f%%  GPU %.0f%%  idle emu %.0f%% vu %.0f%% gs %.0f%%  RAM %.0f MB  audio %.0f ms",
@@ -345,10 +275,23 @@ void show_speed() {
     }
     SDL_SetWindowTitle(g_window, title);
     static const bool trace = std::getenv("PS2_WINDOW_STATS") != nullptr;
-    if (trace)
-        std::fprintf(stderr, "[window-stats] field %llu seconds %.6f shown %llu audio_ms %.3f | %s\n",
-                     static_cast<unsigned long long>(ps2::frame_count()), seconds,
-                     static_cast<unsigned long long>(frames), queued, title);
+    if (trace) {
+        int logical_w = 0, logical_h = 0, drawable_w = 0, drawable_h = 0;
+        SDL_GetWindowSize(g_window, &logical_w, &logical_h);
+#ifdef __APPLE__
+        if (g_gpu_present) SDL_Metal_GetDrawableSize(g_window, &drawable_w, &drawable_h);
+        else
+#endif
+            SDL_GetWindowSizeInPixels(g_window, &drawable_w, &drawable_h);
+        std::fprintf(stderr, "[window-stats] field %llu seconds %.6f shown %llu audio_ms %.3f fields %llu fields_per_second %.6f logical %dx%d drawable %dx%d focused %d audio_dropped_frames %llu audio_queue_errors %llu | %s\n",
+                     static_cast<unsigned long long>(field), seconds,
+                     static_cast<unsigned long long>(frames), queued,
+                     static_cast<unsigned long long>(fields), fields / seconds,
+                     logical_w, logical_h, drawable_w, drawable_h,
+                     (SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) != 0,
+                     static_cast<unsigned long long>(g_audio_dropped_frames.load()),
+                     static_cast<unsigned long long>(g_audio_queue_errors.load()), title);
+    }
     start = now;
     frames = 0;
     emu_start = emu;
@@ -357,6 +300,7 @@ void show_speed() {
     interpreted_start = interpreted;
     cpu_start = cpu;
     gpu_start = gpu;
+    field_start = field;
 }
 
 void on_vblank() {
@@ -367,8 +311,14 @@ void on_vblank() {
 }
 
 void queue_audio(const std::int16_t *samples, std::size_t frames) {
-    if (SDL_GetQueuedAudioSize(g_audio) > 500 * kAudioBytesPerMs) return;
-    SDL_QueueAudio(g_audio, samples, static_cast<Uint32>(frames * 4));
+    if (SDL_GetQueuedAudioSize(g_audio) > 500 * kAudioBytesPerMs) {
+        g_audio_dropped_frames.fetch_add(frames);
+        return;
+    }
+    if (SDL_QueueAudio(g_audio, samples, static_cast<Uint32>(frames * 4)) != 0) {
+        g_audio_dropped_frames.fetch_add(frames);
+        g_audio_queue_errors.fetch_add(1);
+    }
 }
 
 }
@@ -407,7 +357,13 @@ bool open_window(bool fullscreen) {
     return true;
 }
 
+void window_input_ready() {
+    g_input_script_through.store(ps2::desktop_input::script_window(ps2::g_options).through, std::memory_order_release);
+}
+
 int run_window(const std::function<int()> &emulate) {
+    g_has_input_script = !ps2::g_options.presses.empty() || !ps2::g_options.axis_presses.empty();
+    g_input_script_through.store(UINT64_MAX);
     ps2::init_graphics();
     g_gpu_present = attach_gpu();
     std::fprintf(stderr, "[window] %s\n", g_gpu_present ? "presenting through WebGPU" : "presenting through SDL");

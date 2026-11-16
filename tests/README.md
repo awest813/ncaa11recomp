@@ -18,6 +18,13 @@ generated C++ compiles.
 
 Runtime and browser regressions are also registered with CTest when configured
 with `-DPS2_BUILD_TESTS=ON`. Run `ctest --test-dir <build> --output-on-failure`.
+With SDL2 available, `desktop_input` checks both keyboard sticks and their
+clicks, numpad input, focus release, unchanged-input refresh after reset/state
+load, and scripted input handoff including snapshot-relative field rebasing.
+It uses a real SDL virtual controller for stick/button merging and analog
+trigger pressure, then checks actual SIO2 replies for both ports. It needs no
+window or physical gamepad; physical device and live window checks remain
+separate. Set `SDL2_DIR` when configuring to enable this test.
 The GPU/reference raster test skips explicitly if no adapter is available.
 The browser audio and input tests run the embedded handlers from `web/shell.html`
 under Node, without game files:
