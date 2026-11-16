@@ -1,5 +1,6 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
+#include "spu2_test_setup.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -17,6 +18,7 @@ int scale(int sample, int gain) { return static_cast<int>((static_cast<std::int6
 void start(unsigned core) {
     using namespace ps2::iop;
     reset();
+    connect_spu_test_mixer();
     auto *ram = spu2::ram();
     ram[0x4000] = 0x0700; // constant +4096, looping, filter/shift zero
     for (unsigned i = 1; i < 8; ++i) ram[0x4000 + i] = 0x1111;
@@ -54,7 +56,8 @@ int main() {
         }
         for (std::size_t i = 0; i < pcm.size() / 2; ++i) {
             const int level = i < levels.size() ? levels[i] : 0;
-            const int expected = scale(scale(scale(4077, level), 32766), 32766);
+            int expected = scale(scale(scale(4077, level), 32766), 32766);
+            if (!core) expected = scale(scale(expected, 32767), 32766);
             if (pcm[2 * i] != expected || pcm[2 * i + 1] != expected) {
                 std::fprintf(stderr, "release core %u shift %u initial %d sample %zu expected %d, got %d/%d\n", core, shift, initial, i, expected, pcm[2 * i], pcm[2 * i + 1]);
                 return 1;

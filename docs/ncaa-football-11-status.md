@@ -13,7 +13,7 @@ Exponential SPU2 attenuation now floors signed fixed-point products instead of
 truncating them toward zero. A scheduled regression fails on the prior code
 with ENVX stuck at 4,095. The corrected runtime passes 28 release-PCM, decay and
 volume-sweep cases across both cores, alongside the existing 12 mixing cases.
-All 31 CTest groups pass; native and optimized Web builds succeed. The matched
+All 32 CTest groups pass; native and optimized Web builds succeed. The matched
 300-field stadium test keeps its exact PCM and four render captures, so it does
 not expose this envelope defect. Four-tap Gaussian interpolation now replaces
 linear interpolation, with hardware ROM coefficients and block/loop history.
@@ -27,6 +27,18 @@ evidence is `audio-gaussian-field-comparison.json` and the
 `audio-gaussian-after` / `audio-gaussian-reload` probe reports. Private evidence is
 `audio-envelope-field-comparison.json` and the `audio-envelope-before/after`
 probe reports.
+
+SPU2 dry routing now honors per-voice channel masks and MMIX voice/input gates.
+Core 0 feeds core 1 through AVOL, external gates and master gain; voice buses
+saturate before later mixing/gain. Wet voice capture rings carry the selected
+bus even with effects disabled. Fifty-eight new cases cover routing, DMA gain,
+capture and snapshot restoration; the prior runtime fails channel isolation.
+The stadium replay changes by at most three PCM units without clipping and
+retains all four render captures; cold boot reaches the title screen at field
+1,200. Its new checkpoint resumes for 120 fields with nonzero music and no
+clipping. Cards are unchanged. Private evidence is
+`audio-routing-field-comparison.json` and the `audio-routing-after` /
+`audio-routing-coldboot` probes. Reverb and wet MMIX processing remain open.
 
 The current local native executable now includes the existing SDL frontend,
 using a project-local official SDL2 2.32.10 framework. It opens a 48 kHz stereo

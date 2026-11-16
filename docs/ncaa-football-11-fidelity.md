@@ -15,7 +15,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | --- | --- | --- |
 | Native execution and speed | Apple M1 executable builds with the existing SDL window frontend, WebGPU presentation and a 48 kHz stereo device; Web/Wasm build succeeds | Unlocked visual verification, sustained gameplay measurements, input/save parity and a distributable native launch flow |
 | Rendering ≥99% | Four matched stadium fields agree with the internal CPU rasterizer at 99.165% or better, using an RGB channel tolerance of two | Independent console/reference corpus and broader scene coverage; internal agreement does not prove console accuracy |
-| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain and 18 interpolation/state cases pass | Reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
+| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state and 58 routing cases pass | Reverb, ADPCM FIFO/end timing, routing/modulation and independent PCM/timing references |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
 The desktop presentation trial reaches its requested 1,800 fields and opens a
@@ -126,7 +126,7 @@ shift. The voice/state layout is unchanged.
 The regression uses real scheduled SPU processing, register reads and stereo PCM,
 with an independent attenuation-magnitude oracle. It covers both cores, four
 starting levels and three release shifts, plus decay and volume-sweep completion.
-All 31 CTest groups pass. A matched 300-field stadium replay produces identical
+All 32 CTest groups pass. A matched 300-field stadium replay produces identical
 240,000-frame, 48 kHz stereo PCM before/after, with no clipping and identical
 render captures. That fixture does not expose this envelope defect and does not
 establish whole-game audio accuracy.
@@ -158,6 +158,30 @@ agreement with captured PS2 audio.
 
 References: [documented Gaussian ROM](https://psx-spx.consoledev.net/soundprocessingunitspu/#4-point-gaussian-interpolation),
 [PS2 reference coefficients](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/interpolate_table.h).
+
+The dry mixer now honors per-voice left/right VMIX masks and MMIX voice/input
+channel gates. Core 0 passes through core 1 AVOL, external gates and master
+gain rather than bypassing them. Voice sums saturate before input mixing and
+master gain. Wet voice capture rings now contain their selected voice bus even
+with zero effects volume; they are not the reverb return.
+
+Fifty-eight scheduled cases cover all paths above, low/high voice-mask words,
+raw voice capture, signed DMA/external gains, continued ADSR while masked, and
+snapshot restoration. The old mixer fails the first channel-isolation case.
+The matched 300-field stadium replay changes PCM by at most three sample units,
+with no clipping and four identical render captures. A 1,200-field cold boot
+reaches the title screen; resuming its version-9 checkpoint generates 96,000
+stereo frames with peak 20,935 and no clipping. The isolated cards remain
+unchanged. Evidence:
+`games/ncaa11/audio-routing-field-comparison.json`, `audio-routing-after` and
+`audio-routing-coldboot` / `audio-routing-title-resume` probe reports. The stadium fixture sets wet voice masks and
+EVOL to zero and does not validate effects. Wet MMIX input/external routing,
+reverb output, master sweeps, noise/modulation, mute/SPDIF and detailed timing
+remain unfinished.
+
+Routing references: [PS2SDK register map](https://github.com/ps2dev/ps2sdk/blob/master/iop/sound/libsd/include/spu2regs.h),
+[SPU2 mixer reference](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/Mixer.cpp),
+[MMIX gate reference](https://github.com/PCSX2/pcsx2/blob/master/pcsx2/SPU2/spu2sys.cpp).
 
 Next, validate the SPU2 decode/FIFO/end-flag timing and implement reverb. Extend independent cases to ADSR phase/counter
 transitions, sweeps, looping/key-on/off, pitch/modulation/noise, routing and DMA/IRQ

@@ -1,5 +1,6 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
+#include "spu2_test_setup.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -10,6 +11,7 @@ int main() {
     unsigned cases = 0;
     for (int sign : {1, -1}) for (unsigned voices : {1u, 4u}) for (unsigned master_left : {0x1000u, 0x3FFFu, 0x4001u}) {
         reset();
+        connect_spu_test_mixer();
         std::vector<std::int16_t> output;
         spu2::set_sink([&](const std::int16_t *p, std::size_t n) { output.insert(output.end(), p, p + n * 2); });
         const auto write = [](unsigned at, unsigned value) { spu2::write(at, value, 2); };
@@ -33,8 +35,10 @@ int main() {
         const auto scale = [](std::int64_t sample, std::int64_t gain) { return (sample * gain) >> 15; };
         const auto voice = scale(sign > 0 ? 28559 : -28563, 32767);
         const std::int64_t sum_l = scale(voice, 32766) * voices, sum_r = scale(voice, 16384) * voices;
-        const auto expected_l = std::clamp<std::int64_t>(scale(sum_l, static_cast<std::int16_t>(master_left * 2)), -32768, 32767);
-        const auto expected_r = std::clamp<std::int64_t>(scale(sum_r, 16384), -32768, 32767);
+        const auto core0_l = std::clamp<std::int64_t>(scale(std::clamp<std::int64_t>(sum_l, -32768, 32767), static_cast<std::int16_t>(master_left * 2)), -32768, 32767);
+        const auto core0_r = std::clamp<std::int64_t>(scale(std::clamp<std::int64_t>(sum_r, -32768, 32767), 16384), -32768, 32767);
+        const auto expected_l = scale(scale(core0_l, 32767), 32766);
+        const auto expected_r = scale(scale(core0_r, 32767), 32766);
         // Skip the attack, then check actual stereo PCM from the scheduled SPU.
         for (std::size_t at = 64; at < output.size(); at += 2) {
             if (output[at] != expected_l || output[at + 1] != expected_r) {

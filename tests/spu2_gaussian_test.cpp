@@ -1,5 +1,6 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
+#include "spu2_test_setup.hpp"
 #include "ps2/state.hpp"
 #include <algorithm>
 #include <array>
@@ -13,6 +14,7 @@ void write(unsigned at, unsigned value) { ps2::iop::spu2::write(at, value, 2); }
 void start(unsigned core, unsigned pitch) {
     using namespace ps2::iop;
     reset();
+    connect_spu_test_mixer();
     auto *ram = spu2::ram();
     // Two distinct filter-zero blocks, loop-start then loop-end/repeat. This
     // exercises history at both ADPCM boundaries and the 56-sample loop seam.
@@ -54,18 +56,20 @@ std::uint32_t checksum(const PCM &pcm) {
 int main() {
     // Independent golden PCM: direct convolution over an unbounded repeating
     // source, Python floor division of EACH product by 32768, then ADSR and
-    // two gain stages. Coefficients from the documented hardware ROM,
+    // voice/master gains (core 0 also traverses core 1). Coefficients are
+    // from the documented hardware ROM,
     // cross-checked against all 256 PCSX2 SPU2 rows. No runtime helper/table
     // is imported here. 0x10 traverses all phases; 0x1001 tests discarded bits.
     constexpr std::array<unsigned, 8> pitches = {0, 0x10, 0x400, 0x800, 0x1000, 0x1001, 0x1800, 0x3FFF};
     constexpr std::array<std::uint32_t, 8> golden = {0xD8F49994, 0x6BBD1C03, 0x8422E5F3, 0xC1F14E5D, 0x01433707, 0x7FAAA9EC, 0x4FA83C6B, 0xB41168FE};
+    constexpr std::array<std::uint32_t, 8> core0_golden = {0xD8F49994, 0xAC04A6C4, 0x9DE8F518, 0xF25228F7, 0x84650112, 0x58CF45E3, 0xC79D01C3, 0x2BC0BF62};
     unsigned cases = 0;
     for (unsigned core : {0u, 1u}) {
         for (unsigned i = 0; i < pitches.size(); ++i) {
             start(core, pitches[i]);
             const auto pcm = capture(2048);
-            if (pcm.size() != 4096 || checksum(pcm) != golden[i]) {
-                std::fprintf(stderr, "Gaussian core %u pitch %04x: expected %08x, got %08x (%zu samples)\n", core, pitches[i], golden[i], checksum(pcm), pcm.size() / 2);
+            if (pcm.size() != 4096 || checksum(pcm) != (core ? golden[i] : core0_golden[i])) {
+                std::fprintf(stderr, "Gaussian core %u pitch %04x: expected %08x, got %08x (%zu samples)\n", core, pitches[i], core ? golden[i] : core0_golden[i], checksum(pcm), pcm.size() / 2);
                 return 1;
             }
             // Key-on must discard history from the previous playback.

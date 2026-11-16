@@ -204,7 +204,7 @@ std::int32_t interpolate(const Voice &v, std::uint32_t position) {
     return out;
 }
 
-void render_voice(Voice &v, std::int32_t (*sum)[2], std::int16_t *raw) {
+void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], const std::uint32_t *gates, unsigned bit, std::int16_t *raw) {
     if (v.key_on) key_on(v);
     const std::uint32_t step = std::min<std::uint32_t>(v.pitch, 0x3FFFu);
     const bool sweep_l = v.voll & 0x8000u, sweep_r = v.volr & 0x8000u;
@@ -228,8 +228,12 @@ void render_voice(Voice &v, std::int32_t (*sum)[2], std::int16_t *raw) {
         update_envelope(v);
         const std::int32_t out = sample * v.env.level >> 15;
         if (raw) raw[n] = clamp16(out);
-        sum[n][0] += out * (sweep_l ? volume(v.voll, v.vol[0]) : fixed_l) >> 15;
-        sum[n][1] += out * (sweep_r ? volume(v.volr, v.vol[1]) : fixed_r) >> 15;
+        const std::int32_t left = out * (sweep_l ? volume(v.voll, v.vol[0]) : fixed_l) >> 15;
+        const std::int32_t right = out * (sweep_r ? volume(v.volr, v.vol[1]) : fixed_r) >> 15;
+        if (gates[0] & bit) sum[n][0] += left;
+        if (gates[1] & bit) sum[n][1] += right;
+        if (gates[2] & bit) wet[n][0] += left;
+        if (gates[3] & bit) wet[n][1] += right;
     }
     v.position = position;
 }
@@ -306,7 +310,11 @@ void tick() {
     static double voice_energy = 0, music_energy = 0;
     static std::uint64_t level_samples = 0;
     std::int32_t voices[2][kBatch][2] = {};
+    std::int32_t wet[2][kBatch][2] = {};
     for (int c = 0; c < 2; ++c) {
+        const Core &core = g_cores[c];
+        const auto mask = [&](unsigned at) { return core.regs[at / 2] | ((core.regs[at / 2 + 1] & 0xFFu) << 16); };
+        const std::uint32_t gates[4] = {mask(0x188), mask(0x190), mask(0x18C), mask(0x194)};
         for (int i = 0; i < 24; ++i) {
             Voice &v = g_cores[c].voices[i];
             if (!v.key_on && v.phase == kOff) continue;
@@ -314,20 +322,26 @@ void tick() {
                 ++active;
                 ++phases[v.phase];
             }
-            render_voice(v, sum[c], i == 1 ? rings[c][2] : i == 3 ? rings[c][3] : nullptr);
+            render_voice(v, sum[c], wet[c], gates, 1u << i, i == 1 ? rings[c][2] : i == 3 ? rings[c][3] : nullptr);
         }
-        std::memcpy(voices[c], sum[c], sizeof voices[c]);
-        // Reverb is not modelled, so the wet rings stay silent.
+        // Voice buses saturate before MMIX/input mixing and master gain.
+        // Wet capture is the selected voice bus, not the reverb return.
         for (unsigned n = 0; n < kBatch; ++n) {
             rings[c][4][n] = clamp16(sum[c][n][0]);
             rings[c][5][n] = clamp16(sum[c][n][1]);
+            rings[c][6][n] = clamp16(wet[c][n][0]);
+            rings[c][7][n] = clamp16(wet[c][n][1]);
+            for (int s = 0; s < 2; ++s) voices[c][n][s] = sum[c][n][s] = rings[c][4 + s][n];
         }
         std::int16_t unused[2];
         for (unsigned n = 0; n < kBatch; ++n)
             render_input(c, sum[c][n][0], sum[c][n][1], c ? unused[0] : rings[0][0][n], c ? unused[1] : rings[0][1][n]);
         for (unsigned n = 0; n < kBatch; ++n)
             for (int s = 0; s < 2; ++s) {
-                const std::int32_t music = sum[c][n][s] - voices[c][n][s], scale = master(g_cores[c].mvol[s]);
+                const unsigned mmix = core.regs[0x198 / 2];
+                const std::int32_t music = (mmix & (s ? 0x040u : 0x080u)) ? sum[c][n][s] - voices[c][n][s] : 0;
+                if (!(mmix & (s ? 0x400u : 0x800u))) voices[c][n][s] = 0;
+                const std::int32_t scale = master(core.mvol[s]);
                 if (levels) {
                     const double v = static_cast<double>(scale_mix(voices[c][n][s], scale)), m = static_cast<double>(scale_mix(music, scale));
                     voice_energy += v * v;
@@ -335,6 +349,7 @@ void tick() {
                 }
                 if (mute_music) sum[c][n][s] = voices[c][n][s];
                 else if (mute_voices) sum[c][n][s] = music;
+                else sum[c][n][s] = voices[c][n][s] + music;
             }
     }
     if (levels && (level_samples += kBatch) >= 48000u * 2u) {
@@ -344,18 +359,15 @@ void tick() {
         level_samples = 0;
     }
     for (unsigned n = 0; n < kBatch; ++n) {
-        std::int32_t mix[2] = {};
-        for (int c = 0; c < 2; ++c) {
-            const std::int32_t l = scale_mix(sum[c][n][0], master(g_cores[c].mvol[0])), r = scale_mix(sum[c][n][1], master(g_cores[c].mvol[1]));
-            if (!c) {
-                rings[1][0][n] = clamp16(l);
-                rings[1][1][n] = clamp16(r);
-            }
-            mix[0] += l;
-            mix[1] += r;
+        // Core 0 feeds core 1's external input. It is not independently added
+        // to the DAC: AVOL, core 1 MMIX and core 1 master all affect this path.
+        for (int s = 0; s < 2; ++s) {
+            const auto external = scale_mix(clamp16(sum[0][n][s]), master(g_cores[0].mvol[s]));
+            rings[1][s][n] = clamp16(external);
+            if (g_cores[1].regs[0x198 / 2] & (s ? 0x004u : 0x008u))
+                sum[1][n][s] += scale_mix(external, static_cast<std::int16_t>(g_cores[1].avol[s]));
+            out[n * 2 + s] = clamp16(scale_mix(clamp16(sum[1][n][s]), master(g_cores[1].mvol[s])));
         }
-        out[n * 2] = clamp16(mix[0]);
-        out[n * 2 + 1] = clamp16(mix[1]);
     }
     write_rings(0, rings[0]);
     write_rings(1, rings[1]);
@@ -679,6 +691,14 @@ void state(ps2::state::Stream &s) {
     s.pod(g_tick_pending);
     if (s.version() >= 9) s.pod(g_sample_history);
     else if (s.loading()) std::memset(g_sample_history, 0, sizeof g_sample_history);
+    if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
+        for (int c = 0; c < 2; ++c) {
+            const Core &k = g_cores[c];
+            std::fprintf(stderr, "[spu2] restored core %d ATTR %04X MMIX %04X VMIX L %02X%04X R %02X%04X wet L %02X%04X R %02X%04X MVOL %04X/%04X AVOL %04X/%04X BVOL %04X/%04X EVOL %04X/%04X\n",
+                c, k.attr, k.regs[0x198 / 2], k.regs[0x18A / 2], k.regs[0x188 / 2], k.regs[0x192 / 2], k.regs[0x190 / 2],
+                k.regs[0x18E / 2], k.regs[0x18C / 2], k.regs[0x196 / 2], k.regs[0x194 / 2],
+                k.mvol[0], k.mvol[1], k.avol[0], k.avol[1], k.bvol[0], k.bvol[1], k.evol[0], k.evol[1]);
+        }
 }
 
 }

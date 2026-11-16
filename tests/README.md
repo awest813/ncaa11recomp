@@ -201,3 +201,12 @@ block/loop boundaries, key-on clearing, exact version-9 snapshot history and
 version-8 migration. The pre-Gaussian runtime fails the new test. Older snapshots
 cannot restore history they never stored, so migration checks convergence after
 three source samples advance rather than claiming an exact initial waveform.
+
+`spu2_routing_test.cpp` checks 58 scheduled routing/capture cases: low/high voice
+masks, left/right VMIX and MMIX isolation, both cores, raw voice capture and
+continued ADSR while masked, wet voice capture, signed AVOL/BVOL, DMA input,
+core-0 cascade through core 1 and snapshot restoration. The former flat mixer
+fails the first isolation check. Mixing regressions also require saturation of
+the voice bus before master attenuation; clipping only at the DAC is incorrect.
+Reverb processing, wet input/external MMIX gates and independent PS2 PCM captures
+remain outside this coverage.
