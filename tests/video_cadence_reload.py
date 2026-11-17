@@ -11,6 +11,7 @@ with tempfile.TemporaryDirectory(prefix='ps2-cadence-') as temp:
         subprocess.run([str(args.runner),*mode,'--save',str(state),'--report',str(parent)],check=True)
         subprocess.run([str(args.runner),*mode,'--load',str(state),'--report',str(child)],check=True)
         a=list(map(int,parent.read_text().split()));b=list(map(int,child.read_text().split()));assert a[0]-a[1]==b[0] and a[2:]==b[2:],(a,b)
+        state.unlink()
     legacy=root/'legacy.state'
     legacy.write_bytes(gzip.decompress((Path(__file__).parent/'fixtures/video-cadence-v14-ntsc.state.gz').read_bytes()))
     subprocess.run([str(args.runner),'--load',str(legacy),'--expect-timer3','58539','--expect-timer3-at','18446744073709551615'],check=True)

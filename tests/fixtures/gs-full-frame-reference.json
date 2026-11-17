@@ -1328,7 +1328,8 @@
   ],
   "before_mipmap_capture_report": "games/ncaa11/reference-freeze-audit.json",
   "mipmap_correction": "tests/fixtures/gs-mipmap-reference.json",
-  "current_runtime_revalidation": "games/ncaa11/cadence-audit.json",
+  "current_runtime_revalidation": "games/ncaa11/runtime-exit-audit.json",
   "current_runtime_reference_input_bytes_exact": true,
-  "cadence_revalidation": "Fresh new-clock independent replay followed by exact final-runtime incoming stream, native image and PCM comparison. Fixed calibrated frame mapping, no best-neighbor selection."
+  "cadence_revalidation": "Fresh new-clock independent replay followed by exact final-runtime incoming stream, native image and PCM comparison. Fixed calibrated frame mapping, no best-neighbor selection.",
+  "control_flow_revalidation": "Ordinary current native runner matches all44 cadence capture images and PCM; rendering implementation and incoming capture inputs established by cadence audit."
 }

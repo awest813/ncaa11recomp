@@ -57,6 +57,7 @@ std::uint64_t g_base = 0;
 std::int64_t g_given = 0;
 std::vector<Event> g_events;
 bool g_halted = false;
+HaltStatus g_halt_status = HaltStatus::success;
 std::string g_halt_reason;
 std::uint64_t g_frames = 0;
 std::uint32_t g_game_checksum = 0;
@@ -189,7 +190,7 @@ void vblank(std::uint64_t deadline) {
     iop::vblank(true);
     schedule(hw::kEventVblankEnd + 100, deadline + hblank_cycles() * 22u, [] { iop::vblank(false); });
     kernel::on_vblank_start();
-    if (g_options.max_frames && g_frames >= g_options.max_frames) halt("frame limit reached");
+    if (g_options.max_frames && g_frames >= g_options.max_frames) halt("frame limit reached", HaltStatus::success);
     if (g_options.save_state_frame && g_frames == g_options.save_state_frame) g_state_request = true;
     const auto next = deadline + frame_cycles();
     schedule(hw::kEventVblank, next, [next] { vblank(next); });
@@ -259,9 +260,12 @@ bool preempt(Cpu &c) {
     return g_halted || g_state_request || g_state_operation.load(std::memory_order_relaxed) || kernel::must_unwind();
 }
 
-void halt(const std::string &reason) {
-    if (!g_halted) std::fprintf(stderr, "[ee] halted: %s\n", reason.c_str());
+void halt(const std::string &reason, HaltStatus status) {
+    // A normal stop later in the same event batch must not hide a failure.
+    if (g_halted && (g_halt_status == HaltStatus::failure || status == HaltStatus::success)) return;
+    std::fprintf(stderr, "[ee] halted: %s\n", reason.c_str());
     g_halted = true;
+    g_halt_status = status;
     g_halt_reason = reason;
 }
 
@@ -524,7 +528,10 @@ int run() {
         }
         if (g_state_request) {
             g_state_request = false;
-            save_state(g_options.save_state_path);
+            if (!save_state(g_options.save_state_path)) {
+                halt("scheduled quick save failed");
+                break;
+            }
         }
         c.pc &= ~kUnwind;
         run_due_events();
@@ -567,7 +574,7 @@ int run() {
     vif::stats();
     std::fprintf(stderr, "[ee] stopped after %llu frames, %llu cycles: %s\n",
                  static_cast<unsigned long long>(g_frames), static_cast<unsigned long long>(now()), g_halt_reason.c_str());
-    return 0;
+    return static_cast<int>(g_halt_status);
 }
 
 bool display_frame(std::vector<std::uint32_t> &rgba, std::uint32_t &width, std::uint32_t &height) { return gs::display(rgba, width, height); }

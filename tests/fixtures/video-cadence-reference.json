@@ -100,5 +100,7 @@
   },
   "report": "games/ncaa11/cadence-audit.json",
   "hardware_audio_accuracy_proven": false,
-  "interactive_speed_proven": false
+  "interactive_speed_proven": false,
+  "source_revision": "6d8f4d3",
+  "source_hash_scope": "Frozen provenance of the cadence-fix commit; later failure-status and test temporary-file changes are recorded separately."
 }

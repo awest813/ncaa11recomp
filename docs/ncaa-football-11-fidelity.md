@@ -6,6 +6,34 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## Runtime stop reporting and current launcher
+
+All **68 CTest groups pass**. Runtime failures now return process status 1;
+frame limits, normal guest Exit and window close return 0. Scheduled quick-save
+write failures stop the run with status 1. A later normal stop cannot hide a
+failure. Exit and unsupported Exec syscalls now unwind immediately; previously
+the interpreter could continue into guest instructions after recording the halt.
+Eight ROM-free process cases and two deliberately broken controls cover these
+paths. The real NCAA replay control with old reader-search bounds now returns
+1 at `0x01A94610`, where the old runtime returned 0 at the same halt.
+
+The current native runner matches all **44 images and their PCM** from the five
+saved routes and cold reference capture. The 1,200-field strict-EE replay/photo
+flow completes again and produces the exact same version 15 checkpoint as the
+cadence fix. Cards are unchanged. These remain regression checks, with the
+rendering/audio qualification limits below.
+
+The current unpublished ISO-only launcher is
+`build/deploy-ncaa11-runtime-exit/public`, archived as
+`build/ncaa11-launcher-runtime-exit.tar.gz` (17,155,672 bytes; SHA-256
+`839b657899ca6ea9c10f687bcf4ec393296f96118c34901cc07ab80d5528a1d4`). Its manifest, gzip bytes, exact archive file set,
+headers, MIME types and game-file 404 checks pass; preload remains 161 bytes.
+Live browser play remains unqualified. See
+[runtime stop evidence](../tests/fixtures/runtime-exit-reference.json) and the
+private `games/ncaa11/runtime-exit-audit.json` report. The next fidelity gate is
+independent SPU2 PCM replay alongside broader rendering coverage; modern art
+and 720p menu production remain later steps.
+
 ## Fractional NTSC cadence and save compatibility
 
 Native and Web now share NTSC **60000/1001 fields/s** and PAL **50 fields/s**.

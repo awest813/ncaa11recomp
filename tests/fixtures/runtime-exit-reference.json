@@ -1,0 +1,83 @@
+{
+  "scope": "Runtime failure process status and immediate Exit/Exec syscall unwind; sampled game/audio regression checks, not whole-game accuracy qualification.",
+  "source_hashes": {
+    "runtime/include/ps2/system.hpp": "b778c199bd58f66fa1d95892298391f787e81b5df68dfa1b9986b7e177802f0f",
+    "runtime/src/system.cpp": "3682ff5b8cb6d2d7a70b1b2345cab9dcee83df75863654b73a3b52a582947cd4",
+    "runtime/src/kernel.cpp": "d88652cca74e6122facac2493ed0e998bc9e74efa60109684f897d31d56df0de",
+    "host/window.cpp": "0360649ca4173742073ed8fb3f031fac00ea6fa20dee67b2d1eefc0152837f13",
+    "tests/runtime_exit_test.cpp": "aecc734e5d169554c00b5ccfa3b9c505da926b7a813796f0a0281457c209de23",
+    "tests/runtime_exit_test.py": "47070df0c29045b5128bd04f24c1f2f992d5eed396a194404804f91affe7f13e",
+    "tests/video_cadence_reload.py": "e1c64ecaa9aa02658f31b90dde5db9c1c2e773a1e14877b87982c9dd234aadb1"
+  },
+  "tests": {
+    "ctest_groups": 68,
+    "all_passed": true,
+    "process_cases": [
+      {
+        "case": "missing",
+        "expected_status": 1
+      },
+      {
+        "case": "limit",
+        "expected_status": 0
+      },
+      {
+        "case": "exit",
+        "expected_status": 0
+      },
+      {
+        "case": "exec",
+        "expected_status": 1
+      },
+      {
+        "case": "save-failure",
+        "expected_status": 1
+      },
+      {
+        "case": "close",
+        "expected_status": 0
+      },
+      {
+        "case": "failure-then-success",
+        "expected_status": 1
+      },
+      {
+        "case": "success-then-failure",
+        "expected_status": 1
+      }
+    ],
+    "failure_precedence": "Retain the first failure; a later normal stop cannot overwrite it. A failure upgrades an earlier normal stop.",
+    "exit_unwind": "Exit and unsupported Exec set the EE unwind flag before returning through the syscall wrapper; the test forbids execution of the next guest instruction."
+  },
+  "negative_controls": [
+    {
+      "control": "status",
+      "command": [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/runtime-exit-negative/status-control",
+        "missing"
+      ],
+      "returncode": 0,
+      "runner_sha256": "b09de12745b88cdaf17cceaed2b3725506970ed2151c7cc138fe7b2879b84ea4",
+      "source_sha256": "11ace0297ea085b0dc5601e2c7f39229ac9b0b3e784b0fe8873edb2ad780a6ce"
+    },
+    {
+      "control": "unwind",
+      "command": [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/runtime-exit-negative/unwind-control",
+        "exit"
+      ],
+      "returncode": 3,
+      "runner_sha256": "842da4a0d2340ac56e772a31772afabfe5aabe4b70dcbd063d9212322e06c362",
+      "source_sha256": "2b1e96303c1cba7299af72251dad4817baba16d416131a505645a902f50bab4a"
+    }
+  ],
+  "real_game_control": {
+    "missing_pc": "01A94610",
+    "previous_status": 0,
+    "current_status": 1,
+    "initial_field": 86280,
+    "final_field": 86280,
+    "scope": "Current game/runtime, with old reader-search bounds restored only; isolated card unchanged. This is an intentionally failing coverage control."
+  },
+  "report": "games/ncaa11/runtime-exit-audit.json"
+}
