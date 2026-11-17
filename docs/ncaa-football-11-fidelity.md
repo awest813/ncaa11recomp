@@ -6,6 +6,79 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## Longer offensive-play audio and a second GS model
+
+A reset-started strict compiled-EE run now covers **16,200 NTSC fields / 270.27
+seconds**, through kickoff, offensive plays and the start of the second quarter.
+Rapid CROSS presses after field 7320 keep selecting and snapping plays, rather
+than leaving the game in the earlier delay-of-game loop. The final capture shows
+the second quarter at 1:00, fourth-and-18, ball on 22. This is scripted coverage,
+not a complete manual gameplay/mode qualification.
+
+All **12,972,959 stereo frames and 4,860,411 SPU2 reads match exactly** against
+the pinned independent core. There are 26,164 DMAs, no reference overlaps, no
+consumed-source mutations/stops, and maximum channel error zero. The IOP clock
+reaches **9,963,233,280**, beyond the second 32-bit wrap. The private card and its
+source remain unchanged. All eight captures through field 7200 and the entire
+200,075,548-byte audio-trace prefix preserve the previous reset audit exactly.
+An endpoint format-18 save is retained (54,905,312 bytes, SHA-256
+`2638bad4a7c979872d26bcc416272dc1bc431a642fc5ae0766731721de49b7eb`).
+
+To fit the disk, a private FIFO transport forwards each raw trace byte unchanged
+to the independent core, which accepts raw input through its transparent gzip
+reader. Bounded parsing checks the header, sample clock, event payloads and
+terminal counts; SHA-256 values cover the raw stream, pre-footer body and PCM.
+The full new trace/PCM is **not retained**. Before capture, this transport replayed
+the retained 9,000-field trace and preserved all 7,207,199 samples and 2,681,625
+reads against the accepted result. The public normal audit can reproduce the
+input sequence in `tests/fixtures/spu2-offensive-exhibition-audit.json` using
+repeated `--press`/`--axis` arguments and `--frames 16200 --compact`; it retains
+the trace and needs more disk space. The private FIFO prototype is not yet a
+general public CLI. No live device-audio/host-buffer qualification is implied.
+
+Two single headless, GPU-complete worker probes load that same endpoint, warm up
+for 60 fields and measure the following 600. With the VU worker: **11.814723
+ms/field**; without it: **11.775659**. Both fit the 16.6833 ms NTSC budget for this
+interval. This pair establishes neither a performance improvement nor sustained
+window/browser speed: it excludes presentation, device audio, pacing and frame
+readback. The older 74-group production regression result remains current;
+production runtime and the verified final-field-save launcher are unchanged.
+
+The ROM-free text-precision study now also runs through
+[aap/libgpu2](https://github.com/aap/libgpu2/tree/89c9c4d5dccf90d890ed26d635c4b70e2b60014a),
+pinned at `89c9c4d5dccf90d890ed26d635c4b70e2b60014a`. This reconstruction is
+another model with a limited hardware-comparison corpus, **not a new console
+oracle**. A private macOS build replaces only the unused X11 window with an
+aborting stub and adds an aborting assert-symbol shim. The original headless
+display classes, GS math and upstream probes remain; all **13 upstream probes
+pass**. Source checkout, private copies, commands and binaries are fingerprinted.
+
+The same GIF diagnostic starts with zero VRAM. Its three complete 4 MiB VRAM
+snapshots are identical; all **36 anchor observations** agree. The unused scissor
+change and varying depth both retain RGB `(64,80,96)`; fixed UV retains
+`(16,32,48)`. The upstream harness reports zero skipped registers, cleared MTBA
+bits or dropped dialect registers. A modified executable and two unsupported
+packet controls are rejected. Unlike the pinned PCSX2/native policies, this model
+does not make the diagnostic's texel depend on Z. Its fixed-point STQ conversion
+and reciprocal calculation are now available for further vector studies.
+**No production precision change is accepted yet.** The two full-game samples
+at 98.81975% and 98.06780% still fail the unchanged 99% gate; this research does
+not remove those failures or qualify the new offensive images independently.
+
+```sh
+python3 scripts/build_libgpu2_reference.py \
+  --source tools/libgpu2-reference --out build/libgpu2-reference-new
+python3 scripts/gs_model_precision_audit.py \
+  --build build/libgpu2-reference-new --out build/gs-model-precision-new
+```
+
+Fixtures: `tests/fixtures/gs-model-precision-audit.json` and
+`tests/fixtures/spu2-offensive-exhibition-audit.json`. Next rendering work is to
+compare fixed-point STQ/reciprocal boundary vectors across this model, native
+CPU/GPU and the existing reference, then validate any correction against fresh
+game streams. Logo/uniform replacement and 720p original-menu upscaling remain
+behind the rendering/audio/speed gates and verified asset decode/mapping.
+
 ## Isolated text-precision ambiguity and bounded audio replay
 
 The small-text investigation now has a **ROM-free reproducer** using the actual

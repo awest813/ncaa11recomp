@@ -1,0 +1,399 @@
+{
+  "classification": "Additional independent GS model precision research; not NCAA or console qualification.",
+  "commit": "89c9c4d5dccf90d890ed26d635c4b70e2b60014a",
+  "build_manifest_sha256": "611e04c71730466d0ab200221a087e93fdf496ecc77ce2f1e6788949b3c8059d",
+  "script_sha256": "2678e43113f57f29192cde3278963d38b45fd418692e469ed9d664168943f731",
+  "runner_sha256": "f5351da4e4ffa2a4230a44c1bcd68388d5236bcd5e7129d5ae7dcf4bd2a32056",
+  "commands": [
+    [
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/libgpu2-macos-verified/gsreplay",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final",
+      "-n",
+      "-o",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final/repeat0-"
+    ],
+    [
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/libgpu2-macos-verified/gsreplay",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final",
+      "-n",
+      "-o",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final/repeat1-"
+    ],
+    [
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/libgpu2-macos-verified/gsreplay",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final",
+      "-n",
+      "-o",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final/repeat2-"
+    ]
+  ],
+  "logs": [
+    "replaying 31 records (36160 bytes)\nsnap /Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final/repeat0-000_end.bin xfer=23 reg=237 prim=6 draw=34 vsync=4\ndone: xfer=23 reg=237 prim=6 draw=34 vsync=4 skipped-regs=0 mtba-cleared=0 dialect-dropped=0\n",
+    "replaying 31 records (36160 bytes)\nsnap /Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final/repeat1-000_end.bin xfer=23 reg=237 prim=6 draw=34 vsync=4\ndone: xfer=23 reg=237 prim=6 draw=34 vsync=4 skipped-regs=0 mtba-cleared=0 dialect-dropped=0\n",
+    "replaying 31 records (36160 bytes)\nsnap /Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-model-precision-final/repeat2-000_end.bin xfer=23 reg=237 prim=6 draw=34 vsync=4\ndone: xfer=23 reg=237 prim=6 draw=34 vsync=4 skipped-regs=0 mtba-cleared=0 dialect-dropped=0\n"
+  ],
+  "dump_sha256": "98b343f3270ea84c1e29f31fcdc56a44f727e6099e15bf55ebaaffd5dc95d579",
+  "gif_sha256": "9bfa37fa4b08084eace68340335e9852b4d6806ba6c8d850dbf5f52a5b1d05cd",
+  "stream_sha256": "59ed15ff5108177f88d8484c79927a870ff6abde6e62966e18a2f403bd59b7d7",
+  "snapshots_sha256": [
+    "44c234822f0d64cdcd4232dcd3aef309c4da0c92b0a1dc59447c745b91f54dda",
+    "44c234822f0d64cdcd4232dcd3aef309c4da0c92b0a1dc59447c745b91f54dda",
+    "44c234822f0d64cdcd4232dcd3aef309c4da0c92b0a1dc59447c745b91f54dda"
+  ],
+  "observations": [
+    [
+      {
+        "name": "mixed-unsplit",
+        "pair": 0,
+        "x": 2,
+        "y": 2,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-unsplit",
+        "pair": 1,
+        "x": 10,
+        "y": 2,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-split",
+        "pair": 0,
+        "x": 2,
+        "y": 10,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-split",
+        "pair": 1,
+        "x": 10,
+        "y": 10,
+        "rgba": "40506080"
+      },
+      {
+        "name": "same-depth",
+        "pair": 0,
+        "x": 2,
+        "y": 18,
+        "rgba": "40506080"
+      },
+      {
+        "name": "same-depth",
+        "pair": 1,
+        "x": 10,
+        "y": 18,
+        "rgba": "40506080"
+      },
+      {
+        "name": "varying-depth",
+        "pair": 0,
+        "x": 2,
+        "y": 26,
+        "rgba": "40506080"
+      },
+      {
+        "name": "varying-depth",
+        "pair": 1,
+        "x": 10,
+        "y": 26,
+        "rgba": "40506080"
+      },
+      {
+        "name": "fixed-uv",
+        "pair": 0,
+        "x": 2,
+        "y": 34,
+        "rgba": "10203080"
+      },
+      {
+        "name": "fixed-uv",
+        "pair": 1,
+        "x": 10,
+        "y": 34,
+        "rgba": "10203080"
+      },
+      {
+        "name": "sprite",
+        "pair": 0,
+        "x": 2,
+        "y": 42,
+        "rgba": "40506080"
+      },
+      {
+        "name": "sprite",
+        "pair": 1,
+        "x": 10,
+        "y": 42,
+        "rgba": "40506080"
+      }
+    ],
+    [
+      {
+        "name": "mixed-unsplit",
+        "pair": 0,
+        "x": 2,
+        "y": 2,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-unsplit",
+        "pair": 1,
+        "x": 10,
+        "y": 2,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-split",
+        "pair": 0,
+        "x": 2,
+        "y": 10,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-split",
+        "pair": 1,
+        "x": 10,
+        "y": 10,
+        "rgba": "40506080"
+      },
+      {
+        "name": "same-depth",
+        "pair": 0,
+        "x": 2,
+        "y": 18,
+        "rgba": "40506080"
+      },
+      {
+        "name": "same-depth",
+        "pair": 1,
+        "x": 10,
+        "y": 18,
+        "rgba": "40506080"
+      },
+      {
+        "name": "varying-depth",
+        "pair": 0,
+        "x": 2,
+        "y": 26,
+        "rgba": "40506080"
+      },
+      {
+        "name": "varying-depth",
+        "pair": 1,
+        "x": 10,
+        "y": 26,
+        "rgba": "40506080"
+      },
+      {
+        "name": "fixed-uv",
+        "pair": 0,
+        "x": 2,
+        "y": 34,
+        "rgba": "10203080"
+      },
+      {
+        "name": "fixed-uv",
+        "pair": 1,
+        "x": 10,
+        "y": 34,
+        "rgba": "10203080"
+      },
+      {
+        "name": "sprite",
+        "pair": 0,
+        "x": 2,
+        "y": 42,
+        "rgba": "40506080"
+      },
+      {
+        "name": "sprite",
+        "pair": 1,
+        "x": 10,
+        "y": 42,
+        "rgba": "40506080"
+      }
+    ],
+    [
+      {
+        "name": "mixed-unsplit",
+        "pair": 0,
+        "x": 2,
+        "y": 2,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-unsplit",
+        "pair": 1,
+        "x": 10,
+        "y": 2,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-split",
+        "pair": 0,
+        "x": 2,
+        "y": 10,
+        "rgba": "40506080"
+      },
+      {
+        "name": "mixed-split",
+        "pair": 1,
+        "x": 10,
+        "y": 10,
+        "rgba": "40506080"
+      },
+      {
+        "name": "same-depth",
+        "pair": 0,
+        "x": 2,
+        "y": 18,
+        "rgba": "40506080"
+      },
+      {
+        "name": "same-depth",
+        "pair": 1,
+        "x": 10,
+        "y": 18,
+        "rgba": "40506080"
+      },
+      {
+        "name": "varying-depth",
+        "pair": 0,
+        "x": 2,
+        "y": 26,
+        "rgba": "40506080"
+      },
+      {
+        "name": "varying-depth",
+        "pair": 1,
+        "x": 10,
+        "y": 26,
+        "rgba": "40506080"
+      },
+      {
+        "name": "fixed-uv",
+        "pair": 0,
+        "x": 2,
+        "y": 34,
+        "rgba": "10203080"
+      },
+      {
+        "name": "fixed-uv",
+        "pair": 1,
+        "x": 10,
+        "y": 34,
+        "rgba": "10203080"
+      },
+      {
+        "name": "sprite",
+        "pair": 0,
+        "x": 2,
+        "y": 42,
+        "rgba": "40506080"
+      },
+      {
+        "name": "sprite",
+        "pair": 1,
+        "x": 10,
+        "y": 42,
+        "rgba": "40506080"
+      }
+    ]
+  ],
+  "zero_initial_vram": true,
+  "anchors": 36,
+  "passed": true,
+  "hardware_accuracy_proven": false,
+  "production_renderer_changed": false,
+  "scope": "ROM-free constant-STQ diagnostic only. Original model harness/compatibility filters retained. Raw VRAM readback; no image transforms. Not a game accuracy/speed result.",
+  "source_sha256": {
+    "include/addrcalc.h": "14396df1e1eb74ae472e50c91a4deb65c0c12d9dd0c8c863219a7062d0776f32",
+    "include/addrconv.h": "2a554f35cc7cbaed04c6ef15197e159ac554cd44af2fe6350c610b2a2592d5e3",
+    "include/bitblt.h": "4b5b1f27a1b3c7105226b50d95667e7b70fd114defcb3dbf70eb802ef5828e62",
+    "include/clut.h": "730b75a2af4cc340710c31217cdb32ad29ac0faeab2088bf1ce6bb11eb6f002e",
+    "include/dbg.h": "0b53245882bce64fcffa3148aea04e719246f07bb4a9c4c114d9a8b908e455ab",
+    "include/dda.h": "e21e207069ed0b82215e16da73eda095d2e9ed4759aa81282274ca59cc581f3c",
+    "include/div.h": "5a9aa930400238731ee16f25aaa5206e406f5c14170a60e4f3a1f0ca84e932f2",
+    "include/drawprim.h": "0124f5532ba9a026ea03fb4e839e4c77ec2a912e4a74925be3e0f70b2618c076",
+    "include/gpu2.h": "537ba91c616b33ee2abedce5d8882b8b96c241bf9d8f52b79d6eec0aaa1b64d1",
+    "include/gpu2reg.h": "ca31a1641ce7be4953c1b14dd5c89bcb8a6cc4c46c9a1645ef7a98cb6c84a7d3",
+    "include/gpu2vec.h": "d73e809b0828d959368b90419911525d4d904c93d2c0fe24c1c608793873811b",
+    "include/gsdefs.h": "f11d746ea3356ea3087c903d2cb0c2003fbdd6907c9fa8a6da34ef650afa8d1f",
+    "include/libgpu2.h": "86bf78a68101f23c76b8814cd5d0bed0e53e59849cad87062499f2e8ae21a35f",
+    "include/memif.h": "420960957b1f7cf46dcff8b645dcca7edfad52559a021c3d2dac427ec373fa71",
+    "include/memory.h": "0e909387a763589aeb6d3d6e38d9d291fe7fadafad87194ef2121e0bbce94670",
+    "include/modern.h": "53bbaff44134b51cf25ebe316736736d1386e024a19db74d53660d36fe526d9c",
+    "include/param.h": "3373befe29095c0a74a8b0d13508c65d6387684de34c5031efec8a9896d076d1",
+    "include/pcalc.h": "1cf5ea6e73a3f36523540c1b811a824a19f1df4bec6916d7dcb8e2b8dcfe78e6",
+    "include/pcrtc.h": "8d0b18ee574fa1bd54537c6a6a1e1ef9eae22bea2c1a2951574e39bd26c73d1e",
+    "include/pre1.h": "f864b570deacf45ac35d8279f4a860c8decbf5d3e2e97748e7cd97bf015e8a88",
+    "include/pre3.h": "c6a47e0de28e0db755e9aab3a015a30cef18f151b4ce2f2e66a1e9a86454816e",
+    "include/slong.h": "aa87e8974ead0e6ac20f51a14f0607f97b65cef7726c1c6b48a4d7e82cb8a0c4",
+    "include/texfunc.h": "cfefff0b5d8d595a0c3650e15d566e429a0e2827f7987d157a361a8f79df586e",
+    "include/txm.h": "03b4b8083b0f1f51917bde6b1b9d1f20b11cc5267e5368825878d79d5549370f",
+    "include/txm_div.h": "8ba88b9e2b044a2e662eb9ec3bc4710dc6d26e58b99e3f9ccdadf63269e17215",
+    "include/xif.h": "5fc5b3e9acb6862045a5401d793d890ff93f82a4af27b58e69102d7a79c3b011",
+    "src/addrconv.c": "02638cf820797da3cf72f2fcf4bbaccb4aa841c373c4d3860c775e0dd17e310e",
+    "src/bitblt.c": "8b11da0c8a9d04444aaa917983ce6779cd4b62fdd63ebc4bdd0ca144440a9f4a",
+    "src/clut.c": "cfd7f37cfcb74dd9daa1cce356ee893f069fee7265a1b7b28cb277a480784895",
+    "src/dbg.c": "740814262c42e07839f397ca569c5b42a96e4f755f8b0cf5d2117bb36476f3f7",
+    "src/dda.c": "7e306afd9c433d15df5a091e81d6cbfb4ebdcf7b848f24bdcfdde197cbf0d19a",
+    "src/div.c": "11eb2198db65136ec173e3d63e8e0c7cb83ef099a164c3db1c645073bf55a7c1",
+    "src/drawprim.c": "4015ab60c6443b2ab2e88f2c527da5ab095712d8e0251e59e53405d79528eaf8",
+    "src/gpu2.c": "2ac4df1f0a54cd003ff762d112d9551165ec6373aef34e488c7025eb8cfb3ab6",
+    "src/gpu2reg.c": "b2b730a5012cb4846a0425fbb79e2f05d8b94e8aebc7992cdb1dfd70a9caaf6d",
+    "src/gpu2vec.c": "f10f6718edc9afd664995b557416c61443cbf45009fba6f6d0a4c318b5d24ba6",
+    "src/libgpu2.c": "b76702951bc520948935630afb9e1e633abda20777cf679af175e1d33aa2583d",
+    "src/memif.c": "c790126e095d708c6c91358e9a90c3f86ec952ffb8b3db05ef0d69360b0cd727",
+    "src/memory.c": "33ab1e0a0db8fc5935cfe23a6265f01720e6c3681d894b829693d4f973153952",
+    "src/param.c": "ba637c2b3cc53554774ee6f39235588a7fbe8598958970e2655595055dbb4bc9",
+    "src/pcalc.c": "206130cbc2beffe01801f402416f6920c0c7e8f35def25e10c4c2865699f07e7",
+    "src/pcrtc.c": "4014babe9975ce78d77e8682c250cef798c17f7559bc53015fe9f338ac64afab",
+    "src/pre1.c": "6b0f00f2795763b84e319121436fddf4880575bdafba4875e6ea3de6b091c121",
+    "src/pre3.c": "9d6dbba23ab9e1ab3da3014042153665d86788ef44c78c9c23e373db7d360489",
+    "src/slong.c": "0e492ac645199dc2a3d0959af837004039b5a05c351dfb0de612055b4acdf091",
+    "src/texfunc.c": "7a7c1ad265597473cfd684fe7fa8fa28d551efea9ac1bd470bb51a4822bb6f29",
+    "src/txm.c": "359665cfddfaa8484cb2826b92d28984ae7856458211e3d42638c5646efc660a",
+    "src/txm_div.c": "22783aff12c162b106e322a47d462bc189b55d097ede439471c1ba37faa0411e",
+    "src/xif.c": "1813a52ef378c20cd26e8cfd6cbefc7f242ba5e0f935bb49f568eef118960f71",
+    "tools/build-modern.sh": "69d2e7d47a4d83556808e4c5606f1f4f1a4f02d4f24f03b11742176cfb386e13",
+    "tools/build.sh": "c608a17ff4657081329612b0297198f493890ee638cf5c4e931b7bf900b44f3c",
+    "tools/compat.h": "930393b677faafc12b5fd2d66fe4a9044fd17d477654bd8c12f9389738c7249e",
+    "tools/fmt.c": "4d2d1ea90c3e82de0c94f6df9cb04b0584a4edea9197b1fc83ca757ff2fdc4ba",
+    "tools/gcc272/README.md": "5562d26bc953bacbef6cdaca842ed16133d4181677ce3c20e1c7a0c54baec161",
+    "tools/gcc272/SHA256SUMS": "0e955301099c3d062bd58cc424f42aadc72b8955f904feeeab08e3d49b9bdae5",
+    "tools/gcc272/alt/README.md": "5db40db63e227e1253221481ab9f05df1bd9510d23c4f120397f774cc4159aed",
+    "tools/gcc272/build-patched-cc1plus.sh": "7101e0dbaebae7e9ccce653503153ba32131d380b008d6b865712952355f3d2c",
+    "tools/gcc272/fetch-alt.sh": "8efc2e9f460f5577278b3cc56124b00e575c9cc6b7cffd25f75f4b747817b483",
+    "tools/gcc272/fetch.sh": "185c8763c3884d6197b5d9ec71503a1c036276751f0001cb79093556bebc5706",
+    "tools/gcc272/g++272": "29ee1a0834562a17514168b98e29e1cbc0c23a857d1be4c077e5305706fa1144",
+    "tools/gcc272/gcc272": "cf6046a52ced90e4e98a8d8b11e9ac053b4e14a900f9250f25841f09f457c7dc",
+    "tools/gcc272/patches/01-vfn-ref-keep-entry-address.patch": "b387c0c65b4079c6a8b05d437ac437ed499fe62300b0b996707160bd5743288e",
+    "tools/gcc272/shim/as": "f78165b928c1c1e5a08c0e3219781e2733d8fad74588dfbe90ff3789ba6cbcb0",
+    "tools/gcc272/shim/ld": "35e2a315e4149f63970d2bf8f5cae5cd54fb6b56707cc338b057a16884ece1f4",
+    "tools/gs2png": "8f1fd5d9cea2a140909009a5d799afbe2044ae729b2f11cf7c664fac9054cc69",
+    "tools/gscmp.py": "defd4e07cfec311b92f256758f8b06aef942e6594fa2174f52a96149c9ecbd50",
+    "tools/gsprep.py": "aa23558499cf6409bbc5899ad58df08593e3a6aefa0da348de6cc2e6ffecb468",
+    "tools/gsreplay.c": "6b7228daeb48c9776f01fa442030f35abf774e387487aabe7624d30b05a37eb1",
+    "tools/hwprep.py": "cb4356046058806d490a69b0ecf3d5654e99e4f07700a8b078d5552b4dc59aff",
+    "tools/hwtest.py": "bcc9ae49cf234c7f8810c7ecd3756ba64df97d25412b9e1a49375810b9971b22",
+    "tools/probe.c": "6006e48fa51a16946111e677372b8803ba9052a2d26552d7a68bbfca3ac9e3f8",
+    "tools/ps2/Makefile": "ed22a90c7675f8924d98fda068e87e9d45b2dd266522c1c28f12e9106a294590",
+    "tools/ps2/gsrun.c": "b52ac39394341d5fc4638aeec501b1df7acba1bb05ab9a9031703ce472693b7d",
+    "tools/regprobe.c": "3e5bc61b876b32deb0cd5b333a5ae329f7f2e4430567bb8d3a108692a016c71f",
+    "tools/shims-modern.c": "7fe171b71bc7cadf9f865354c7133a6a97939b93d57874c40b9829ecbd294fca",
+    "tools/shims.c": "a2c45943dabd50d4e77294603245e0ddb875a80bf868d71acce1dfededc246e2",
+    "tools/swz.c": "68935d5f880b9b16734600e9ab830201849101ff7620b8e98fd76d0aade87ef7",
+    "tools/topng.py": "dc4cf2ab72289e21f98a87b3d18aea73f50f8cd178502d8af7e8a060dcf0cec4"
+  },
+  "adaptation": "Unused X11 class aborts; original headless classes and GS math unchanged. Linux assert symbol shim aborts on macOS.",
+  "upstream_probe_passed": true,
+  "build_script_sha256": "ee112f97ca6d16a68287431a696799500e20ad0e2017e0b0b6521b7a3e5ef851",
+  "private_build_manifest": "build/libgpu2-macos-verified/build.json",
+  "private_report": "build/gs-model-precision-final/report.json",
+  "negative_controls": [
+    "Modified replay executable rejected before output-directory creation; original bytes restored",
+    "Unsupported diagnostic event2 rejected",
+    "Unsupported diagnostic event255 rejected"
+  ]
+}

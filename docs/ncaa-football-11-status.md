@@ -7,6 +7,26 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
+## Current offensive-play evidence
+
+The reset audit now reaches the second quarter over 16,200 NTSC fields, with
+strict compiled EE execution and zero misses. All **12,972,959 stereo frames,
+4,860,411 reads and 26,164 DMAs** match the pinned audio core, including an IOP
+clock beyond 2^33. The original/private cards are unchanged and the final-field
+save is retained. These are independent emulator comparisons, not live/hardware
+audio qualification. Raw new trace/PCM was streamed rather than retained; the
+transport first reproduced the accepted retained 9,000-field audit exactly.
+
+A headless completed-GPU worker probe measures **11.81 ms/field** over 600 fields
+after warm-up from that save. Live window/browser/audio performance remains open.
+A reproducible second GS model passes its 13 upstream probes and 36 precision
+anchors; it helps investigate the depth-dependent text discrepancy but does not
+close the two below-99% exhibition samples. No production change was accepted
+from that model. Current runtime remains format 18, with the **final-field-save**
+ISO-only package recorded in the fidelity document. See the
+[latest evidence and reproduction commands](ncaa-football-11-fidelity.md#longer-offensive-play-audio-and-a-second-gs-model).
+HD logos, uniforms and 720p menu upscales remain preparatory work.
+
 ## Saved DMA status and stale-completion protection
 
 The format-18 runtime replaces the startup status-read workaround with a real

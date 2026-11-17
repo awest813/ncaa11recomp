@@ -109,6 +109,27 @@ CPU/GPU preserve 96 anchors and identical split/unsplit patches; the reference
 repeats its different behavior across three frames. This external audit is not
 a CTest group, compiled-game test or console oracle. Evidence:
 `fixtures/gs-batch-precision-audit.json`.
+
+`scripts/build_libgpu2_reference.py --source <clean-pinned-libgpu2-checkout>
+--out <new-build>` builds a separate macOS headless research model, retaining
+its GS math and original headless display classes. Only the unused X11 window
+and host assert symbol are stubbed with aborts. All 13 upstream probes pass.
+`scripts/gs_model_precision_audit.py --build <that-build> --out <new-directory>`
+replays the same ROM-free GIF diagnostic from zero VRAM, checks 36 anchors and
+three complete identical 4 MiB snapshots, and reports the upstream compatibility
+filters (all zero for this input). A modified runner and unsupported packets are
+rejected. The model keeps texels stable across unused scissor/depth changes; the
+native and existing reference policies differ. This is research, not console
+or full-game qualification. Evidence: `fixtures/gs-model-precision-audit.json`.
+
+`fixtures/spu2-offensive-exhibition-audit.json` records a longer reset-started
+strict-EE input recipe, through offensive plays and the second quarter. All
+12,972,959 raw stereo frames and 4,860,411 MMIO reads match independently. The
+private bounded FIFO transport was calibrated against the complete retained
+9,000-field trace; the new full trace/PCM was not materialized. The public normal
+audio audit can reproduce the recorded inputs with more disk space. Completed
+headless worker timings exclude live display/audio and are not live-FPS checks.
+
 `spu2_mix_test` drives actual ADPCM voices,
 scheduled SPU ticks and stereo output through quiet/loud mixes, positive/negative
 samples and signed master gains. It catches master-volume overflow before

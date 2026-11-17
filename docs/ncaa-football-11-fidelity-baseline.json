@@ -2,7 +2,7 @@
   "target_rendering_percent": 99,
   "reference_kind": "internal_cpu_rasterizer_diagnostic",
   "hardware_rendering_accuracy_proven": false,
-  "independent_reference_status": "Eight reset-started boot/title/menu samples reach99.6784-100%;35 snapshot-initialized stadium/replay/photo samples retain99.0472-99.9993%. Emulator proxy, not whole-game/console qualification.",
+  "independent_reference_status": "Reset-started9000-field audit has ten fixed samples: eight reach99.04925-99.97280%; controller text98.81975% and stadium overlay98.06780% fail unchanged99% gate. Additional model research does not qualify those failures. Emulator proxy, not whole-game/console qualification.",
   "rgb_channel_tolerance": 2,
   "renderer_samples": [
     {
@@ -5722,5 +5722,33 @@
         ]
       }
     ]
+  },
+  "latest_offensive_audio_evidence": {
+    "fixture": "tests/fixtures/spu2-offensive-exhibition-audit.json",
+    "fields": 16200,
+    "stereo_frames": 12972959,
+    "read_events": 4860411,
+    "dma_events": 26164,
+    "pcm_exact": true,
+    "read_mismatches": 0,
+    "last_iop_clock": 9963233280,
+    "full_trace_retained": false,
+    "host_device_audio_qualified": false,
+    "hardware_accuracy_proven": false
+  },
+  "latest_offensive_worker_diagnostic": {
+    "fixture": "tests/fixtures/spu2-offensive-exhibition-audit.json",
+    "warmup_fields": 60,
+    "measured_fields": 600,
+    "vu_worker_ms_per_field": 11.814723,
+    "without_vu_worker_ms_per_field": 11.775659,
+    "live_fps_qualified": false
+  },
+  "additional_gs_model_research": {
+    "fixture": "tests/fixtures/gs-model-precision-audit.json",
+    "upstream_probes": 13,
+    "anchors": 36,
+    "hardware_accuracy_proven": false,
+    "production_changed": false
   }
 }
