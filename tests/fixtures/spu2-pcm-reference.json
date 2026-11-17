@@ -1,0 +1,453 @@
+{
+  "reference": "PCSX2 v2.8.2 raw16bit DAC before host DC filter",
+  "scope": "Synthetic looping ADPCM voice and timed MMIO key-on writes; fixed768IOPcycles/sample, no waveform similarity alignment. No game audio qualification.",
+  "reference_version": "v2.8.2",
+  "source_revision_before_fix": "91c1c86",
+  "native_audio_source_sha256": "c1733072c457f6370a6f407db6d0b3ff3381abdda0ca52815399389c218b2495",
+  "reference_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
+  "reference_source_files": {
+    "pcsx2/SPU2/ADSR.cpp": "faea787bf4f132aeb111ac646b0ae4da898e160b602c3e3ae0e9f779d1b86ef9",
+    "pcsx2/SPU2/Debug.cpp": "d4e5a3ac0e3be73611f6d8f93a74dd32f209025ff00f7533f227696181ae0bad",
+    "pcsx2/SPU2/Debug.h": "de7d6c30c92e0639a492af1cd965f5d8696e4bdcab524222679a00701f41ed3c",
+    "pcsx2/SPU2/Dma.cpp": "322cd94a54e292a883ce378e147631759e19b0ca6011cf3b065d7420cf9472dc",
+    "pcsx2/SPU2/Dma.h": "275343e44e4c2846606dd3628b4ecf4536f648cdac99824edc75257d4adbba59",
+    "pcsx2/SPU2/Mixer.cpp": "94a43b48c65cd724661ffa29668428d00041bc7e55fd81934315a9dd82220791",
+    "pcsx2/SPU2/ReadInput.cpp": "72adb34a7f789df24576851f5df45a379a03c2f4fed74c08aafce959c81da4cf",
+    "pcsx2/SPU2/RegTable.cpp": "0fcfd9a2ca7be91023beb74940914e3f304535d640438dbaa65927b1fa1054b0",
+    "pcsx2/SPU2/Reverb.cpp": "8dbb9d294ea58660f5d69c7bbddb947540f0acdabf7dd92bf74fe494242296ee",
+    "pcsx2/SPU2/ReverbResample.cpp": "a10c04edc1f590fe3da1d8d4574d8e89a06b5bcb5fbd356c17886b124d56e872",
+    "pcsx2/SPU2/Wavedump_wav.cpp": "c24c119ab62ccf959b4b02e0aa6c0adc554ad424ad5fcc35227dd4f07701acf0",
+    "pcsx2/SPU2/defs.h": "c99bb3de5ed27243abdaf18384f2d3cf6ce7578fb01fd2b6616da2d99c418960",
+    "pcsx2/SPU2/interpolate_table.h": "3c2f96bdb8aee61a6f988ed508d45811ea8f5bd1f8dac8825c59552bbd2c865a",
+    "pcsx2/SPU2/regs.h": "6ca0eac65b3b3bbbaeff9e1a0b5035a7d2a2649be907494d7f0ed1bc468d36e2",
+    "pcsx2/SPU2/spdif.h": "96c75190f4422672c58132751ee85feddc391307c4a398e91f2bec638759b711",
+    "pcsx2/SPU2/spu2.cpp": "bd288bb73ccaa0b369a42c6fcf1e603650cee6e1ae864376d4346a4056f3de09",
+    "pcsx2/SPU2/spu2.h": "8669becfef8f6749ed186aab15a7db37699cd9f84b55daf11df605d89b763f56",
+    "pcsx2/SPU2/spu2freeze.cpp": "69e194af5aae90bd8639751729ca70d07cb37461cfc928cbdbe562041f7ee492",
+    "pcsx2/SPU2/spu2sys.cpp": "f6b3a5d337e9df0e251c4f0da90770e9d7521fc8c3ef364106c0ac8b26b8292f"
+  },
+  "capture_bridge_sha256": "4e5a728ff8b19ee83875fbcb54ad87827348219a981754435968bec49a397c85",
+  "native_probe_sha256": "74de89f78baf712a5b1fe83ba2108527b469c0163188cbb051b7225ae358a4e4",
+  "reference_runner_sha256": "02fc12ea2def6af452380705bcda5f81f723457e353d4ad2a425d9a890a4973a",
+  "native_before_runner_sha256": "af63daca2db4acad2a0c5d17a39546de65ad5476dfcb44da0fe07602d98cb7c6",
+  "cycles_per_sample": 768,
+  "stereo_samples_per_case": 384,
+  "base_reference_pcm_s16le_base64": "yjBkGJZhyzCHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3h2/EN4dvxDeHb8Q3",
+  "reference_case_pcm": "Insert floor(keyon_iop_cycle/768) silent stereo frames before the base capture, then truncate to384 frames. Every independent capture was checked against this fixed clock rule; no nearest-offset selection.",
+  "cases_before_fix": [
+    {
+      "keyon_iop_cycle": 0,
+      "stereo_samples": 384,
+      "reference_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 384,
+      "first_reference_nonzero": 0,
+      "first_native_nonzero": 0,
+      "max_channel_error": 0
+    },
+    {
+      "keyon_iop_cycle": 1,
+      "stereo_samples": 384,
+      "reference_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 384,
+      "first_reference_nonzero": 0,
+      "first_native_nonzero": 0,
+      "max_channel_error": 0
+    },
+    {
+      "keyon_iop_cycle": 767,
+      "stereo_samples": 384,
+      "reference_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 384,
+      "first_reference_nonzero": 0,
+      "first_native_nonzero": 0,
+      "max_channel_error": 0
+    },
+    {
+      "keyon_iop_cycle": 768,
+      "stereo_samples": 384,
+      "reference_sha256": "6be31a72f61c0995bd813605025fcb39cdbd6501c74a52a999b2858cfb8dadea",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 381,
+      "first_reference_nonzero": 1,
+      "first_native_nonzero": 0,
+      "max_channel_error": 12492
+    },
+    {
+      "keyon_iop_cycle": 769,
+      "stereo_samples": 384,
+      "reference_sha256": "6be31a72f61c0995bd813605025fcb39cdbd6501c74a52a999b2858cfb8dadea",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 381,
+      "first_reference_nonzero": 1,
+      "first_native_nonzero": 0,
+      "max_channel_error": 12492
+    },
+    {
+      "keyon_iop_cycle": 1537,
+      "stereo_samples": 384,
+      "reference_sha256": "176e2a01140788e5035c72a4d85cbea28f91b54f4e1af7001b46c842f91ccd83",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 380,
+      "first_reference_nonzero": 2,
+      "first_native_nonzero": 0,
+      "max_channel_error": 24982
+    },
+    {
+      "keyon_iop_cycle": 2305,
+      "stereo_samples": 384,
+      "reference_sha256": "90b921263241daae52fed85abd9dc0180983bf2be7b3abf27eb8ac1d3fe0ab9f",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 379,
+      "first_reference_nonzero": 3,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 3073,
+      "stereo_samples": 384,
+      "reference_sha256": "a92caaa15a2704faf067f3a00739a0b3ec971bb69ca21fa30c870b4e208eb48e",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 378,
+      "first_reference_nonzero": 4,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 3841,
+      "stereo_samples": 384,
+      "reference_sha256": "e6137205481dad31eff192274617160c52673d9b6aee01489cee762c31aef5ac",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 377,
+      "first_reference_nonzero": 5,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 4609,
+      "stereo_samples": 384,
+      "reference_sha256": "5589f09872b45b78125ba3962c2eb5da3872999cd5065f5b0285146be291ed55",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 376,
+      "first_reference_nonzero": 6,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 5377,
+      "stereo_samples": 384,
+      "reference_sha256": "73d6a05d7379225039b8849576c5b802b406b67ddb8ca3eeda1a0ca66080ef2f",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 375,
+      "first_reference_nonzero": 7,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 6145,
+      "stereo_samples": 384,
+      "reference_sha256": "879386f54d71b15ead7b528e126433d54fa5b7f2b9491962f25a2d46f7594cdf",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 374,
+      "first_reference_nonzero": 8,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 6913,
+      "stereo_samples": 384,
+      "reference_sha256": "298bbc40e8d699e7bd6c133249151c23473577e0e4a5bf437589262e7627091e",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 373,
+      "first_reference_nonzero": 9,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 7681,
+      "stereo_samples": 384,
+      "reference_sha256": "55dd826d9ca7a67c1dcca22c44c3ef2d8e2ec4bb9a193fcb7663558aee75b3fb",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 372,
+      "first_reference_nonzero": 10,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 8449,
+      "stereo_samples": 384,
+      "reference_sha256": "f2d1871a2a4defcc0c6922cdf44eac2e55ce40386ac9be6b4d80cf821ccdea0e",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 371,
+      "first_reference_nonzero": 11,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 9217,
+      "stereo_samples": 384,
+      "reference_sha256": "9a25a825ed51cd03b1a8bb0eedb5a11b650f2267aba9ee247f0ae843fd57e542",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 370,
+      "first_reference_nonzero": 12,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 9985,
+      "stereo_samples": 384,
+      "reference_sha256": "53118d29877c93630c9ce2818ec994704903561d05ce94b1f49d70aa32419d1c",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 369,
+      "first_reference_nonzero": 13,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 10753,
+      "stereo_samples": 384,
+      "reference_sha256": "26dd0ec23cbe35d0a26ab5efc8fb18f898ed704bd7311631b75648550ec529f7",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 368,
+      "first_reference_nonzero": 14,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 11521,
+      "stereo_samples": 384,
+      "reference_sha256": "b26e61914d4fad380160b230eee04f13c5df72506a69bfa37f8fdc0def02751c",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 367,
+      "first_reference_nonzero": 15,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 12289,
+      "stereo_samples": 384,
+      "reference_sha256": "625e8bf8b8f691800abc4a4d3a35f111478cea6ce2d62d70f5050c3ebaf20156",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 366,
+      "first_reference_nonzero": 16,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 13057,
+      "stereo_samples": 384,
+      "reference_sha256": "22bfeb0a957638dd2fae237d72e9775abd0a001d2e990faacf868a34c2f054af",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 365,
+      "first_reference_nonzero": 17,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 13825,
+      "stereo_samples": 384,
+      "reference_sha256": "8ed09e5af1a9d68592f7766678c9b197ac17095dda880440dc0acf87336186b1",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 364,
+      "first_reference_nonzero": 18,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 14593,
+      "stereo_samples": 384,
+      "reference_sha256": "2e5652194d75b6c7d6a69e3784f3bf2fcdc65702ee8134bd9d303c65e560a2d3",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 363,
+      "first_reference_nonzero": 19,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 15361,
+      "stereo_samples": 384,
+      "reference_sha256": "669283e01d973b5d475d9ad2945fcc21044658834f3ad74ad19eba0168f867c3",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 362,
+      "first_reference_nonzero": 20,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 16129,
+      "stereo_samples": 384,
+      "reference_sha256": "76ab9b58858982f555ace85d58c26135315cdac81561a827090963a9e601afc6",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 361,
+      "first_reference_nonzero": 21,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 16897,
+      "stereo_samples": 384,
+      "reference_sha256": "ad5022743f822d1e493783bb67b06ec80fa0d52baebcfa960bfcb6b6bfcb51fc",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 360,
+      "first_reference_nonzero": 22,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 17665,
+      "stereo_samples": 384,
+      "reference_sha256": "375033be52568b303f59d2e24d082eeeaa92c9dc14c92407273592da87a670a9",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 359,
+      "first_reference_nonzero": 23,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 18433,
+      "stereo_samples": 384,
+      "reference_sha256": "7ca66023b1e5b14a134a240abb7175fdab911507d922e67ceaa356e578c41a40",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 358,
+      "first_reference_nonzero": 24,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 19201,
+      "stereo_samples": 384,
+      "reference_sha256": "354c55dfc84325048b6387e86671ce27f311b08d4db7a2a796936074e4244f04",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 357,
+      "first_reference_nonzero": 25,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 19969,
+      "stereo_samples": 384,
+      "reference_sha256": "821993e2b8a2db73ed6bc29b82c8add2f280351c92603cb54576ea866371e419",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 356,
+      "first_reference_nonzero": 26,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 20737,
+      "stereo_samples": 384,
+      "reference_sha256": "2b201e669c66741ded2a22dc1503377429568074a1dcf6e683f4ef57288a1ff8",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 355,
+      "first_reference_nonzero": 27,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 21505,
+      "stereo_samples": 384,
+      "reference_sha256": "94519539894e8015e6c8e8879fd4a7918c1d21036449d1076ed0bf5947d76859",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 354,
+      "first_reference_nonzero": 28,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 22273,
+      "stereo_samples": 384,
+      "reference_sha256": "3adfa5dcbf2b24115e624ff7f02e1dc1dd203713326fe55ac08bdf70ad992b4c",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 353,
+      "first_reference_nonzero": 29,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 23041,
+      "stereo_samples": 384,
+      "reference_sha256": "be2b88e098a931b5518e37282cbfb9959ea3fb94ef86d12697206f81ffc23fae",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 352,
+      "first_reference_nonzero": 30,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 23809,
+      "stereo_samples": 384,
+      "reference_sha256": "2350cd620541b943caa397cb68e2a6ae8f4bb2d5175339ebe2b0548d479bcb30",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 351,
+      "first_reference_nonzero": 31,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 24575,
+      "stereo_samples": 384,
+      "reference_sha256": "2350cd620541b943caa397cb68e2a6ae8f4bb2d5175339ebe2b0548d479bcb30",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 351,
+      "first_reference_nonzero": 31,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 24576,
+      "stereo_samples": 384,
+      "reference_sha256": "f9c0b2b48b3c6c1557bf36dd57abf1ed7801ddaf575ac7a415215df7372313bd",
+      "native_sha256": "b0d3c6d3666c107a92c19c3e42cc3b762c3c7562b4b10a64f5c4b666c96ceff6",
+      "equal_samples": 350,
+      "first_reference_nonzero": 32,
+      "first_native_nonzero": 0,
+      "max_channel_error": 28551
+    },
+    {
+      "keyon_iop_cycle": 24577,
+      "stereo_samples": 384,
+      "reference_sha256": "f9c0b2b48b3c6c1557bf36dd57abf1ed7801ddaf575ac7a415215df7372313bd",
+      "native_sha256": "f9c0b2b48b3c6c1557bf36dd57abf1ed7801ddaf575ac7a415215df7372313bd",
+      "equal_samples": 384,
+      "first_reference_nonzero": 32,
+      "first_native_nonzero": 32,
+      "max_channel_error": 0
+    },
+    {
+      "keyon_iop_cycle": 25345,
+      "stereo_samples": 384,
+      "reference_sha256": "75e466fd940d2c910465ce473e67080a587b088740e702c8ff7139222a6982b5",
+      "native_sha256": "f9c0b2b48b3c6c1557bf36dd57abf1ed7801ddaf575ac7a415215df7372313bd",
+      "equal_samples": 381,
+      "first_reference_nonzero": 33,
+      "first_native_nonzero": 32,
+      "max_channel_error": 12492
+    }
+  ],
+  "matched_before": 4,
+  "total_cases": 39,
+  "worst_keyon_advance_samples": 32,
+  "production_fix_applied": false,
+  "reproduce": "python3 scripts/spu2_pcm_reference.py --out build/spu2-pcm-new-audit",
+  "gate": "Add --require-match to return failure while any whole-waveform comparison differs.",
+  "report": "games/ncaa11/spu2-sample-clock-audit.json",
+  "hardware_audio_accuracy_proven": false,
+  "full_game_audio_accuracy_proven": false,
+  "prototype_matches": 39,
+  "prototype_qualified": false,
+  "prototype_changes": [
+    "Mixer batch size32to1",
+    "Ignore a stale scheduled tick when now precedes the current deadline",
+    "Flush all due sample ticks before an MMIO access"
+  ],
+  "prototype_unqualified": [
+    "Legacy snapshot migration and semantic snapshot version marker",
+    "DAC/ADMA ring phase against independent RAM captures",
+    "DMA completion/IRQ timing, effects and noise/modulation across MMIO",
+    "Full-game timestamped register/DMA trace replay",
+    "Real-game rendering/input revalidation and native/browser performance"
+  ],
+  "capture_script_sha256": "533e4a4f7f32639ae4f2735c2373473de04768336b6bdd169bd7c62a918106c5"
+}

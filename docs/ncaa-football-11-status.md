@@ -7,6 +7,33 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
+## Independent audio timing: known batch error
+
+The first independent raw SPU2 PCM corpus covers **39 timed key-on cases** with
+one synthetic looping ADPCM voice. All 19 DSP/register source files match the
+pinned PCSX2 v2.8.2 archive. The separate runner changes only its host setup and
+captures signed 16-bit output before the host DC filter; DSP code is unchanged.
+Every waveform uses a fixed 768-IOP-cycle sample clock, with no similarity-based
+alignment. The initial key-on-at-zero waveform matches native exactly.
+
+Current production matches **4/39 cases**. A key-on inside a 32-sample mixer
+batch affects earlier samples in that batch, advancing the start by up to
+**32 samples (0.667 ms)**. A private prototype clocks individual samples,
+flushes due ticks before MMIO and ignores stale scheduled jobs; it matches
+**39/39 waveforms** exactly. That prototype is **not in the launcher**. Legacy
+saves, DAC/ADMA ring phase, interrupts, reverb/modulation, full-game register/DMA
+traces and performance need qualification before applying it. The overall audio
+accuracy gate remains open.
+
+Reproduce with `python3 scripts/spu2_pcm_reference.py --out build/spu2-new-audit`
+after preparing the existing reference and native test builds; `--require-match`
+turns remaining mismatches into a failed gate. The known-failure corpus is an
+audit, not a passing production CTest. See
+[independent PCM evidence](../tests/fixtures/spu2-pcm-reference.json) and private
+`games/ncaa11/spu2-sample-clock-audit.json`. The current 68-test production result
+and ISO-only package below remain the last accepted build. Modern art and 720p
+menu production remain behind the fidelity gates.
+
 ## Runtime stop reporting and current launcher
 
 All **68 CTest groups pass**. Runtime failures now return process status 1;
