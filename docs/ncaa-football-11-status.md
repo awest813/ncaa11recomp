@@ -7,6 +7,21 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
+## Current correction awaiting remaining qualification
+
+Constant S/T/Q GPU triangles now preserve their exact coordinate values. The
+old GPU selected a neighboring texel when float interpolation erased the last
+Q bit; CPU and independent PCSX2 agreed on the original texel. The expanded
+576-case regression passes on both corrected backends, and the separate
+32-anchor GIF-DMA atlas now has CPU/GPU parity across four fields. **23 GS
+CTest groups pass**; ENOSPC blocks the remaining three and the fresh real-game,
+speed/audio and web-package checks. The second GS model still disagrees on
+other Q boundaries and cannot establish console correctness. The 99% rendering
+gate remains open. Current native source contains this correction; the intact
+final-field-save deployment package still has the previously qualified shader.
+Live access was rechecked and the Mac is still locked. At least 2 GB of working
+space and an unlocked desktop are needed to finish the remaining validation.
+
 ## Current offensive-play evidence
 
 The reset audit now reaches the second quarter over 16,200 NTSC fields, with

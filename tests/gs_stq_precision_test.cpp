@@ -17,13 +17,17 @@ int main(int argc, char **argv) {
     if (use_gpu) return 77;
 #endif
     unsigned cases = 0;
+    for (unsigned submitted_q : {0x3F800000u, 0x3F800001u, 0x3F8000FFu, 0x3F800100u})
+    for (unsigned extent : {7u, 9u, 16u})
+    for (unsigned winding = 0; winding < 2; ++winding)
     for (unsigned prim : {3u, 4u, 5u, 6u})
     for (unsigned mode = 0; mode < 2; ++mode)
     for (unsigned control = 0; control < 3; ++control) {
         std::memset(memory(), 0, kMemorySize);
         raster::reset();
-        // Two solid texels straddle S/Q * 16 = 1. Q = 1 + 255/2^23
-        // selects texel zero without the GS's eight-bit Q truncation.
+        // Two solid texels straddle S/Q * 16 = 1. Values just above one
+        // expose lost precision during constant-STQ interpolation. Odd areas
+        // and opposite windings cannot move this constant coordinate.
         for (unsigned y = 0; y < 16; ++y) for (unsigned x = 0; x < 16; ++x)
             write_pixel(PSMCT32, 256, 1, x, y, x == 0 ? 0x80302010 : 0x80605040);
         g_state = {};
@@ -51,20 +55,24 @@ int main(int argc, char **argv) {
         const unsigned count = prim == 6 ? 2 : 3;
         for (unsigned i = 0; i < count; ++i) {
             // The first sprite Q is deliberately different; the GS uses Q2.
-            const unsigned q = prim == 6 && i == 0 ? 0x3F000000 : 0x3F8000FF;
+            const unsigned q = prim == 6 && i == 0 ? 0x3F000000 : submitted_q;
             write(1, (std::uint64_t(q) << 32) | 0x80808080u);
-            const unsigned x = i == 1 ? 16 * 16 : 0;
-            const unsigned y = prim == 6 ? (i ? 16 * 16 : 0) : (i == 2 ? 16 * 16 : 0);
+            const unsigned xi = winding && prim != 6 ? 2 : 1;
+            const unsigned yi = winding && prim != 6 ? 1 : 2;
+            const unsigned x = i == xi ? extent * 16 : 0;
+            const unsigned y = prim == 6 ? (i ? extent * 16 : 0) : (i == yi ? extent * 16 : 0);
             const unsigned z = 100 + (control == 1 ? i : 0);
             write(5, x | (std::uint64_t(y) << 16) | (std::uint64_t(z) << 32));
         }
 #ifdef PS2_GPU
         if (use_gpu) { gpu::flush(); gpu::download(memory()); }
 #endif
-        const unsigned expected = control == 2 || (control == 1 && prim != 6) ? 0x80302010 : 0x80605040;
+        const bool rounded = prim == 6 || control != 1;
+        const bool first_texel = control == 2 || submitted_q > (rounded ? 0x3F8000FFu : 0x3F800000u);
+        const unsigned expected = first_texel ? 0x80302010 : 0x80605040;
         const unsigned actual = read_pixel(PSMCT32, 0, 1, 2, 2);
         if (actual != expected) {
-            std::fprintf(stderr, "%s STQ primitive %u PRMODE %u control %u: %08x expected %08x\n", use_gpu ? "GPU" : "CPU", prim, mode, control, actual, expected);
+            std::fprintf(stderr, "%s STQ Q %08x extent %u winding %u primitive %u PRMODE %u control %u: %08x expected %08x\n", use_gpu ? "GPU" : "CPU", submitted_q, extent, winding, prim, mode, control, actual, expected);
             return 1;
         }
         if (prim == 4 || prim == 5) {
@@ -72,7 +80,7 @@ int main(int argc, char **argv) {
             for (int i = 0; i < s.count; ++i) {
                 std::uint32_t q;
                 std::memcpy(&q, &s.queue[i].q, 4);
-                if (q != 0x3F8000FF) return 2;
+                if (q != submitted_q) return 2;
             }
         }
         ++cases;

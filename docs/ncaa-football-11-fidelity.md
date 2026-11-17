@@ -6,6 +6,56 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## Constant-STQ GPU interpolation correction
+
+The broader Q-boundary study found a concrete native CPU/GPU mismatch: with
+constant S/T/Q, Q `0x3f800001`, varying depth and a 7-by-7 triangle, the CPU and
+PCSX2 select RGB `(16,32,48)` while the GPU selects `(64,80,96)`. Multiplying
+constant coordinates by float edge weights can erase Q's last bit. The shader
+now preserves the submitted S/T/Q exactly when all three vertices share them;
+varying coordinates retain the existing calculation. No depth eligibility,
+input-precision masks, comparison tolerance or alignment policy changes.
+
+The strengthened regression checks **576 cases per backend**: four Q values,
+three triangle sizes, both windings, four primitive kinds, PRMODE and precision
+eligibility/fixed-UV controls. The old CPU passes all cases; the old GPU fails at
+the first odd-area, just-above-one Q case. Both corrected production CPU/GPU
+tests pass all 576. A separate actual-GIF-DMA boundary atlas repeats over four
+native fields and three PCSX2 images; all 32 CPU/GPU anchors now agree. Exactly
+18 GPU pixels change per image. The diagnostic EE remains interpreted and is
+not compiled-game/speed evidence.
+
+The second model still differs from native/PCSX2 at seven other atlas anchors,
+including Q `0x3f800100` and `0x3f8001ff`. Its front end reduces Q differently.
+This confirms that the second model cannot simply replace the existing oracle
+or decide the full-game text policy. The fixed-point/reciprocal investigation
+and two below-99% exhibition samples remain open.
+
+**23 GS CTest groups pass** against the corrected production runtime. The next
+target, `gs_readback_test`, fails to link with ENOSPC; `gs_readback`,
+`gs_rejection` and `gs_texture` have not run on this correction. The native
+player builds, but fresh game-stream/audio/performance qualification and a new
+web build/package are **pending**. The previously verified final-field-save
+deployment package remains intact and contains the older shader. Do not treat
+the older 74-test result as validation of this correction.
+
+```sh
+python3 scripts/gs_precision_boundary_audit.py \
+  --reference build/pcsx2-gsrunner-reference/pcsx2-gsrunner/pcsx2-gsrunner \
+  --native build/native-ncaa11/ps2run \
+  --model-build build/libgpu2-macos-verified --out build/gs-q-boundary-new
+```
+
+Evidence: `tests/fixtures/gs-constant-stq-correction.json`. Generated diagnostic
+executables were retired after recording hashes, logs, retained objects and link
+recipes. Private raw GS dumps were compacted only after reconstructing their
+**original compressed SHA-256 exactly**, using tiny XOR deltas between decoded
+streams and verified preset-0 XZ recompression. Source dumps that failed that
+round trip remain untouched. Duplicate audit images retain exact bytes/modes/
+timestamps in independent CoW clones. These measures still leave unstable,
+insufficient disk space for the remaining builds. Live access was checked again:
+the Mac is locked. Free at least 2 GB and unlock the Mac to finish qualification.
+
 ## Longer offensive-play audio and a second GS model
 
 A reset-started strict compiled-EE run now covers **16,200 NTSC fields / 270.27

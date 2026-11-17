@@ -1071,9 +1071,19 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             let lod_q = q0 + (vertex_tex(p, 1u).z - q0) * w1 + (vertex_tex(p, 2u).z - q0) * w2;
             var t = vertex_tex(p, 0u) * w0 + vertex_tex(p, 1u) * w1 + vertex_tex(p, 2u) * w2;
             if (has(s, F_TME) && !has(s, F_FST)) {
-                let raw = vertex_tex(p, 0u).xyz * e0 + vertex_tex(p, 1u).xyz * e1 + vertex_tex(p, 2u).xyz * e2;
-                if (raw.z != 0.0) {
-                    t = vec4<f32>(raw, t.w);
+                let a = vertex_tex(p, 0u).xyz;
+                let b = vertex_tex(p, 1u).xyz;
+                let c = vertex_tex(p, 2u).xyz;
+                if (all(a == b) && all(a == c)) {
+                    // A constant coordinate cannot depend on triangle area.
+                    // Multiplying Q just above 1 by separately rounded edge
+                    // weights can erase its last bit and select another texel.
+                    t = vec4<f32>(a, t.w);
+                } else {
+                    let raw = a * e0 + b * e1 + c * e2;
+                    if (raw.z != 0.0) {
+                        t = vec4<f32>(raw, t.w);
+                    }
                 }
             }
             at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, z_at(p, fat(p + 25u) * w1 + fat(p + 26u) * w2), lod_q);

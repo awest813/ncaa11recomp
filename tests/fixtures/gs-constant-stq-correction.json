@@ -1,0 +1,2362 @@
+{
+  "scope": "Preserve constant-STQ GPU triangle coordinates. Concrete CPU/GPU boundary bug; separate GS models still disagree on other precision policies. Does not close whole-game99% or hardware gates.",
+  "production_shader_sha256": "980f5c644ba8a2b287b0beb619c521dbb8a1cdba1f4d903d8070526da8a1c896",
+  "before_shader_sha256": "96e8f215456f5f4f638d1a5399c441c66616e04b29f624649a12e6ec40207519",
+  "test_source_sha256": "30e758e2eaaa77f84e05b5ba90d26b4c23a836062931e93f32ee65ccd15bed57",
+  "boundary_script_sha256": "a0707e0a6439e519beccbf621cacc8155b2e497c55f3ad19e286c5a0dc8e26a7",
+  "before_control": {
+    "cpu_returncode": 0,
+    "gpu_returncode": 1,
+    "cpu_log": "576 CPU STQ texel-boundary, PRMODE, sprite-Q and eligibility cases passed\n",
+    "gpu_log": "[gpu] Apple M1 ()\nGPU STQ Q 3f800001 extent 7 winding 0 primitive 3 PRMODE 0 control 1: 80605040 expected 80302010\n"
+  },
+  "corrected": {
+    "cpu_log": "576 CPU STQ texel-boundary, PRMODE, sprite-Q and eligibility cases passed\n",
+    "gpu_log": "[gpu] Apple M1 ()\n576 GPU STQ texel-boundary, PRMODE, sprite-Q and eligibility cases passed\n",
+    "override_returncode": 0
+  },
+  "regression_groups_completed": 23,
+  "regression_targets": [
+    {
+      "target": "gs_queue_test",
+      "groups": [
+        "gs_queue"
+      ],
+      "returncode": 0,
+      "log_sha256": "eff5abdb9d50f5936961a2a8293caa200e82f674988dbde310e12816c55a0dc0",
+      "runner_sha256": "358274eaa17a65115b5106fde2727597cacb79733ebe36ff35fd3a89b7bb7178",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_perspective_test",
+      "groups": [
+        "gs_perspective",
+        "gs_perspective_gpu"
+      ],
+      "returncode": 0,
+      "log_sha256": "fbe7a283ec68b2dc7fa55a403a2f456d08499f84218d903bdbb5fff15c93886f",
+      "runner_sha256": "e13818e56668cf7543373fda9934f7a2159afa015741491304cdb9ef30fbeddb",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_bilinear_test",
+      "groups": [
+        "gs_bilinear",
+        "gs_bilinear_gpu",
+        "gs_bilinear_direct_gpu"
+      ],
+      "returncode": 0,
+      "log_sha256": "114ac76cfd154b035b617ffca4eeb9b33e5ca5291007d351050507285156728d",
+      "runner_sha256": "f016e600107dcc1471372789290b0adb670126f8dad32a2c61e94317ca513450",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_coordinates_test",
+      "groups": [
+        "gs_coordinates",
+        "gs_coordinates_gpu",
+        "gs_coordinates_direct_gpu"
+      ],
+      "returncode": 0,
+      "log_sha256": "d0bce6bfa96b241059f01406d0d9e2dd20435696c7dddd293e4d383a35edcbaa",
+      "runner_sha256": "22f2d7cdf7e6bd8a97a683d444bf65ddd8c53b09c6a60789736212b125327e8a",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_fog_test",
+      "groups": [
+        "gs_fog",
+        "gs_fog_gpu"
+      ],
+      "returncode": 0,
+      "log_sha256": "09c1c25493b11c6348d33af3e05aced05973fed465e924f6cc2bed243ada35da",
+      "runner_sha256": "56c55f3716c93106be0970d1e8add83131cd19a9c8f672831dccc336a3b6d989",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_depth_interpolation_test",
+      "groups": [
+        "gs_depth_interpolation",
+        "gs_depth_interpolation_gpu"
+      ],
+      "returncode": 0,
+      "log_sha256": "1de1ec011ca1ac705079d88d23b1b59abd65d5b8bc1e2bb8eae05d7c43768675",
+      "runner_sha256": "0c42056c7076e2baabf7ec00ebf5ba2e518d4177362772dcaa39068a570a5a35",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_stq_precision_test",
+      "groups": [
+        "gs_stq_precision",
+        "gs_stq_precision_gpu"
+      ],
+      "returncode": 0,
+      "log_sha256": "b63e9e717e86b39f1caf82b173acf3b4fdb796c23deeea63dcba76ff93df9ef3",
+      "runner_sha256": "9bc35d50b133f2c594631461d4b962d9796c99b4fbd060cb15c62284e03fdc42",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_mipmap_test",
+      "groups": [
+        "gs_mipmap",
+        "gs_mipmap_gpu",
+        "gs_mipmap_gpu_direct"
+      ],
+      "returncode": 0,
+      "log_sha256": "141a3e194ae3906e71db614e4bc7ab2da5cead9da1f55a73a9193989e0b37285",
+      "runner_sha256": "375fe38f65738a928b4588644e2ee1dbd5b0b1c83b424e0e20e2e5ef883cbdea",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_texfunc_test",
+      "groups": [
+        "gs_texfunc",
+        "gs_texfunc_gpu"
+      ],
+      "returncode": 0,
+      "log_sha256": "c590e11b2e1119bca0f94e73218ef81758378da00aeaa64a7571aa4cc91d08e5",
+      "runner_sha256": "7b35f5a71e212868cd698cee70af493bc9b83710be453152314a594aec09d155",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    },
+    {
+      "target": "gs_address_test",
+      "groups": [
+        "gs_address",
+        "gs_address_gpu",
+        "gs_address_gpu_direct"
+      ],
+      "returncode": 0,
+      "log_sha256": "0525a5ca0d6549ad2f8f2367ac668d78e243a07abfd3dfb8947bdf8160eab42a",
+      "runner_sha256": "5de3e3209b52af4f9df7e8e3958a8952c906d9cfc729efb4b6c3a8528d41ad89",
+      "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd"
+    }
+  ],
+  "remaining_regressions": [
+    "gs_readback",
+    "gs_rejection",
+    "gs_texture"
+  ],
+  "remaining_reason": "Linker ENOSPC before gs_readback could run; remaining groups not qualified.",
+  "before_boundary_observations": {
+    "cpu": [
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 2,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 10,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 18,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 18,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 26,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 26,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 58,
+        "rgb": "102030"
+      }
+    ],
+    "gpu": [
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 2,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 10,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 18,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 26,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 26,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 58,
+        "rgb": "102030"
+      }
+    ],
+    "pcsx2": [
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 2,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 10,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 18,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 18,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 26,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 26,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 58,
+        "rgb": "102030"
+      }
+    ],
+    "libgpu2": [
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 2,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 2,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 10,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 10,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 18,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 18,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 26,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 26,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 34,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 34,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 34,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 34,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 42,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 42,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 42,
+        "rgb": "405060"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 42,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 50,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 58,
+        "rgb": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 58,
+        "rgb": "102030"
+      }
+    ]
+  },
+  "after_boundary_report": {
+    "commands": [
+      [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/pcsx2-gsrunner-reference/pcsx2-gsrunner/pcsx2-gsrunner",
+        "-surfaceless",
+        "-renderer",
+        "sw",
+        "-swthreads",
+        "0",
+        "-noshadercache",
+        "-ini",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected/reference.ini",
+        "-loop",
+        "1",
+        "-dumpdir",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected/reference",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected/boundary.gs.xz"
+      ],
+      [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected/boundary.elf",
+        "--ntsc",
+        "--frames",
+        "4",
+        "--frames-dir",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected/cpu",
+        "--frame-every",
+        "1"
+      ],
+      [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected/boundary.elf",
+        "--ntsc",
+        "--frames",
+        "4",
+        "--frames-dir",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected/gpu",
+        "--frame-every",
+        "1"
+      ],
+      [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/libgpu2-macos-verified/gsreplay",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/gs-q-boundary-corrected",
+        "-n"
+      ]
+    ],
+    "observations": {
+      "pcsx2": [
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 2,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 10,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 18,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 18,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 26,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 26,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 58,
+          "rgb": "102030"
+        }
+      ],
+      "cpu": [
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 2,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 10,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 18,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 18,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 26,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 26,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 58,
+          "rgb": "102030"
+        }
+      ],
+      "gpu": [
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 2,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 10,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 18,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 18,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 26,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 26,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 58,
+          "rgb": "102030"
+        }
+      ],
+      "libgpu2": [
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 2,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f7fff00",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 2,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 10,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800000",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 10,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 18,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800001",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 18,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 26,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8000ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 26,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 34,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 34,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 34,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f800100",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 34,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 42,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 42,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 42,
+          "rgb": "405060"
+        },
+        {
+          "q_bits": "3f8001ff",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 42,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800200",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 50,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "flat-triangle",
+          "x": 2,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "varying-depth-triangle",
+          "x": 10,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "sprite",
+          "x": 18,
+          "y": 58,
+          "rgb": "102030"
+        },
+        {
+          "q_bits": "3f800300",
+          "primitive": "fixed-uv",
+          "x": 26,
+          "y": 58,
+          "rgb": "102030"
+        }
+      ]
+    },
+    "matrix": [
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 2,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 2,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 2,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f7fff00",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 2,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 10,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 10,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 10,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800000",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 10,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 18,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 18,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 18,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800001",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 18,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 26,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 26,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 26,
+        "pcsx2": "405060",
+        "cpu": "405060",
+        "gpu": "405060",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f8000ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 26,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 34,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 34,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 34,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f800100",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 34,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 42,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 42,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 42,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "405060"
+      },
+      {
+        "q_bits": "3f8001ff",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 42,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 50,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 50,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 50,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800200",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 50,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "flat-triangle",
+        "x": 2,
+        "y": 58,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "varying-depth-triangle",
+        "x": 10,
+        "y": 58,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "sprite",
+        "x": 18,
+        "y": 58,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      },
+      {
+        "q_bits": "3f800300",
+        "primitive": "fixed-uv",
+        "x": 26,
+        "y": 58,
+        "pcsx2": "102030",
+        "cpu": "102030",
+        "gpu": "102030",
+        "libgpu2": "102030"
+      }
+    ],
+    "script_sha256": "a0707e0a6439e519beccbf621cacc8155b2e497c55f3ad19e286c5a0dc8e26a7",
+    "native_runner_sha256": "59c3d1e25cc7c4f3ffb929f2dcef5da9dc28cd942d4071bb8c331f79ab357c64",
+    "reference_runner_sha256": "742547acb5d635a5a3b3fe35007e7df5c1f82aa5ec72a91b59ac15a49cd35a5f",
+    "model_runner_sha256": "f5351da4e4ffa2a4230a44c1bcd68388d5236bcd5e7129d5ae7dcf4bd2a32056",
+    "model_build_manifest_sha256": "611e04c71730466d0ab200221a087e93fdf496ecc77ce2f1e6788949b3c8059d",
+    "dump_sha256": "f2f86fa3af4a48d316b97f9c3b0c9b3237cead1734f1f8458a1e956d3344b64e",
+    "gif_sha256": "cf410815417ed8304e1b3578bee9db4540fba47fd51be04e9242d3b90a19276b",
+    "snapshot_sha256": "a7267c571d795a60e3512512a5ae83525f9797f34bb1342f0468303fd6ad823e",
+    "native_cpu_gpu_equal": true,
+    "hardware_accuracy_proven": false,
+    "production_renderer_changed": false,
+    "scope": "32 Q-boundary anchors per backend/model. Native4 fields, PCSX2 three images, model raw VRAM. ROM-free, diagnostic EE interpreted, no game/speed/console qualification."
+  },
+  "changed_gpu_images": [
+    {
+      "image": "frame_00001.ppm",
+      "pixels_changed": 18,
+      "before_sha256": "6804b8bf86ff7f6af92b4b89dedc13a8c1ac7a0555d5f42e0dee94196d2f5f83",
+      "after_sha256": "58b7ce868ab30722ba055c47c56b9103b76eba6e3c5960e64ddf78bcf7febdd5"
+    },
+    {
+      "image": "frame_00002.ppm",
+      "pixels_changed": 18,
+      "before_sha256": "6804b8bf86ff7f6af92b4b89dedc13a8c1ac7a0555d5f42e0dee94196d2f5f83",
+      "after_sha256": "58b7ce868ab30722ba055c47c56b9103b76eba6e3c5960e64ddf78bcf7febdd5"
+    },
+    {
+      "image": "frame_00003.ppm",
+      "pixels_changed": 18,
+      "before_sha256": "6804b8bf86ff7f6af92b4b89dedc13a8c1ac7a0555d5f42e0dee94196d2f5f83",
+      "after_sha256": "58b7ce868ab30722ba055c47c56b9103b76eba6e3c5960e64ddf78bcf7febdd5"
+    },
+    {
+      "image": "frame_00004.ppm",
+      "pixels_changed": 18,
+      "before_sha256": "6804b8bf86ff7f6af92b4b89dedc13a8c1ac7a0555d5f42e0dee94196d2f5f83",
+      "after_sha256": "58b7ce868ab30722ba055c47c56b9103b76eba6e3c5960e64ddf78bcf7febdd5"
+    }
+  ],
+  "real_game_requalification_pending": true,
+  "web_package_rebuild_pending": true,
+  "hardware_accuracy_proven": false
+}

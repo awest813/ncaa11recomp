@@ -110,6 +110,16 @@ repeats its different behavior across three frames. This external audit is not
 a CTest group, compiled-game test or console oracle. Evidence:
 `fixtures/gs-batch-precision-audit.json`.
 
+`gs_stq_precision_test` now checks 576 Q-boundary/primitive/PRMODE/winding/size
+cases per backend. It exposes loss of a constant Q's last bit in odd-area GPU
+triangle interpolation; the old GPU fails where CPU and PCSX2 select the first
+texel. The corrected shader preserves constant S/T/Q exactly. The independent
+`scripts/gs_precision_boundary_audit.py --reference <GSRunner> --native <ps2run>
+--model-build <pinned-libgpu2-build> --out <new-directory>` repeats 32 Q-boundary
+anchors through actual GIF DMA and both external models. The models still
+disagree on other boundaries; this does not establish hardware precision.
+Evidence and incomplete qualification: `fixtures/gs-constant-stq-correction.json`.
+
 `scripts/build_libgpu2_reference.py --source <clean-pinned-libgpu2-checkout>
 --out <new-build>` builds a separate macOS headless research model, retaining
 its GS math and original headless display classes. Only the unused X11 window
