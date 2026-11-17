@@ -6,6 +6,7 @@ copies only; the production runtime and independent DSP sources stay untouched.
 The trace includes game audio and DMA payloads: keep the output directory private.
 """
 import argparse
+import contextlib
 import gzip
 import hashlib
 import json
@@ -32,8 +33,12 @@ def compress_file(path):
     temp = path.with_name(path.name+'.hfs-tmp')
     before = path.stat()
     digest = ref.sha(path)
-    subprocess.run(['/usr/bin/ditto','--hfsCompression',str(path),str(temp)],check=True)
-    assert ref.sha(temp) == digest and temp.stat().st_mode == before.st_mode
+    try:
+        subprocess.run(['/usr/bin/ditto','--hfsCompression',str(path),str(temp)],check=True)
+        assert ref.sha(temp) == digest and temp.stat().st_mode == before.st_mode
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
     os.replace(temp,path)
 
 def build_native(build, out):
@@ -99,6 +104,7 @@ def build_reference(source, build, out):
 def capture(runner, args, out):
     card = out/'card.ps2'
     shutil.copyfile(args.memcard,card)
+    compress_file(card)
     before = ref.sha(card)
     fifo = out/'trace.fifo'
     os.mkfifo(fifo)
@@ -117,7 +123,11 @@ def capture(runner, args, out):
         '--memcard',str(card),'--frames-dir',str(out/'frames'),'--frame-every',str(args.frame_every),'--misses',str(out/'misses.txt')]
     for flag,values in [('--press',args.press),('--axis',args.axis)]:
         for value in values: command.extend([flag,value])
-    env = dict(os.environ,PS2_GS='gpu',PS2_INTERP='0',PS2_SPU2_TRACE=str(fifo),PS2_DUMP_AUDIO=str(out/'audio.wav'))
+    env = dict(os.environ,PS2_GS='gpu',PS2_INTERP='0',PS2_SPU2_TRACE=str(fifo))
+    if args.compact:
+        env.pop('PS2_DUMP_AUDIO',None)
+    else:
+        env['PS2_DUMP_AUDIO']=str(out/'audio.wav')
     if args.clock_library:
         env['DYLD_INSERT_LIBRARIES'] = str(args.clock_library)
     try:
@@ -139,7 +149,8 @@ def extract_pcm(path, output):
     counts = {}
     last_clock = 0
     footer = None
-    with gzip.open(path,'rb') as src,output.open('wb') as dst:
+    digest = hashlib.sha256()
+    with gzip.open(path,'rb') as src,(output.open('wb') if output else contextlib.nullcontext()) as dst:
         assert src.read(16) == b'SPU2TRC1'+struct.pack('<II',1,768)
         while True:
             header = src.read(16)
@@ -153,13 +164,14 @@ def extract_pcm(path, output):
             counts[kind] = counts.get(kind,0)+1
             if kind == 5:
                 assert size == 4 and clock == counts[kind]*768
-                dst.write(payload)
+                digest.update(payload)
+                if dst: dst.write(payload)
             if kind == 255:
                 assert size == 48 and footer is None
                 footer = struct.unpack('<6Q',payload)
     assert footer and footer[0] == sum(counts.values()) and footer[1] == counts.get(5,0)
     assert not counts.get(4,0) and not counts.get(7,0), 'DMA stop/source mutation needs extended replay support'
-    return dict(event_counts=counts,raw_stereo_frames=counts.get(5,0),footer=footer,last_clock=last_clock)
+    return dict(event_counts=counts,raw_stereo_frames=counts.get(5,0),raw_pcm_sha256=digest.hexdigest(),footer=footer,last_clock=last_clock)
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -175,37 +187,54 @@ def main():
     p.add_argument('--timeout',type=int,default=180)
     p.add_argument('--press',action='append',default=[],help='Scripted field:button press, passed to native runner')
     p.add_argument('--axis',action='append',default=[],help='Scripted field:axis:value:duration, passed to native runner')
+    p.add_argument('--compact',action='store_true',help='Retain trace and all sample comparisons; omit redundant PCM/WAV files and the host-block check')
     p.add_argument('--require-match',action='store_true',help='Require exact raw PCM; MMIO discrepancies remain reported')
     args = p.parse_args()
-    if not 1 <= args.frames <= 6000 or args.frame_every < 1:
-        p.error('Use1..6000 fields and a positive capture interval (reference IOP clock is32bit)')
+    if not 1 <= args.frames <= 216000 or args.frame_every < 1:
+        p.error('Use1..216000 fields and a positive capture interval (up to one hour of NTSC trace)')
     for key,value in vars(args).items():
         if isinstance(value,Path): setattr(args,key,value.resolve())
     out = args.out
     out.mkdir(parents=True,exist_ok=False)
     # Validate the independent source before expensive native capture.
     ref.verify_source(args.reference_source)
+    source_paths = [ROOT/'runtime/src/iop/spu2.cpp',ROOT/'runtime/src/iop/hw.cpp',ROOT/'runtime/src/system.cpp',
+        ROOT/'runtime/include/ps2/state_file.hpp',ROOT/'tests/reference/spu2_game_capture.inc',
+        ROOT/'tests/reference/spu2_game_replay.inc',ROOT/'tests/reference/spu2_pcm_capture.inc',Path(__file__).resolve()]
+    source_hashes = {str(p.relative_to(ROOT)):ref.sha(p) for p in source_paths}
+    runtime_hash = ref.sha(args.native_build/'libps2runtime.a')
+    game_hash = ref.sha(args.native_build/'libps2game.a')
     native, native_commands = build_native(args.native_build,out)
     report = capture(native,args,out)
-    report.update(extract_pcm(out/'spu2.trace.gz',out/'native-raw.pcm'))
+    report.update(extract_pcm(out/'spu2.trace.gz',None if args.compact else out/'native-raw.pcm'))
     reference, reference_commands, primary = build_reference(args.reference_source,args.reference_build,out)
+    reference_env = dict(os.environ)
+    reference_env.pop('SPU2_REFERENCE_DISCARD_PCM',None)
+    if args.compact: reference_env['SPU2_REFERENCE_DISCARD_PCM']='1'
     with (out/'reference.log').open('w') as log:
-        subprocess.run([str(reference),'--spu2-trace',str(out/'spu2.trace.gz'),str(out/'reference-raw.pcm')],stdout=log,stderr=log,check=True,timeout=args.timeout)
+        subprocess.run([str(reference),'--spu2-trace',str(out/'spu2.trace.gz'),str(out/'reference-raw.pcm')],stdout=log,stderr=log,check=True,timeout=args.timeout,
+            env=reference_env)
     comparison = json.loads((out/'reference-raw.pcm.json').read_text())
-    exact = (out/'native-raw.pcm').read_bytes() == (out/'reference-raw.pcm').read_bytes()
-    with wave.open(str(out/'audio.wav')) as wav:
-        assert (wav.getnchannels(),wav.getsampwidth(),wav.getframerate()) == (2,2,48000)
-        host = wav.readframes(wav.getnframes())
-    raw = (out/'native-raw.pcm').read_bytes()
-    assert raw[:len(host)] == host and 0 <= len(raw)-len(host) < 128
-    report.update(reference=comparison,pcm_exact=exact,host_stereo_frames=len(host)//4,
+    exact = comparison['stereo_samples']==comparison['exact_sample_frames'] and comparison['max_channel_error']==0
+    host_frames = None
+    if not args.compact:
+        assert exact == ((out/'native-raw.pcm').read_bytes() == (out/'reference-raw.pcm').read_bytes())
+        with wave.open(str(out/'audio.wav')) as wav:
+            assert (wav.getnchannels(),wav.getsampwidth(),wav.getframerate()) == (2,2,48000)
+            host = wav.readframes(wav.getnframes())
+        raw = (out/'native-raw.pcm').read_bytes()
+        assert raw[:len(host)] == host and 0 <= len(raw)-len(host) < 128
+        host_frames = len(host)//4
+    assert source_hashes == {str(p.relative_to(ROOT)):ref.sha(p) for p in source_paths}, 'Sources changed during capture'
+    report.update(reference=comparison,pcm_exact=exact,host_stereo_frames=host_frames,host_transport_checked=not args.compact,
         classification='Independent emulator proxy, not console hardware; Reset-started sequence with recorded input script; raw DAC before host audio filtering.',
         reference_source_files=primary,native_runner_sha256=ref.sha(native),reference_runner_sha256=ref.sha(reference),
         commands=native_commands+reference_commands,
-        source_hashes={str(p.relative_to(ROOT)):ref.sha(p) for p in [ROOT/'runtime/src/iop/spu2.cpp',ROOT/'tests/reference/spu2_game_capture.inc',ROOT/'tests/reference/spu2_game_replay.inc',ROOT/'tests/reference/spu2_pcm_capture.inc',Path(__file__).resolve()]},
-        evidence_sha256={p.name:ref.sha(p) for p in [out/'spu2.trace.gz',out/'native-raw.pcm',out/'reference-raw.pcm']})
+        source_hashes=source_hashes,native_runtime_archive_sha256=runtime_hash,native_game_archive_sha256=game_hash,
+        evidence_sha256={p.name:ref.sha(p) for p in [out/'spu2.trace.gz',out/'native-raw.pcm',out/'reference-raw.pcm'] if p.exists()})
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
-    for path in [out/'native-raw.pcm',out/'reference-raw.pcm',out/'audio.wav',*(out/'frames').glob('*.ppm')]: compress_file(path)
+    for path in [out/'native-raw.pcm',out/'reference-raw.pcm',out/'audio.wav',*(out/'frames').glob('*.ppm')]:
+        if path.exists(): compress_file(path)
     print(f"Game audio: {comparison['exact_sample_frames']}/{comparison['stereo_samples']} frames exact; {comparison['read_mismatches']} MMIO differences; {comparison['overlapping_reference_dmas']} overlapping DMAs")
     if args.require_match and not exact: raise SystemExit(1)
 

@@ -544,6 +544,12 @@ int run() {
         if (c.budget <= 0) refill(c);
         dispatch(c, 0, 0);
     }
+    // A save requested on the final field still needs the normal unwind point.
+    // Do it before teardown, with the next video deadline already scheduled.
+    if (g_state_request && g_halt_status == HaltStatus::success && g_halt_reason == "frame limit reached") {
+        g_state_request = false;
+        if (!save_state(g_options.save_state_path)) halt("scheduled quick save failed");
+    }
     kernel::dump();
     iop::dump();
     sif::dump();

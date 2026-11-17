@@ -20,10 +20,13 @@ branding must use the same chosen policy.
 
 ## Stock fidelity gate and 720p menu pilot
 
-Stock fidelity remains in progress. The current reset-started title/menu audio trace is exact
-for 1,921,919 raw stereo frames against the pinned independent core; this does not
-qualify every mode or live output. Rendering reference samples exceed 99%, with
-broader scene and hardware qualification still open. Keep the stock test corpus
+Stock fidelity remains in progress. The reset-to-exhibition audio trace now matches
+7,207,199 raw stereo frames and 2,681,625 MMIO reads against the pinned independent
+core. This does not qualify every mode or live output. The expanded rendering
+audit has two samples below target: controller selection at 98.81975% and the
+stadium introduction at 98.06780%, within two RGB levels. Small-text precision
+and reference batch behavior are under investigation; the 99% gate remains open.
+Keep the stock test corpus
 and optional-pack fallback intact while preparing the asset path. See the
 [current fidelity evidence](ncaa-football-11-fidelity.md).
 

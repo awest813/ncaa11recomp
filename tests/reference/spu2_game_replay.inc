@@ -9,13 +9,19 @@ static int spu2_trace_main(const char *input,const char *output){
  struct Cleanup {bool cpu=false,spu=false;gzFile in=nullptr;std::FILE *diag=nullptr;~Cleanup(){if(reference_pcm){std::fclose(reference_pcm);reference_pcm=nullptr;}if(in)gzclose(in);if(diag)std::fclose(diag);if(spu)SPU2::Close();if(cpu)VMManager::Internal::CPUThreadShutdown();}} cleanup;
  GSRunner::InitializeConsole();if(!GSRunner::InitializeConfig())return 20;GSRunner::SettingsOverride();if(!VMManager::Internal::CPUThreadInitialize())return 21;cleanup.cpu=true;VMManager::ApplySettings();psxRegs.cycle=0;if(!SPU2::Open())return 22;cleanup.spu=true;
  auto f=gzopen(input,"rb");if(!f)return 23;cleanup.in=f;char magic[8];unsigned schema,period;if(!trace_read(f,magic,8)||std::memcmp(magic,"SPU2TRC1",8)||!trace_read(f,&schema,4)||!trace_read(f,&period,4)||schema!=1||period!=768)return 24;
- reference_pcm=std::fopen(output,"wb");if(!reference_pcm)return 25;
+ const bool discard_pcm=std::getenv("SPU2_REFERENCE_DISCARD_PCM")!=nullptr;
+#ifdef _WIN32
+ const char *null_pcm="NUL";
+#else
+ const char *null_pcm="/dev/null";
+#endif
+ reference_pcm=std::fopen(discard_pcm?null_pcm:output,"wb");if(!reference_pcm)return 25;
  std::uint64_t last_clock=0,events=0,samples=0,equal=0,read_count=0,read_bad=0,dmas=0,overlaps=0,first_bad=UINT64_MAX,squared_error=0;unsigned max_error=0;bool footer=false;std::map<unsigned,std::uint64_t> bad_registers;std::vector<std::vector<u16>> dma_storage;std::vector<unsigned char> payload;
  std::FILE *diagnostic=std::fopen((std::string(output)+".differences.txt").c_str(),"w");
  if(!diagnostic)return 38;cleanup.diag=diagnostic;
- const auto advance=[](std::uint64_t clock){for(;;){auto next=lClocks+768;for(const auto &core:Cores)if(core.DMAICounter>0)next=std::min<std::uint64_t>(next,core.LastClock+static_cast<unsigned>(core.DMAICounter));if(next>clock)break;psxRegs.cycle=static_cast<u32>(next);TimeUpdate(next);}psxRegs.cycle=static_cast<u32>(clock);TimeUpdate(clock);};
+ const auto advance=[](std::uint64_t clock){for(;;){auto next=lClocks+768;for(const auto &core:Cores)if(core.DMAICounter>0)next=std::min<std::uint64_t>(next,core.LastClock+static_cast<unsigned>(core.DMAICounter));if(next>clock)break;psxRegs.cycle=next;TimeUpdate(next);}psxRegs.cycle=clock;TimeUpdate(clock);};
  while(true){
-  std::uint64_t clock;unsigned type,size;const int got=gzread(f,&clock,8);if(!got)break;if(got!=8||!trace_read(f,&type,4)||!trace_read(f,&size,4)||size>(4u<<20)||clock<last_clock||clock>UINT32_MAX)return 26;payload.resize(size);if(!trace_read(f,payload.data(),size))return 27;last_clock=clock;++events;
+  std::uint64_t clock;unsigned type,size;const int got=gzread(f,&clock,8);if(!got)break;if(got!=8||!trace_read(f,&type,4)||!trace_read(f,&size,4)||size>(4u<<20)||clock<last_clock)return 26;payload.resize(size);if(!trace_read(f,payload.data(),size))return 27;last_clock=clock;++events;
   const auto word=[&](unsigned offset){unsigned v;std::memcpy(&v,payload.data()+offset,4);return v;};
   if(type!=255)advance(clock); // Footer observes the exclusive native endpoint; it is not a sample/MMIO event.
   if(type==0){if(size||events!=1)return 28;}

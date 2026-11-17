@@ -6,6 +6,87 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## Reset to exhibition: broader evidence and remaining rendering errors
+
+The current audit runs **9,000 NTSC fields / 150.15 seconds** from reset through
+Play Now setup, Tulane at LSU, the stadium introduction, a completed kickoff
+return and first-and-ten play selection. It uses the existing private
+one-minute-quarter profile, a fixed test clock and compiled EE execution with
+zero misses. All test cards retain their original fingerprint.
+Evidence: `games/ncaa11/reset-exhibition-fidelity-audit.json`.
+
+The independent audio core matches **7,207,199 / 7,207,199 stereo frames** and
+**2,681,625 / 2,681,625 SPU2 reads**, with 14,422 DMAs and no reference DMA
+overlaps. The compact audit retains every raw DAC sample and DMA payload in the
+compressed trace, while avoiding redundant PCM/WAV files. It explicitly does
+**not** check host audio transport. This is an emulator-proxy comparison for the
+recorded sequence, not console or live-device audio qualification.
+
+The trace reaches IOP cycle 5,535,129,600, beyond the 32-bit boundary. The host
+adapter now retains the reference core's existing 64-bit clock type. A ROM-free
+boundary test independently checks 5,592,408 silent samples and six status reads
+around two DMA deadlines. Restoring the old guard rejects that trace; restoring
+the old narrowing casts causes two incorrect reads despite silent PCM matching.
+The original 19 DSP inputs remain unchanged.
+
+The new GS host transport streams **23,519,322,893 bytes** of continuous history
+to the pinned software renderer without materializing the full dump. Initial
+VRAM is zero; 13,462,636 transfers, 8,962 VSync/register pairs and 37 readbacks
+are dispatched in order, followed by two drain VSyncs. The largest transfer is
+966,880 bytes. All ten native images match the separate audio capture exactly.
+The host adapter reproduces all 24 calibration PNGs byte-for-byte against the
+canonical reader. It checks 176 pinned renderer/replay inputs; six corrupt-stream
+controls fail and a valid short stream succeeds. Renderer and packet dispatch
+code are unchanged; input transport and screenshot selection are host changes.
+
+Using the established **native field minus 39** alignment and RGB tolerance two:
+
+| Native field | Agreement |
+| --- | ---: |
+| 900 | 99.92955% |
+| 1800 | 99.67843% |
+| 2700 | 99.23270% |
+| 3600 — controller selection | **98.81975%** |
+| 4500 | 99.97280% |
+| 5400 — stadium introduction | **98.06780%** |
+| 6300 | 99.49916% |
+| 7200 | 99.04925% |
+| 8100 | 99.55218% |
+| 9000 | 99.55148% |
+
+The expanded rendering gate **fails**. Most controller-selection errors are in
+small text. A diagnostic reference build logs font batches with mixed depth,
+which skip the reference's batch-level STQ truncation; the runtime checks each
+triangle. A saved-view experiment disabling triangle truncation improves one
+comparison to 99.20898%, but would undo hardware-derived precision behavior and
+the existing boundary fixture. No production graphics change was accepted.
+That diagnostic starts from native VRAM and cannot replace the zero-VRAM result.
+Resolve the precision discrepancy with a focused reproducer and hardware evidence;
+do not raise tolerance, choose neighboring frames or declare whole-game accuracy.
+
+The route also exposed a genuine save bug: a scheduled save on the final allowed
+field silently returned success without writing a file. The runtime now finishes
+that pending request after normal frame-limit unwind and before teardown. A save
+failure still overrides a successful stop. **All 74 CTest groups pass** (78.69 s),
+including eleven process scenarios, CRC-checked final-field save/reload and a
+failed final-field write. The old `ac18ed2` System object fails both new save
+controls. A real field-2400 checkpoint now exists and resumes through home-team
+and controller selection. Snapshot format remains **18**.
+
+Live window/audio qualification and sustained original-speed play remain open.
+The Mac is still locked. Logo/uniform replacement and the original-art 720p menu
+pilot remain behind verified decoding, mapping and stock-fidelity gates.
+
+The current unpublished ISO-only candidate is
+`build/deploy-ncaa11-final-field-save/public`, archived as
+`build/ncaa11-launcher-final-field-save.tar.gz` (17,156,436 bytes; SHA-256
+`4b4d17f3a7a5e309b0dd5c1135a0b227f371984fa0a518547e96ba34e1b9f5cf`).
+The 161-byte preload, manifests, gzip payloads, exact archive membership,
+isolation/MIME headers and game-file/room 404 checks pass. Package evidence:
+`games/ncaa11/reset-exhibition-web-package.json`. No deployment was published;
+interactive browser qualification remains open. Older package entries below
+are historical checkpoints.
+
 ## Saved DMA status and stale-completion protection
 
 The format-18 runtime replaces the startup status-read workaround with a real

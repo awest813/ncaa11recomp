@@ -1,5 +1,5 @@
 work_id,phase,scope,status,depends_on,acceptance
-HD-000,0,Stock native rendering and audio fidelity gate,in_progress,,Broader scene and mode references plus live speed and output qualification; current cold audio and sampled rendering evidence linked in fidelity report
+HD-000,0,Stock native rendering and audio fidelity gate,in_progress,,Reset-to-exhibition audio matches 7207199 frames and 2681625 reads; controller selection 98.81975% and stadium introduction 98.06780% remain below rendering target; live speed and output qualification open
 HD-001,0,Read-only physical inventory,complete,,81 files and 30044 bounded TERF slots fingerprinted; 74 QKL references
 HD-002,0,Compression methods 1 and 5,not_started,HD-001,Round-trip or independently verified decoded samples for both methods
 HD-003,0,MMAP images palettes mips alpha,not_started,HD-001,RGBA exports with validated dimensions palette and alpha metadata

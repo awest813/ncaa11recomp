@@ -1,0 +1,380 @@
+{
+  "snapshot_version": 18,
+  "scope": "Reset to Play Now Tulane at LSU, stadium introduction, kickoff return and first-and-ten play selection. Existing private one-minute-quarter profile. Offline, fixed test clock, compiled EE with no misses.",
+  "frames": 9000,
+  "ntsc_seconds": 150.15,
+  "source_hashes": {
+    "runtime/src/system.cpp": "ac1f9c1fa43317e0db948423bae9dd5e86ce0da25395296fab02bf398e8ffa1f",
+    "tests/runtime_exit_test.cpp": "a8196bcdff3e160fc7c8c19f11a304e90e05a5dfc3569b0e837a203ba349d54e",
+    "tests/runtime_exit_test.py": "45ca8664affc834ba8aa0db0a906298f3bf9ea05d0c195735cbd73b9ee54e480",
+    "scripts/spu2_game_audio_audit.py": "38936cb3ba0a4d4eeff401e3e2b21b648a5b2ee07d73ab0a41ef1083f9e2e62e",
+    "tests/reference/spu2_game_replay.inc": "00d2475342938420b1acc5520c644a72cb297f0dfeb9936160e2bd8c7c491e89",
+    "scripts/spu2_trace_clock_test.py": "1ef3a826d3d9e6b56874f9be60f745a479bbc6d03091d46d83da72fa1067699b",
+    "scripts/build_gs_stream_reference.py": "0d303e337c57e0d82103cd0f6aa6d83336fddf79cb30c359de8dd7cc0ac64a04",
+    "scripts/gs_stream_replay.py": "db9f3768d72db170fd5a21290e303d068d6483cf5df134b2df9e28ab079ca29a",
+    "tests/reference/gs_stream_reader.inc": "ceb28e580122a487804652c7670175315009c49adc00f251a93e6319b6da537f",
+    "tests/fixtures/gs-stream-source.json": "b5f180293f374c18f8f53ede2d04b962794eb1e5a1fb2a92c545cfb63696dd8c"
+  },
+  "private_evidence_sha256": {
+    "build/exhibition-reset-audio9000/report.json": "796fb566b614b7d9520e640ab58b1eef759904a7c34d7e7ec675fcbce5a2152d",
+    "build/exhibition-reset-gs9000/report.json": "f47d9c93cf5a47790452b0e088ff378573d7a9c6532fe3056d76e2a8b6486068",
+    "build/exhibition-reset-gs9000/reference/report.json": "4abce3419696814191ef96ccb5fac0c0ef98e26f519ae3df201ce954fa91396a",
+    "build/exhibition-reset-gs9000/comparison.json": "7a3cb0723342c5218e15f30966ae2e208045561738ed3413434aebfecf25f189",
+    "build/gs-stream-title-calibration/canonical-parity.json": "3f8857c1b598b733e15cfb85da2b5737f345e9ce060c310e9c646d6d5f9576ef",
+    "build/gs-stream-error-controls/report.json": "246f57a793dff57c5ffc090ae9b131a36865c13314224ad30c87a5e33c1bbe52",
+    "build/spu2-clock-boundary-good/report.json": "9f0244fab00abb929bb2da65cd75ac5b34838480f356fe39e7c5b35d34963684",
+    "build/spu2-clock-controls/report.json": "a3dd8cc0325daab8c65cfcd8cdb3e1f6fb97389bbbb252ccbd4b70655efac31e",
+    "build/final-field-save-control/report.json": "2dbf5f45854540561837a3acc99ddc0acc4079b503ca51980792538aa4fd259c",
+    "build/final-field-save-ctest-all.log": "50e1c32b4c7c304e59988f167f95e29f4933fb207f29a782c6a94809fc42ae78"
+  },
+  "inputs": [
+    "--press",
+    "1260:start",
+    "--press",
+    "1800:cross",
+    "--press",
+    "2460:cross",
+    "--press",
+    "3060:cross",
+    "--press",
+    "3660:cross",
+    "--press",
+    "5520:cross",
+    "--press",
+    "5700:cross",
+    "--press",
+    "5880:cross",
+    "--press",
+    "6120:cross",
+    "--press",
+    "6720:cross",
+    "--press",
+    "7020:cross",
+    "--axis",
+    "6900:ly:0:180"
+  ],
+  "memcard_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+  "strict_ee_misses": 0,
+  "audio": {
+    "reference": {
+      "events": 9913215,
+      "stereo_samples": 7207199,
+      "exact_sample_frames": 7207199,
+      "first_differing_sample": -1,
+      "max_channel_error": 0,
+      "squared_channel_error_sum": 0,
+      "read_events": 2681625,
+      "read_mismatches": 0,
+      "dma_events": 14422,
+      "overlapping_reference_dmas": 0,
+      "last_clock": 5535129600,
+      "mismatches_by_register": {}
+    },
+    "raw_stereo_frames": 7207199,
+    "raw_pcm_sha256": "72d8c1675bac30f6c37c642241da3b782f34c7d594e8daf681db5b6c4eb147c6",
+    "pcm_exact": true,
+    "host_transport_checked": false,
+    "host_stereo_frames": null,
+    "evidence_sha256": {
+      "spu2.trace.gz": "cfd3efd354ddd93076046b97b7cae4d03667527746a0cd6edbe3fafffb27cf1e"
+    },
+    "native_runner_sha256": "051227e6af56f1e192c58ec8904b2353a82e7f7a80eceeefdfe39a7799763c88",
+    "reference_runner_sha256": "83281cdf64155f74ae51647adbb1b9534bf79f47ba2b805ab4cf815aa5093a7d",
+    "native_runtime_archive_sha256": "71b7c7583349ad5d4968647bd870b9d128731f13da08f40ebbbd81f2d1c88b0f",
+    "native_game_archive_sha256": "674e1cff2bdc3254027574ca3016ca3cd035b1fa732143a7fde438480b986989"
+  },
+  "audio_clock_boundary": {
+    "samples": 5592408,
+    "last_clock": 4294969345,
+    "crosses_uint32": true,
+    "returncode": 0,
+    "reference": {
+      "events": 5592424,
+      "stereo_samples": 5592408,
+      "exact_sample_frames": 5592408,
+      "first_differing_sample": -1,
+      "max_channel_error": 0,
+      "squared_channel_error_sum": 0,
+      "read_events": 6,
+      "read_mismatches": 0,
+      "dma_events": 2,
+      "overlapping_reference_dmas": 0,
+      "last_clock": 4294969345,
+      "mismatches_by_register": {}
+    },
+    "trace_sha256": "94921443cad92791c2dcc3b8d6b7feebcc23e9d3d66d4c15c37219e74e1d0ba8",
+    "input_scope": "Complete silent reset history with two ordinary DMA deadlines straddling2^32. Six status reads independently exercise both sides of each deadline."
+  },
+  "audio_clock_controls": [
+    {
+      "mode": "guard32",
+      "returncode": 26,
+      "runner_sha256": "aed11276291fdec4f6c21fdff8191f191c1e7568d77b2d5f6e93ba0cf4aa79ca"
+    },
+    {
+      "mode": "cast32",
+      "returncode": 0,
+      "runner_sha256": "f73172750d5a77a2667119e885b4402f0ce17d3c85156a22550c25eeb45b7a06",
+      "comparison": {
+        "events": 5592424,
+        "stereo_samples": 5592408,
+        "exact_sample_frames": 5592408,
+        "first_differing_sample": -1,
+        "max_channel_error": 0,
+        "squared_channel_error_sum": 0,
+        "read_events": 6,
+        "read_mismatches": 2,
+        "dma_events": 2,
+        "overlapping_reference_dmas": 0,
+        "last_clock": 4294969345,
+        "mismatches_by_register": {
+          "0x344": 1,
+          "0x744": 1
+        }
+      }
+    }
+  ],
+  "graphics_stream": {
+    "records": {
+      "transfers": 13462636,
+      "vsyncs": 8962,
+      "reads": 37,
+      "registers": 8962
+    },
+    "drain_vsyncs": 2,
+    "raw_bytes": 23519322893,
+    "raw_sha256": "8604615d0984c25f8e3249287355783c57a388980383f5fe7598db7151bbbc07",
+    "normalized_sha256": "e2ef63b13a0b939056e248b44832c337c91d4e4ac04af53fab26414524940b2d",
+    "max_packet_bytes": 966880,
+    "initial_vram": {
+      "version": 8,
+      "bytes": 4194304,
+      "sha256": "bb9f8df61474d25e71fa00722318cd387396ca1736605e1248821cc0de3d3af8",
+      "all_zero": true
+    },
+    "runner_sha256": "425d1b9796112c52133ea2aa801222eee8f85d636704247cc18d7268a277e4f9"
+  },
+  "graphics_calibration": {
+    "samples": 24,
+    "all_png_byte_exact_to_canonical": true,
+    "renderer_inputs_verified": 176,
+    "parser_controls": {
+      "runner_sha256": "425d1b9796112c52133ea2aa801222eee8f85d636704247cc18d7268a277e4f9",
+      "seed_sha256": "79981cbc9fb4266e8e8172528bc280d0d280f5ab4c21f2cd7d6a0979a3157a13",
+      "cases": [
+        {
+          "case": "valid-vsync",
+          "input_hex": "01000101",
+          "expected": 0,
+          "returncode": 0
+        },
+        {
+          "case": "bad-tag",
+          "input_hex": "04",
+          "expected": 1,
+          "returncode": 1
+        },
+        {
+          "case": "truncated-transfer",
+          "input_hex": "0001",
+          "expected": 1,
+          "returncode": 1
+        },
+        {
+          "case": "unaligned-transfer",
+          "input_hex": "000111000000",
+          "expected": 1,
+          "returncode": 1
+        },
+        {
+          "case": "oversize-transfer",
+          "input_hex": "000110000001",
+          "expected": 1,
+          "returncode": 1
+        },
+        {
+          "case": "bad-path",
+          "input_hex": "000410000000",
+          "expected": 1,
+          "returncode": 1
+        },
+        {
+          "case": "oversize-readback",
+          "input_hex": "0201001000",
+          "expected": 1,
+          "returncode": 1
+        }
+      ],
+      "verified_source_files": 176,
+      "changed_source_rejected": "Independent GS source differs from the pinned input: pcsx2/GS/GS.cpp"
+    }
+  },
+  "graphics_comparison": {
+    "rgb_channel_tolerance": 2,
+    "mapping": "Native field minus39; adjacent screenshots diagnostic only",
+    "all_samples_reach_99": false,
+    "samples": [
+      {
+        "field": 900,
+        "ordinal": 861,
+        "agreement_percent": 99.92954799107143,
+        "pixels_over_tolerance": 202,
+        "worst_channel_error": 11,
+        "reference_sha256": "7d4a3d9ff2b9a6504c6a72b1f6e18e90520d8f9d2db01be9c473890750366f93",
+        "native_sha256": "dbe831eab9d35f33e346446e009afdf89f8c73262391e2c890ee9964c8dcfab1"
+      },
+      {
+        "field": 1800,
+        "ordinal": 1761,
+        "agreement_percent": 99.67843191964286,
+        "pixels_over_tolerance": 922,
+        "worst_channel_error": 14,
+        "reference_sha256": "184aec03067dbf63ce707311339e7d8147fd7502a62c2fe21d3a29e3c44f9934",
+        "native_sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988"
+      },
+      {
+        "field": 2700,
+        "ordinal": 2661,
+        "agreement_percent": 99.23270089285714,
+        "pixels_over_tolerance": 2200,
+        "worst_channel_error": 16,
+        "reference_sha256": "c1ccf9ff316114b9a0acd7c6b0497fb9ce5dd125bb47a85908a4b27733fe40bd",
+        "native_sha256": "d3eed58dffadbef1996c33770d9d55aa9dcc59212c491507fd03b893757c35c5"
+      },
+      {
+        "field": 3600,
+        "ordinal": 3561,
+        "agreement_percent": 98.81975446428571,
+        "pixels_over_tolerance": 3384,
+        "worst_channel_error": 16,
+        "reference_sha256": "f7ab634508484d3617c66d4588cd001ccd21e279899ed99c4f55970742081dc9",
+        "native_sha256": "35b751aead184895b545777d233d80090360698af1b552d70ba472175767797a"
+      },
+      {
+        "field": 4500,
+        "ordinal": 4461,
+        "agreement_percent": 99.97279575892857,
+        "pixels_over_tolerance": 78,
+        "worst_channel_error": 177,
+        "reference_sha256": "bf583d5f2e90ce4f6f320051ae8bb547a4d55413c388802c97fef198ffebf385",
+        "native_sha256": "f38b07dcc04d7d424bca22d9a321201a4e5eeb09de9b0685dacfd63a2eaff913"
+      },
+      {
+        "field": 5400,
+        "ordinal": 5361,
+        "agreement_percent": 98.06780133928571,
+        "pixels_over_tolerance": 5540,
+        "worst_channel_error": 67,
+        "reference_sha256": "54de19822a4284008b5e57a05d90191d751bef068f90f34d1c58f88133b580c0",
+        "native_sha256": "7ff2447850dea8845ad3b95436ec5d71be6be0a57fdfc767de42456023219272"
+      },
+      {
+        "field": 6300,
+        "ordinal": 6261,
+        "agreement_percent": 99.49916294642858,
+        "pixels_over_tolerance": 1436,
+        "worst_channel_error": 49,
+        "reference_sha256": "7af6aadfa244f7e53d78a43bf315387c943dd71f814d96f8c877c31e87a28b02",
+        "native_sha256": "ac28458dae7556f665005524bce5de731c9522b7b3fe3279b09b3da9b6028033"
+      },
+      {
+        "field": 7200,
+        "ordinal": 7161,
+        "agreement_percent": 99.04924665178572,
+        "pixels_over_tolerance": 2726,
+        "worst_channel_error": 12,
+        "reference_sha256": "50f21ab9eaaf83a6c6825ed7c04fbd5e70db3bd9854336459ea3b6f163a90933",
+        "native_sha256": "723442d82af9c833557f8d97a8478e819f255de28eab7b72198f122ac7b64744"
+      },
+      {
+        "field": 8100,
+        "ordinal": 8061,
+        "agreement_percent": 99.55217633928571,
+        "pixels_over_tolerance": 1284,
+        "worst_channel_error": 13,
+        "reference_sha256": "04e1e214a1a97e031e6fc459d7078e213946bb620d7a5f4877275299d061e91d",
+        "native_sha256": "8f9da210b02c450a640ce481cdd78c481e30adea44769845db82aa508b16e49e"
+      },
+      {
+        "field": 9000,
+        "ordinal": 8961,
+        "agreement_percent": 99.55147879464286,
+        "pixels_over_tolerance": 1286,
+        "worst_channel_error": 13,
+        "reference_sha256": "6e8192524f9659d948feea14ac1c5ba544fedd75c06008c06a07f4493e9b4e02",
+        "native_sha256": "3050854050bd27a37799449e94902293d9793cf1ef890d87e2b0a80195dfbe7d"
+      }
+    ]
+  },
+  "rendering_investigation": {
+    "issue": "Small text in controller selection and stadium introduction. Independent GSState applies STQ truncation only when an entire batch has equal Z; runtime checks each triangle.",
+    "diagnostic": "Reference host logging shows font batches with180/216/48 indices mix Z12765 and12863. Disabling runtime triangle truncation improves a saved-view diagnostic to99.20898%; original-coordinate precision fixture would regress. No production graphics changes made.",
+    "evidence": [
+      "build/font-reference-capture3/reference/run.log",
+      "build/font-probe-four",
+      "build/font-reference-probe/build.json"
+    ],
+    "limitation": "Saved-view probe seeded from native VRAM; diagnostic only. The continuous zero-VRAM9000-field comparison remains authoritative for this proxy gate. Hardware reference needed to arbitrate batch-dependent proxy behavior."
+  },
+  "final_field_save": {
+    "problem": "Scheduled save at max_frames silently returned success without writing a checkpoint.",
+    "fix": "Process a pending request after a successful frame-limit unwind, before teardown; failure overrides successful stop.",
+    "snapshot_version_unchanged": true,
+    "ctest_groups": 74,
+    "ctest_seconds": 78.69,
+    "process_scenarios": 11,
+    "old_commit_control": "ac18ed2",
+    "old_control_cases": [
+      {
+        "mode": "save-at-limit",
+        "returncode": 0,
+        "requested_save_exists": false
+      },
+      {
+        "mode": "save-failure-at-limit",
+        "returncode": 0,
+        "requested_save_exists": false
+      }
+    ],
+    "real_game_final_checkpoint_sha256": "a2c0886e675e4df52c3216343802c61a063a540498012291f6804b1f7b2fac6d"
+  },
+  "qualification": {
+    "whole_game_rendering_99": false,
+    "console_audio_proven": false,
+    "live_audio_tested": false,
+    "sustained_window_speed_qualified": false,
+    "hd_pack_ready": false
+  },
+  "web_package": {
+    "url": "http://127.0.0.1:58095/",
+    "assets": {
+      "index.html": {
+        "type": "text/html",
+        "bytes": 69843
+      },
+      "ps2web.js": {
+        "type": "text/javascript",
+        "bytes": 154000
+      },
+      "ps2web.wasm": {
+        "type": "application/wasm",
+        "bytes": 33725344
+      },
+      "ps2web.data": {
+        "type": "application/octet-stream",
+        "bytes": 161
+      }
+    },
+    "passed": true,
+    "manifest_hashes_verified": true,
+    "gzip_contents_verified": true,
+    "archive": "build/ncaa11-launcher-final-field-save.tar.gz",
+    "archive_bytes": 17156436,
+    "archive_sha256": "4b4d17f3a7a5e309b0dd5c1135a0b227f371984fa0a518547e96ba34e1b9f5cf",
+    "archive_contents_verified": true,
+    "wasm_sha256": "3f2f7c143993c77f79e54e952a3699b7ced9e8793fa46b5a1360e04ea3596399",
+    "preloaded_bytes": 161,
+    "published": false,
+    "interactive_browser_qualified": false
+  }
+}
