@@ -21,5 +21,9 @@ int main(int argc,char**argv){
  auto *ram=spu2::ram();ram[0x4000]=0x0700;for(unsigned i=1;i<8;++i)ram[0x4000+i]=0x7777;
  write(0,0x3FFF);write(2,0x2000);write(4,0x1000);write(6,0x00FF);write(8,0x1FC0);write(0x1C0,0);write(0x1C2,0x4000);
  run(keyon*8ull);write(0x1A0,1);run((384*768+1-keyon)*8ull);
+ if(const char *path=std::getenv("SPU2_REFERENCE_RAM")){
+  auto *dump=std::fopen(path,"wb");if(!dump)return 5;
+  std::fwrite(spu2::ram(),2,0x2000,dump);std::fclose(dump);
+ }
  spu2::set_sink({});std::fclose(f);std::printf("native samples %u keyon IOP cycle %u\n",samples,keyon);return samples==384?0:4;
 }

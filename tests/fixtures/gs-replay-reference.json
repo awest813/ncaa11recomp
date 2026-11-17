@@ -917,8 +917,9 @@
   "maximum_channel_error": 255,
   "whole_game_accuracy_proven": false,
   "hardware_accuracy_proven": false,
-  "current_runtime_revalidation": "games/ncaa11/runtime-exit-audit.json",
+  "current_runtime_revalidation": "games/ncaa11/spu2-sample-clock-audit.json",
   "current_runtime_reference_input_bytes_exact": true,
   "cadence_revalidation": "Fresh new-clock independent replay followed by exact final-runtime incoming stream, native image and PCM comparison. Fixed calibrated frame mapping, no best-neighbor selection.",
-  "control_flow_revalidation": "Ordinary current native runner matches all44 cadence capture images and PCM; rendering implementation and incoming capture inputs established by cadence audit."
+  "control_flow_revalidation": "Ordinary current native runner matches all44 cadence capture images and PCM; rendering implementation and incoming capture inputs established by cadence audit.",
+  "sample_clock_revalidation": "Five complete saved-view GS streams match prior independent replay inputs; ordinary current native matches all44 current capture images and PCM. Cold rendering uses a fresh independent replay of current boot traffic."
 }

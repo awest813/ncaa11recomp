@@ -9,6 +9,7 @@ import argparse
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 import shlex
 import struct
@@ -97,7 +98,8 @@ def main():
         for kind, exe in [('reference', runner), ('native', native)]:
             command = [str(exe), *(['--spu2-reference'] if kind == 'reference' else []), str(out/f'keyon{keyon}-{kind}.pcm'), str(keyon)]
             with (out/f'keyon{keyon}-{kind}.log').open('w') as log:
-                subprocess.run(command, stdout=log, stderr=log, check=True, timeout=30)
+                subprocess.run(command, stdout=log, stderr=log, check=True, timeout=30,
+                    env=dict(os.environ, SPU2_REFERENCE_RAM=str(out/f'keyon{keyon}-{kind}.ram')))
         a = (out/f'keyon{keyon}-reference.pcm').read_bytes()
         b = (out/f'keyon{keyon}-native.pcm').read_bytes()
         aa, bb = list(struct.iter_unpack('<hh',a)), list(struct.iter_unpack('<hh',b))
@@ -106,12 +108,18 @@ def main():
         shift = keyon // 768
         assert a == bytes(shift*4) + base[:(384-shift)*4], 'Reference violates the fixed sample-clock anchor'
         assert hashlib.sha256(a).hexdigest() == expected_reference[keyon], 'Independent capture differs from the pinned PCM corpus'
+        reference_ram = (out/f'keyon{keyon}-reference.ram').read_bytes()
+        native_ram = (out/f'keyon{keyon}-native.ram').read_bytes()
+        assert len(reference_ram) == len(native_ram) == 0x4000
         results.append(dict(keyon_iop_cycle=keyon, stereo_samples=384,
             reference_sha256=hashlib.sha256(a).hexdigest(), native_sha256=hashlib.sha256(b).hexdigest(),
             equal_samples=sum(x==y for x,y in zip(aa,bb)),
             first_reference_nonzero=next((i for i,x in enumerate(aa) if x!=(0,0)),None),
             first_native_nonzero=next((i for i,x in enumerate(bb) if x!=(0,0)),None),
-            max_channel_error=max(abs(x-y) for av,bv in zip(aa,bb) for x,y in zip(av,bv))))
+            max_channel_error=max(abs(x-y) for av,bv in zip(aa,bb) for x,y in zip(av,bv)),
+            reference_ring_ram_sha256=hashlib.sha256(reference_ram).hexdigest(),
+            native_ring_ram_sha256=hashlib.sha256(native_ram).hexdigest(),
+            ring_ram_words_different=sum(x!=y for x,y in zip(struct.iter_unpack('<H',reference_ram),struct.iter_unpack('<H',native_ram)))))
     report = dict(reference='PCSX2 v2.8.2 raw16bit DAC before host DC filter',
         scope='Synthetic looping ADPCM voice and timed MMIO key-on writes; fixed768IOPcycles/sample, no waveform similarity alignment. No game audio qualification.',
         reference_runner_sha256=sha(runner), native_runner_sha256=sha(native),
@@ -119,9 +127,10 @@ def main():
         capture_bridge_sha256=sha(ROOT/'tests/reference/spu2_pcm_capture.inc'),
         native_probe_sha256=sha(ROOT/'tests/reference/spu2_pcm_native.cpp'),
         commands=built_commands, base_reference_pcm_base64=base64.b64encode(base).decode(),
-        cases=results, all_match=all(x['equal_samples']==384 for x in results))
+        cases=results, all_match=all(x['equal_samples']==384 and x['ring_ram_words_different']==0 for x in results))
     (out/'report.json').write_text(json.dumps(report,indent=2)+'\n')
-    print(f"Independent SPU2: {sum(x['equal_samples']==384 for x in results)}/{len(results)} timed key-on cases match")
+    print(f"Independent SPU2: {sum(x['equal_samples']==384 for x in results)}/{len(results)} PCM, "
+          f"{sum(x['ring_ram_words_different']==0 for x in results)}/{len(results)} ring-RAM cases match")
     if args.require_match and not report['all_match']:
         raise SystemExit(1)
 

@@ -24,10 +24,10 @@
     "No-op runner with exit zero rejected for missing frames",
     "PNG with corrupt chunk CRC rejected"
   ],
-  "capture_report": "games/ncaa11/mipmap-audit.json",
+  "capture_report": "games/ncaa11/spu2-sample-clock-audit.json",
   "capture_first_field": 38,
   "captured_vsyncs": 1162,
-  "captured_transfers": 70195,
+  "captured_transfers": 70277,
   "captured_read_fifo_events": 13,
   "drain_vsyncs": 2,
   "initial_vram_all_zero": true,
@@ -41,7 +41,7 @@
       "native_sha256": "152d2135d30c8d836a991542f5b9dcfe3f4b0216bd89fffb28d1636f8f19530f",
       "reference_frame": 261,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame00261.png",
+      "reference_path": "build/reference-ncaa-cold-sample-clock/reference-ntsc-output/ncaa-cold-ntsc_frame00261.png",
       "reference_sha256": "6580ad19512f9515fcbd6a8be9be63541971ab8b4af8b2145d29b6f0254fc5f6",
       "pixels": 286720,
       "exact_pixels": 286720,
@@ -57,7 +57,7 @@
       "native_sha256": "88d8a560e0a0d6feff3cd28a5258aa428fd19322ff0559dd32e8af067eb3d07c",
       "reference_frame": 561,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame00561.png",
+      "reference_path": "build/reference-ncaa-cold-sample-clock/reference-ntsc-output/ncaa-cold-ntsc_frame00561.png",
       "reference_sha256": "e84d274d1ee67bbbe4c859b4a721404cbe9fcc989bbd370c3123dedad06044a4",
       "pixels": 286720,
       "exact_pixels": 286326,
@@ -132,11 +132,11 @@
     },
     {
       "field": 900,
-      "native_sha256": "830ad92c0d4d0b795df045223fd5856032984db678f2a17f31edabe1b09f1349",
+      "native_sha256": "83a0a2fb4e5544d9792a9eecef7080de44fa02949dda8d4397475651d9ae6ffd",
       "reference_frame": 861,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame00861.png",
-      "reference_sha256": "9832127ea435ed6143ea9a97bf57efd4d5deb91bf3d38f229e4d7122ec19eb86",
+      "reference_path": "build/reference-ncaa-cold-sample-clock/reference-ntsc-output/ncaa-cold-ntsc_frame00861.png",
+      "reference_sha256": "d2b734a551e62339fdf6ef987190e67261485bbaa3eae578ccdd71066d6fc43c",
       "pixels": 286720,
       "exact_pixels": 285970,
       "pixels_over_tolerance": 202,
@@ -210,11 +210,11 @@
     },
     {
       "field": 1200,
-      "native_sha256": "bfd548e16dbaa8fbfc852508e1744cbb9c925271d088f3f2de12a6173295fcb3",
+      "native_sha256": "ecc0749cd34544bedc067f65482a367864b596ca1380a66cc5e4f2bf45b30742",
       "reference_frame": 1161,
       "field_offset": 0,
-      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame01161.png",
-      "reference_sha256": "b8b5ebb0a81e5011695033db7932da2a3692c7394a8558f4da26d9b2b60bb66a",
+      "reference_path": "build/reference-ncaa-cold-sample-clock/reference-ntsc-output/ncaa-cold-ntsc_frame01161.png",
+      "reference_sha256": "d213d357712b76340aeefff56caf5d4ddff1db7a9300bc5df9eb8bb9ff38b24c",
       "pixels": 286720,
       "exact_pixels": 285970,
       "pixels_over_tolerance": 202,
@@ -1328,8 +1328,263 @@
   ],
   "before_mipmap_capture_report": "games/ncaa11/reference-freeze-audit.json",
   "mipmap_correction": "tests/fixtures/gs-mipmap-reference.json",
-  "current_runtime_revalidation": "games/ncaa11/runtime-exit-audit.json",
-  "current_runtime_reference_input_bytes_exact": true,
+  "current_runtime_revalidation": "games/ncaa11/spu2-sample-clock-audit.json",
   "cadence_revalidation": "Fresh new-clock independent replay followed by exact final-runtime incoming stream, native image and PCM comparison. Fixed calibrated frame mapping, no best-neighbor selection.",
-  "control_flow_revalidation": "Ordinary current native runner matches all44 cadence capture images and PCM; rendering implementation and incoming capture inputs established by cadence audit."
+  "control_flow_revalidation": "Ordinary current native runner matches all44 cadence capture images and PCM; rendering implementation and incoming capture inputs established by cadence audit.",
+  "sample_clock_revalidation": "Five complete saved-view GS streams match prior independent replay inputs; ordinary current native matches all44 current capture images and PCM. Cold rendering uses a fresh independent replay of current boot traffic.",
+  "before_sample_clock_aligned_samples": [
+    {
+      "field": 300,
+      "native_sha256": "152d2135d30c8d836a991542f5b9dcfe3f4b0216bd89fffb28d1636f8f19530f",
+      "reference_frame": 261,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame00261.png",
+      "reference_sha256": "6580ad19512f9515fcbd6a8be9be63541971ab8b4af8b2145d29b6f0254fc5f6",
+      "pixels": 286720,
+      "exact_pixels": 286720,
+      "pixels_over_tolerance": 0,
+      "agreement_percent": 100.0,
+      "worst_channel_error": 0,
+      "mean_absolute_channel_error": 0.0,
+      "error_bounds": null,
+      "worst_tiles": []
+    },
+    {
+      "field": 600,
+      "native_sha256": "88d8a560e0a0d6feff3cd28a5258aa428fd19322ff0559dd32e8af067eb3d07c",
+      "reference_frame": 561,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame00561.png",
+      "reference_sha256": "e84d274d1ee67bbbe4c859b4a721404cbe9fcc989bbd370c3123dedad06044a4",
+      "pixels": 286720,
+      "exact_pixels": 286326,
+      "pixels_over_tolerance": 128,
+      "agreement_percent": 99.95535714285714,
+      "worst_channel_error": 10,
+      "mean_absolute_channel_error": 0.002076357886904762,
+      "error_bounds": [
+        338,
+        50,
+        585,
+        407
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            8,
+            2
+          ],
+          "errors": 24
+        },
+        {
+          "tile": [
+            8,
+            3
+          ],
+          "errors": 22
+        },
+        {
+          "tile": [
+            8,
+            6
+          ],
+          "errors": 22
+        },
+        {
+          "tile": [
+            8,
+            5
+          ],
+          "errors": 20
+        },
+        {
+          "tile": [
+            8,
+            4
+          ],
+          "errors": 16
+        },
+        {
+          "tile": [
+            8,
+            0
+          ],
+          "errors": 4
+        },
+        {
+          "tile": [
+            6,
+            3
+          ],
+          "errors": 4
+        },
+        {
+          "tile": [
+            8,
+            7
+          ],
+          "errors": 4
+        }
+      ]
+    },
+    {
+      "field": 900,
+      "native_sha256": "830ad92c0d4d0b795df045223fd5856032984db678f2a17f31edabe1b09f1349",
+      "reference_frame": 861,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame00861.png",
+      "reference_sha256": "9832127ea435ed6143ea9a97bf57efd4d5deb91bf3d38f229e4d7122ec19eb86",
+      "pixels": 286720,
+      "exact_pixels": 285970,
+      "pixels_over_tolerance": 202,
+      "agreement_percent": 99.92954799107143,
+      "worst_channel_error": 11,
+      "mean_absolute_channel_error": 0.004094587053571429,
+      "error_bounds": [
+        239,
+        14,
+        618,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            9,
+            2
+          ],
+          "errors": 42
+        },
+        {
+          "tile": [
+            6,
+            1
+          ],
+          "errors": 30
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 28
+        },
+        {
+          "tile": [
+            3,
+            4
+          ],
+          "errors": 18
+        },
+        {
+          "tile": [
+            9,
+            1
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            9,
+            3
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            6,
+            2
+          ],
+          "errors": 8
+        }
+      ]
+    },
+    {
+      "field": 1200,
+      "native_sha256": "bfd548e16dbaa8fbfc852508e1744cbb9c925271d088f3f2de12a6173295fcb3",
+      "reference_frame": 1161,
+      "field_offset": 0,
+      "reference_path": "build/reference-ncaa-cold-mipmap/reference-ntsc-output/ncaa-cold-ntsc_frame01161.png",
+      "reference_sha256": "b8b5ebb0a81e5011695033db7932da2a3692c7394a8558f4da26d9b2b60bb66a",
+      "pixels": 286720,
+      "exact_pixels": 285970,
+      "pixels_over_tolerance": 202,
+      "agreement_percent": 99.92954799107143,
+      "worst_channel_error": 11,
+      "mean_absolute_channel_error": 0.004094587053571429,
+      "error_bounds": [
+        239,
+        14,
+        618,
+        447
+      ],
+      "worst_tiles": [
+        {
+          "tile": [
+            9,
+            2
+          ],
+          "errors": 42
+        },
+        {
+          "tile": [
+            6,
+            1
+          ],
+          "errors": 30
+        },
+        {
+          "tile": [
+            9,
+            7
+          ],
+          "errors": 28
+        },
+        {
+          "tile": [
+            3,
+            4
+          ],
+          "errors": 18
+        },
+        {
+          "tile": [
+            9,
+            1
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            9,
+            3
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            6,
+            7
+          ],
+          "errors": 10
+        },
+        {
+          "tile": [
+            6,
+            2
+          ],
+          "errors": 8
+        }
+      ]
+    }
+  ],
+  "before_sample_clock_capture_report": "games/ncaa11/mipmap-audit.json",
+  "current_cold_trace_freshly_replayed": true,
+  "current_reference_input_scope": "Fresh replay of the current cold capture with documented NTSC presentation metadata and two drains. Old cold trace identity is not claimed; two nominal native images change after sample-clock integration."
 }

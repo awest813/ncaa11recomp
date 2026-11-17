@@ -26,8 +26,8 @@
     "pcsx2/SPU2/spu2freeze.cpp": "69e194af5aae90bd8639751729ca70d07cb37461cfc928cbdbe562041f7ee492",
     "pcsx2/SPU2/spu2sys.cpp": "f6b3a5d337e9df0e251c4f0da90770e9d7521fc8c3ef364106c0ac8b26b8292f"
   },
-  "capture_bridge_sha256": "4e5a728ff8b19ee83875fbcb54ad87827348219a981754435968bec49a397c85",
-  "native_probe_sha256": "74de89f78baf712a5b1fe83ba2108527b469c0163188cbb051b7225ae358a4e4",
+  "capture_bridge_sha256": "49e06ec82b47d7634c2760d76e5556e8eaa9ae91c6ea15500c5749a820df017a",
+  "native_probe_sha256": "f2337b935bb4e4293d1ee78077891f5d882e44ff06f4a685f6fefc4a0f14c811",
   "reference_runner_sha256": "02fc12ea2def6af452380705bcda5f81f723457e353d4ad2a425d9a890a4973a",
   "native_before_runner_sha256": "af63daca2db4acad2a0c5d17a39546de65ad5476dfcb44da0fe07602d98cb7c6",
   "cycles_per_sample": 768,
@@ -43,7 +43,10 @@
       "equal_samples": 384,
       "first_reference_nonzero": 0,
       "first_native_nonzero": 0,
-      "max_channel_error": 0
+      "max_channel_error": 0,
+      "reference_ring_ram_sha256": "d1050500fda164fc7cb23df844b093f56958b07092a65ccafd520cb5469f9783",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 396
     },
     {
       "keyon_iop_cycle": 1,
@@ -53,7 +56,10 @@
       "equal_samples": 384,
       "first_reference_nonzero": 0,
       "first_native_nonzero": 0,
-      "max_channel_error": 0
+      "max_channel_error": 0,
+      "reference_ring_ram_sha256": "d1050500fda164fc7cb23df844b093f56958b07092a65ccafd520cb5469f9783",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 396
     },
     {
       "keyon_iop_cycle": 767,
@@ -63,7 +69,10 @@
       "equal_samples": 384,
       "first_reference_nonzero": 0,
       "first_native_nonzero": 0,
-      "max_channel_error": 0
+      "max_channel_error": 0,
+      "reference_ring_ram_sha256": "d1050500fda164fc7cb23df844b093f56958b07092a65ccafd520cb5469f9783",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 396
     },
     {
       "keyon_iop_cycle": 768,
@@ -73,7 +82,10 @@
       "equal_samples": 381,
       "first_reference_nonzero": 1,
       "first_native_nonzero": 0,
-      "max_channel_error": 12492
+      "max_channel_error": 12492,
+      "reference_ring_ram_sha256": "e98dbb1311abf891e452aeb4c3d26662c0ba99f7235177976c5681d2d31c4069",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 390
     },
     {
       "keyon_iop_cycle": 769,
@@ -83,7 +95,10 @@
       "equal_samples": 381,
       "first_reference_nonzero": 1,
       "first_native_nonzero": 0,
-      "max_channel_error": 12492
+      "max_channel_error": 12492,
+      "reference_ring_ram_sha256": "e98dbb1311abf891e452aeb4c3d26662c0ba99f7235177976c5681d2d31c4069",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 390
     },
     {
       "keyon_iop_cycle": 1537,
@@ -93,7 +108,10 @@
       "equal_samples": 380,
       "first_reference_nonzero": 2,
       "first_native_nonzero": 0,
-      "max_channel_error": 24982
+      "max_channel_error": 24982,
+      "reference_ring_ram_sha256": "b50636693ac17a8363c878ebd532b3aea4128c7d5c00b432b7e75b83b72312c5",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 384
     },
     {
       "keyon_iop_cycle": 2305,
@@ -103,7 +121,10 @@
       "equal_samples": 379,
       "first_reference_nonzero": 3,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "969b5abd9e6b26772c9462271e4d6cb675992a5f6196e4a7d9b6f03a02d85ff1",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 378
     },
     {
       "keyon_iop_cycle": 3073,
@@ -113,7 +134,10 @@
       "equal_samples": 378,
       "first_reference_nonzero": 4,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "cb3558b6f0607c985f955fb937714141170f9a3598ecba104bd7eabccaa6ebe6",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 372
     },
     {
       "keyon_iop_cycle": 3841,
@@ -123,7 +147,10 @@
       "equal_samples": 377,
       "first_reference_nonzero": 5,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "d007f4c34c3de60cf19bc484898f184700cee276ec0a4dfc4e4b8c4d579c57ad",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 366
     },
     {
       "keyon_iop_cycle": 4609,
@@ -133,7 +160,10 @@
       "equal_samples": 376,
       "first_reference_nonzero": 6,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "e74ae3a062f521993050bb5f1df712cd9555a4f2e564a146633edbb9369ebd73",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 360
     },
     {
       "keyon_iop_cycle": 5377,
@@ -143,7 +173,10 @@
       "equal_samples": 375,
       "first_reference_nonzero": 7,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "59bc1d827550e42e4e07966b2bd0665d08a9faf04efece636026f933d82731f6",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 354
     },
     {
       "keyon_iop_cycle": 6145,
@@ -153,7 +186,10 @@
       "equal_samples": 374,
       "first_reference_nonzero": 8,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "a547c038e63d668db71cf8ca2bf359fe98f26ac0e4397a5c91ce64acda33e72c",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 348
     },
     {
       "keyon_iop_cycle": 6913,
@@ -163,7 +199,10 @@
       "equal_samples": 373,
       "first_reference_nonzero": 9,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "a169f6ad81f933f233a9921181693da30c1088ec530f81babef445ee03af6121",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 342
     },
     {
       "keyon_iop_cycle": 7681,
@@ -173,7 +212,10 @@
       "equal_samples": 372,
       "first_reference_nonzero": 10,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "d003516f6ab5aeb53565cd0e86d7d2b2a8a7248eb9843c24770fe354595864fe",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 336
     },
     {
       "keyon_iop_cycle": 8449,
@@ -183,7 +225,10 @@
       "equal_samples": 371,
       "first_reference_nonzero": 11,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "f750200097684ea9b1f4d01bf1ba9a393e04befa02386d128099fdf95cc360cf",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 330
     },
     {
       "keyon_iop_cycle": 9217,
@@ -193,7 +238,10 @@
       "equal_samples": 370,
       "first_reference_nonzero": 12,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "7f03a24adf27a1813fda77e69d004f81fe9a028e9973354fcfa11f2e22237810",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 324
     },
     {
       "keyon_iop_cycle": 9985,
@@ -203,7 +251,10 @@
       "equal_samples": 369,
       "first_reference_nonzero": 13,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "dae6f3da48e145fab6c1b2632ed25dc5162866730c563b4cf995022d3aea6a4f",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 318
     },
     {
       "keyon_iop_cycle": 10753,
@@ -213,7 +264,10 @@
       "equal_samples": 368,
       "first_reference_nonzero": 14,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "782a7185892a75de7baf8035612fa652868f1f5898d544c9e8fcc65f43f81aac",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 312
     },
     {
       "keyon_iop_cycle": 11521,
@@ -223,7 +277,10 @@
       "equal_samples": 367,
       "first_reference_nonzero": 15,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "9eadda23c79781526499e1d3084a2c4fc4ebb45d5d24bd49f10e5dfeb5f5b1c5",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 306
     },
     {
       "keyon_iop_cycle": 12289,
@@ -233,7 +290,10 @@
       "equal_samples": 366,
       "first_reference_nonzero": 16,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "6b73b26ebb357c112dc92d09a2e3bb3977bc8bda5622f5ecc5ba028093ebcc94",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 300
     },
     {
       "keyon_iop_cycle": 13057,
@@ -243,7 +303,10 @@
       "equal_samples": 365,
       "first_reference_nonzero": 17,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "e527cc7626001c277af2d98abd16e9d884895af4620e07d59bb49781c0ccc0ef",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 294
     },
     {
       "keyon_iop_cycle": 13825,
@@ -253,7 +316,10 @@
       "equal_samples": 364,
       "first_reference_nonzero": 18,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "0610ddf9cc13ea77d3c76a2c297c5984d8b9aadb64d93c28ca31f73c2bb50740",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 288
     },
     {
       "keyon_iop_cycle": 14593,
@@ -263,7 +329,10 @@
       "equal_samples": 363,
       "first_reference_nonzero": 19,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "9dcfd39cfd27bb2fa4fc3b5b0368f65b6b3b8cf30152d81be320b7d2865d434c",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 282
     },
     {
       "keyon_iop_cycle": 15361,
@@ -273,7 +342,10 @@
       "equal_samples": 362,
       "first_reference_nonzero": 20,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "68fb132600bb11a4da537ba0e5a003787e354902d8b0fe189cd15952874b0a27",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 276
     },
     {
       "keyon_iop_cycle": 16129,
@@ -283,7 +355,10 @@
       "equal_samples": 361,
       "first_reference_nonzero": 21,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "5c5ff1f4663384731985ef92a688fcfaee0e61297f4602e70463470c5d3796e2",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 270
     },
     {
       "keyon_iop_cycle": 16897,
@@ -293,7 +368,10 @@
       "equal_samples": 360,
       "first_reference_nonzero": 22,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "20592c8d49ad07651a800486f33eb23cf0b4ea7e2d31969c20fcacf43ab005bf",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 264
     },
     {
       "keyon_iop_cycle": 17665,
@@ -303,7 +381,10 @@
       "equal_samples": 359,
       "first_reference_nonzero": 23,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "96184c7e8f2585b9c380724fc1e0974b45cd1b6d1164c1fa1830bc0d01fb4ff5",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 258
     },
     {
       "keyon_iop_cycle": 18433,
@@ -313,7 +394,10 @@
       "equal_samples": 358,
       "first_reference_nonzero": 24,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "51e6248ee5b6e4d34d85a2707db8d51eb713ee8f5e503641b0cb8a1265c5b986",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 252
     },
     {
       "keyon_iop_cycle": 19201,
@@ -323,7 +407,10 @@
       "equal_samples": 357,
       "first_reference_nonzero": 25,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "2c0d24f7364410aeb7b69dc28f5800c19945f4a6624bd8025d7c2064573c6511",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 246
     },
     {
       "keyon_iop_cycle": 19969,
@@ -333,7 +420,10 @@
       "equal_samples": 356,
       "first_reference_nonzero": 26,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "7ba8aaff0f9730362d3cefd1d955104a2c592627901eee65624164f292bcc076",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 240
     },
     {
       "keyon_iop_cycle": 20737,
@@ -343,7 +433,10 @@
       "equal_samples": 355,
       "first_reference_nonzero": 27,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "ac9afc8245507db4fc861cd0820e8a48136fc0ddcf2559ba30653e0ba4e08c43",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 234
     },
     {
       "keyon_iop_cycle": 21505,
@@ -353,7 +446,10 @@
       "equal_samples": 354,
       "first_reference_nonzero": 28,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "deab51059e1723939bed9fd69e0c1b1ccf2da86df33a596cef7f306e063f21fe",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 228
     },
     {
       "keyon_iop_cycle": 22273,
@@ -363,7 +459,10 @@
       "equal_samples": 353,
       "first_reference_nonzero": 29,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "7f06032436039c140e4f484222741e3da56e7af6add16bd35a3970d9d7b89c4f",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 222
     },
     {
       "keyon_iop_cycle": 23041,
@@ -373,7 +472,10 @@
       "equal_samples": 352,
       "first_reference_nonzero": 30,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "55a37c0175ab8cb77a7b18f353b5b7ddfa98df0f16960690620cdcb98e2a4958",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 216
     },
     {
       "keyon_iop_cycle": 23809,
@@ -383,7 +485,10 @@
       "equal_samples": 351,
       "first_reference_nonzero": 31,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "7d415a8b960c1e433c25227e6e574b9e1293a60e431a5f39560d5aa3b8dce244",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 210
     },
     {
       "keyon_iop_cycle": 24575,
@@ -393,7 +498,10 @@
       "equal_samples": 351,
       "first_reference_nonzero": 31,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "7d415a8b960c1e433c25227e6e574b9e1293a60e431a5f39560d5aa3b8dce244",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 210
     },
     {
       "keyon_iop_cycle": 24576,
@@ -403,7 +511,10 @@
       "equal_samples": 350,
       "first_reference_nonzero": 32,
       "first_native_nonzero": 0,
-      "max_channel_error": 28551
+      "max_channel_error": 28551,
+      "reference_ring_ram_sha256": "b31d5f5d741f9fe83faba325e23406b46bdbd46c0db0718f8bed600f556529f8",
+      "native_before_ring_ram_sha256": "8b0acd27cc92d84d7417085b8462ec080e40f23af4cd17fbe642948c407765d4",
+      "ring_ram_words_different_before": 192
     },
     {
       "keyon_iop_cycle": 24577,
@@ -413,7 +524,10 @@
       "equal_samples": 384,
       "first_reference_nonzero": 32,
       "first_native_nonzero": 32,
-      "max_channel_error": 0
+      "max_channel_error": 0,
+      "reference_ring_ram_sha256": "b31d5f5d741f9fe83faba325e23406b46bdbd46c0db0718f8bed600f556529f8",
+      "native_before_ring_ram_sha256": "d8a43760239ecb5fe8dc8ddd4d3d8fd48eb773c55f54355ce5cb53617417ba8f",
+      "ring_ram_words_different_before": 396
     },
     {
       "keyon_iop_cycle": 25345,
@@ -423,13 +537,16 @@
       "equal_samples": 381,
       "first_reference_nonzero": 33,
       "first_native_nonzero": 32,
-      "max_channel_error": 12492
+      "max_channel_error": 12492,
+      "reference_ring_ram_sha256": "c90dafef3a459af50939f2cd2c375de008b422feebd9c1401da9355c2eafbc85",
+      "native_before_ring_ram_sha256": "d8a43760239ecb5fe8dc8ddd4d3d8fd48eb773c55f54355ce5cb53617417ba8f",
+      "ring_ram_words_different_before": 390
     }
   ],
   "matched_before": 4,
   "total_cases": 39,
   "worst_keyon_advance_samples": 32,
-  "production_fix_applied": false,
+  "production_fix_applied": true,
   "reproduce": "python3 scripts/spu2_pcm_reference.py --out build/spu2-pcm-new-audit",
   "gate": "Add --require-match to return failure while any whole-waveform comparison differs.",
   "report": "games/ncaa11/spu2-sample-clock-audit.json",
@@ -449,5 +566,98 @@
     "Full-game timestamped register/DMA trace replay",
     "Real-game rendering/input revalidation and native/browser performance"
   ],
-  "capture_script_sha256": "533e4a4f7f32639ae4f2735c2373473de04768336b6bdd169bd7c62a918106c5"
+  "capture_script_sha256": "a45593933af506f5e47ec69943bdb07397da83ffe20486508c990eb6e3ad8253",
+  "prototype_history": {
+    "matches": 39,
+    "qualified": false,
+    "changes": [
+      "Mixer batch size32to1",
+      "Ignore a stale scheduled tick when now precedes the current deadline",
+      "Flush all due sample ticks before an MMIO access"
+    ],
+    "remaining_at_prototype": [
+      "Legacy snapshot migration and semantic snapshot version marker",
+      "DAC/ADMA ring phase against independent RAM captures",
+      "DMA completion/IRQ timing, effects and noise/modulation across MMIO",
+      "Full-game timestamped register/DMA trace replay",
+      "Real-game rendering/input revalidation and native/browser performance"
+    ]
+  },
+  "current_snapshot_version": 16,
+  "native_audio_source_after_sha256": "72eaa759fd37e0bdfc1cc5302b6cd638c972ee2d267bfc63c0f21f429af9691b",
+  "reference_runner_after_sha256": "224dcc7d091427b3bfc6d78e45e966220b49c292dbc18ad0141a8bd9a632230f",
+  "native_after_runner_sha256": "d5ec68fe38a2724b1fffc50041034233a8fc678615ed83abb67fe6324ca51e84",
+  "integrated_pcm_cases_exact": 39,
+  "integrated_ring_ram_cases_exact": 39,
+  "independent_ring_words_per_case": 8192,
+  "current_ctest_groups": 70,
+  "after_source_hashes": {
+    "runtime/include/ps2/state_file.hpp": "5e751fbdc4e8512cdd50f9b3819bd0456fd15110ba19554916ad341c800b4eba",
+    "runtime/src/iop/spu2.cpp": "72eaa759fd37e0bdfc1cc5302b6cd638c972ee2d267bfc63c0f21f429af9691b",
+    "runtime/src/iop/spu2.hpp": "05aad6d4f8c37ebaf11b0ab9346dedf2edea94f0bbe54ae6124c10acadfab47f",
+    "runtime/src/iop/kernel.cpp": "75c92bc25827372c911112696c58dda19080c19b51ce153685de1955a165db0a",
+    "web/shell.html": "e37a81e35eb773d1e1f38bc5d47efc1b1d6857c3adb0369bcb2c05130a3cae06",
+    "scripts/test_web_state.mjs": "e04abe6b1b4a2f59ee49be9229ca958e2596a0b5835f2799a562a98d446a4cf2",
+    "scripts/spu2_pcm_reference.py": "a45593933af506f5e47ec69943bdb07397da83ffe20486508c990eb6e3ad8253",
+    "tests/reference/spu2_pcm_capture.inc": "49e06ec82b47d7634c2760d76e5556e8eaa9ae91c6ea15500c5749a820df017a",
+    "tests/reference/spu2_pcm_native.cpp": "f2337b935bb4e4293d1ee78077891f5d882e44ff06f4a685f6fefc4a0f14c811",
+    "tests/spu2_sample_state_test.cpp": "dc6e006692dd6614b626a5ba8a2adbaa9afce6b49768f3ccf0c370d00a7b5667",
+    "tests/spu2_sample_clock_test.py": "85657377f7a0b9230d626b1ea1fa92b2097eef1d0c31f731c9a97d20457ec21a",
+    "tests/spu2_legacy_audio_test.cpp": "7cedac7360112cda35536aaf8ba9444d10d443381c60159a1650e000f0ddcdca",
+    "CMakeLists.txt": "bd37537724137612b8cdacf0861fbb6b62ee1d50f63c4d20a351ba9fa5a174ea",
+    "tests/spu2_envelope_clock_test.cpp": "8a4b3ed806c4daaf25d7b7d5f834a5f1b982203ffc78738d2258083af56c37a0",
+    "tests/spu2_envelope_test.cpp": "d8c61faf8924923a00e85a3511f5a99fd289b7e7569d0f3a89fc7e22ea69bb05",
+    "tests/spu2_gaussian_test.cpp": "ce1f76148e2c823b2aed7d9c0e972f859997d28a26dd870e20f79aac3d7c9827",
+    "tests/spu2_modulation_test.cpp": "ec4297315973ae9ac5ce1e0af1d4ab4f7f6c190798453a743ec5970b366f3a05",
+    "tests/spu2_reverb_test.cpp": "e8efae9700918ed7721c0cba13e31c4d8488f470681cf5d44947c8cdf74da725",
+    "tests/spu2_routing_test.cpp": "469653b4ca8635383267301020f19fcf46eb4fc824d2fdddfea2a033ea0ae155",
+    "tests/spu2_sweep_test.cpp": "d813f1fc67e82372c7bd8f3b3c06af7102f8bff8eab0f1a3f67ba3003a0c94d2",
+    "host/main.cpp": "79c00233fbe438d01d91dc830c669b113d80bf2a14bec5f41f8bd5e8c61382e8"
+  },
+  "legacy_counter_fixtures": {
+    "producer": "Baseline pre-sample-clock runtime91c1c86, version9 IOP wire export, same explicit elapsed-counter64 construction as previous regression; verified by its old-runtime reader.",
+    "fixtures": [
+      {
+        "path": "tests/fixtures/spu2-legacy-v9.sweep-core0.state.gz",
+        "sha256": "5ce25300f5add69702a6a548976123cab133332b9ee4c1371b83a7e68380dbba",
+        "raw_sha256": "01cf621af24b80786b503941ef5c0bc3d562cf542940b04ba1ea2c200b317cfc",
+        "raw_bytes": 4211943,
+        "version": 9,
+        "core": 0,
+        "kind": "sweep"
+      },
+      {
+        "path": "tests/fixtures/spu2-legacy-v9.master-core0.state.gz",
+        "sha256": "b2b607bfadf77cecd1474e7684694752f7c1797f429e5756fce59b4f6364a17c",
+        "raw_sha256": "1b8351fb95f64c89d75a4f1a9aefc7eba3407fc6cedc195422b05373472663fb",
+        "raw_bytes": 4211943,
+        "version": 9,
+        "core": 0,
+        "kind": "master"
+      },
+      {
+        "path": "tests/fixtures/spu2-legacy-v9.sweep-core1.state.gz",
+        "sha256": "50c83c4082524221659749945a083f00cfebbba2d5b178db310563961e45ab12",
+        "raw_sha256": "b790bf84409765dc1b436e9d87228a9fcfa95461a3cebbb24157b8911d1e6a1f",
+        "raw_bytes": 4211943,
+        "version": 9,
+        "core": 1,
+        "kind": "sweep"
+      },
+      {
+        "path": "tests/fixtures/spu2-legacy-v9.master-core1.state.gz",
+        "sha256": "ac0a5d94eed1b16bf8bcce459ceb06eda78f9e2b39627dbb09e9470827862802",
+        "raw_sha256": "ad8a2c5ef89f09b253d5d4f9d6fea6b675c1d2e7b353e65f12a8c3f282da4ddf",
+        "raw_bytes": 4211943,
+        "version": 9,
+        "core": 1,
+        "kind": "master"
+      }
+    ]
+  },
+  "qualification_remaining": [
+    "Independent timestamped full-game SPU2 MMIO/DMA replay, including AutoDMA, effects and IRQ timing",
+    "Console/device PCM qualification and unlocked interactive play",
+    "Broader independent rendering coverage before modern art production"
+  ]
 }

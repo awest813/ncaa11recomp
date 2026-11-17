@@ -580,6 +580,7 @@ void call_hle(Cpu &c, std::uint32_t id) {
 void reset() {
     hw::reset();
     kernel::boot();
+    spu2::start_clock();
 }
 
 std::uint64_t cycles() { return kernel::g_now; }

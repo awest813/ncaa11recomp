@@ -1,12 +1,12 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "spu2_test_setup.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
-#include <cstring>
 #include <vector>
 
 namespace {
@@ -97,9 +97,9 @@ int main() {
         ++cases;
         // A partial clock and its current gain both survive a new snapshot.
         start(core); direct(reg, 4096); write(reg, 0x8048); capture();
-        ps2::state::Writer saved; saved.set_version(12); ps2::iop::state(saved);
+        ps2::state::Writer saved; saved.set_version(ps2::state::kFileVersion); ps2::iop::state(saved);
         const auto expected = capture(); capture();
-        ps2::state::Reader restored(saved.out.data(), saved.out.size()); restored.set_version(12); ps2::iop::state(restored);
+        ps2::state::Reader restored(saved.out.data(), saved.out.size()); restored.set_version(ps2::state::kFileVersion); ps2::iop::state(restored);
         if (capture() != expected) { fail("snapshot clock/gain", core, master); return 1; }
         ++cases;
         // No key-on is required to advance volume sweeps. The frozen rate must
@@ -108,31 +108,6 @@ int main() {
         if (current(live) != 4544) { fail("inactive clock", core, master); return 1; }
         direct(reg, 1234); write(reg, 0x807F); capture(65536);
         if (current(live) != 1234) { fail("frozen clock", core, master); return 1; }
-        ++cases;
-    }
-    for (unsigned core : {0u, 1u}) {
-        // Construct the legacy elapsed-tick wire representation from a known
-        // half-clock state. The unique POD pair identifies only that voice's
-        // sweep state; the old elapsed count is 64, not the new Q15 value 16384.
-        start(core, false); direct(core * 0x400, 24576); write(core * 0x400, 0x8048); capture();
-        ps2::state::Writer legacy; legacy.set_version(9); ps2::iop::state(legacy);
-        const std::array<std::int32_t, 2> pair = {16384, 24576};
-        const auto *pattern = reinterpret_cast<const std::uint8_t *>(pair.data());
-        auto found = std::search(legacy.out.begin(), legacy.out.end(), pattern, pattern + sizeof pair);
-        if (found == legacy.out.end() || std::search(found + sizeof pair, legacy.out.end(), pattern, pattern + sizeof pair) != legacy.out.end()) return 1;
-        const std::int32_t old_elapsed = 64; std::memcpy(&*found, &old_elapsed, sizeof old_elapsed);
-        ps2::state::Reader reader(legacy.out.data(), legacy.out.size()); reader.set_version(9); ps2::iop::state(reader);
-        capture(32); if (current(core * 0x400 + 0xC) != 24576) return 1;
-        capture(32); if (current(core * 0x400 + 0xC) != 24583) return 1;
-        ++cases;
-        // Old master sweep states had no current level or clock. Migration
-        // starts from the full gain rendered by that runtime; fixed gains keep
-        // their actual programmed value. Exact old sweep history is unavailable.
-        write(control(core, true), 0xA02C); direct(control(core, true) + 2, 8192);
-        ps2::state::Writer old_master; old_master.set_version(9); ps2::iop::state(old_master);
-        ps2::state::Reader old_reader(old_master.out.data(), old_master.out.size()); old_reader.set_version(9); ps2::iop::state(old_reader);
-        if (current(actual(core, true)) != 32767 || current(actual(core, true) + 2) != 8192) return 1;
-        capture(); if (current(actual(core, true)) != 32767 - 64 * 8) return 1;
         ++cases;
     }
     std::printf("%u scheduled SPU2 voice/master sweep PCM, phase, inactive clock, readback and snapshot cases passed\n", cases);

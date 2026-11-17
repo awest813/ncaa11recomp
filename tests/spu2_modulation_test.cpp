@@ -1,6 +1,7 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "spu2_test_setup.hpp"
 #include <algorithm>
 #include <array>
@@ -62,7 +63,7 @@ void setup(unsigned core, const ModulationCase &test, unsigned first = 0) {
 struct Memory : ps2::state::Stream {
     std::vector<unsigned char> data;
     std::size_t cursor = 0;
-    explicit Memory(bool save, unsigned version = 13) : Stream(save) { set_version(version); }
+    explicit Memory(bool save, unsigned version = ps2::state::kFileVersion) : Stream(save) { set_version(version); }
     void bytes(void *value, std::size_t size) override {
         if (saving()) {
             const auto *p = static_cast<unsigned char *>(value);
@@ -127,11 +128,14 @@ int main() {
         // Version 12 has neither LFSR nor OutX; appending the new fields must
         // preserve its byte layout and loading must clear unavailable history.
         Memory old(true, 12); ps2::iop::state(old);
-        if (saved.data.size() != old.data.size() + 208) return 1;
+        // Version13 adds208 bytes of noise/OutX; version16 adds134 bytes
+        // for the ring cursor and partially delivered host-output block.
+        if (saved.data.size() != old.data.size() + 208 + 134) {
+            std::fprintf(stderr, "SPU2 version16 extension has an unexpected size\n"); return 1;
+        }
         Memory legacy(false, 12); legacy.data = old.data; ps2::iop::state(legacy);
         if (legacy.cursor != legacy.data.size()) return 1;
         Memory migrated(true); ps2::iop::state(migrated);
-        // Noise/OutX is the final SPU2 component extension, before IOP tail.
         // Re-saving twice after a legacy load must initialize it identically.
         capture(32);
         legacy.cursor = 0; ps2::iop::state(legacy);

@@ -2,6 +2,7 @@
 #include "iop/spu2.hpp"
 #include "spu2_test_setup.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -82,10 +83,10 @@ int main() {
         // must retain the queued samples, predictor and fractional position.
         start(core, 0xE01); capture(64);
         ps2::state::Writer current;
-        current.set_version(12); ps2::iop::state(current);
+        current.set_version(ps2::state::kFileVersion); ps2::iop::state(current);
         const auto expected = capture(64);
         ps2::state::Reader reader(current.out.data(), current.out.size());
-        reader.set_version(12); ps2::iop::state(reader);
+        reader.set_version(ps2::state::kFileVersion); ps2::iop::state(reader);
         if (capture(64) != expected) { std::fprintf(stderr, "snapshot lost decoder FIFO\n"); return 1; }
         ++cases;
     }

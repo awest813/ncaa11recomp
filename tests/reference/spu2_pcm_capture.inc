@@ -33,6 +33,10 @@ static int spu2_reference_main(const char *output, unsigned keyon) {
     write(0,0x3FFF);write(2,0x2000);write(4,0x1000);write(6,0x00FF);write(8,0x1FC0);write(0x1C0,0);write(0x1C2,0x4000);
     psxRegs.cycle=keyon;write(0x1A0,1);
     for(unsigned sample=keyon/768+1;sample<=384;++sample){psxRegs.cycle=sample*768;TimeUpdate(psxRegs.cycle);}
+    if (const char *path=std::getenv("SPU2_REFERENCE_RAM")) {
+        auto *ram=std::fopen(path,"wb"); if(!ram) return 15;
+        std::fwrite(_spu2mem,sizeof(short),0x2000,ram); std::fclose(ram);
+    }
     std::fclose(reference_pcm);reference_pcm=nullptr;
     std::printf("independent SPU2 samples %u keyon IOP cycle %u\n",reference_samples,keyon);
     SPU2::Close();VMManager::Internal::CPUThreadShutdown();

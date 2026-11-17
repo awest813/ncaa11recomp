@@ -1,6 +1,7 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "spu2_test_setup.hpp"
 #include "spu2_envelope_clock_golden.hpp"
 #include <cstdio>
@@ -60,16 +61,16 @@ int main() {
                 if (!check(core, test, batch++, event.level, event.pcm[core], capture(32), 32)) return 1;
                 ++cases;
                 if (batch == 3 && test % 37 == 0) {
-                    ps2::state::Writer saved; saved.set_version(14); ps2::iop::state(saved);
+                    ps2::state::Writer saved; saved.set_version(ps2::state::kFileVersion); ps2::iop::state(saved);
                     ps2::state::Writer legacy; legacy.set_version(13); ps2::iop::state(legacy);
-                    ps2::state::Writer unchanged; unchanged.set_version(14); ps2::iop::state(unchanged);
+                    ps2::state::Writer unchanged; unchanged.set_version(ps2::state::kFileVersion); ps2::iop::state(unchanged);
                     if (saved.out != unchanged.out) { std::fprintf(stderr, "legacy export mutated live envelope clock\n"); return 1; }
                     const auto expected = capture(96);
                     ps2::state::Reader restored(saved.out.data(), saved.out.size());
-                    restored.set_version(14); ps2::iop::state(restored);
+                    restored.set_version(ps2::state::kFileVersion); ps2::iop::state(restored);
                     if (capture(96) != expected) { std::fprintf(stderr, "snapshot lost fractional envelope progress\n"); return 1; }
                     ps2::state::Reader rewind(saved.out.data(), saved.out.size());
-                    rewind.set_version(14); ps2::iop::state(rewind);
+                    rewind.set_version(ps2::state::kFileVersion); ps2::iop::state(rewind);
                     ++cases;
                 }
             }

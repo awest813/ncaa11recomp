@@ -7,34 +7,58 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
-## Independent audio timing: known batch error
+## Sample-clock audio integrated
 
-The first independent raw SPU2 PCM corpus covers **39 timed key-on cases** with
-one synthetic looping ADPCM voice. All 19 DSP/register source files match the
-pinned PCSX2 v2.8.2 archive. The separate runner changes only its host setup and
-captures signed 16-bit output before the host DC filter; DSP code is unchanged.
-Every waveform uses a fixed 768-IOP-cycle sample clock, with no similarity-based
-alignment. The initial key-on-at-zero waveform matches native exactly.
+SPU2 now advances one hardware sample every **768 IOP cycles**, starting at IOP
+reset. Register/DMA accesses render due samples before applying the access;
+stale queued jobs cannot duplicate a sample. Device delivery remains in
+**32-frame blocks**. An explicit ring cursor corrects the previous capture-RAM
+phase. The independent corpus improves from **4/39 to 39/39 exact PCM cases**;
+all 39 **16 KiB DAC/voice ring captures** also match the pinned PCSX2 core.
+The former batch could start a voice up to 32 samples early. All 19 independent
+SPU2 source files match the v2.8.2 archive; the reference hook captures raw output
+before host filtering and leaves DSP/register/DMA code unchanged.
 
-Current production matches **4/39 cases**. A key-on inside a 32-sample mixer
-batch affects earlier samples in that batch, advancing the start by up to
-**32 samples (0.667 ms)**. A private prototype clocks individual samples,
-flushes due ticks before MMIO and ignores stale scheduled jobs; it matches
-**39/39 waveforms** exactly. That prototype is **not in the launcher**. Legacy
-saves, DAC/ADMA ring phase, interrupts, reverb/modulation, full-game register/DMA
-traces and performance need qualification before applying it. The overall audio
-accuracy gate remains open.
+All **70 CTest groups pass**, including a checkpoint with 17 rendered frames
+pending delivery, continuation across ring wrap, invalid cursor/count rejection,
+and retained legacy audio fixtures. Snapshot format **16** adds 134 bytes for
+the cursor and pending PCM block. Four version 9 IOP-wire counter fixtures come
+from the preserved before-runtime with the prior regression's explicit elapsed
+counter conversion, and are verified by its reader. Existing version 8/10/13
+fixtures retain their next audible windows. Imported old batches catch up from
+saved DSP state; their historical MMIO traffic is unavailable.
 
-Reproduce with `python3 scripts/spu2_pcm_reference.py --out build/spu2-new-audit`
-after preparing the existing reference and native test builds; `--require-match`
-turns remaining mismatches into a failed gate. The known-failure corpus is an
-audit, not a passing production CTest. See
-[independent PCM evidence](../tests/fixtures/spu2-pcm-reference.json) and private
-`games/ncaa11/spu2-sample-clock-audit.json`. The current 68-test production result
-and ISO-only package below remain the last accepted build. Modern art and 720p
-menu production remain behind the fidelity gates.
+The strict-EE 1,200-field NCAA replay/photo flow preserves all four images while
+its PCM changes with the timing correction. Its 960,960 stereo frames match an
+interpreter-only control exactly. A new checkpoint preserves field 87421 and
+6,400 following PCM frames against uninterrupted play. The isolated cards remain
+unchanged; this route reaches the photo-save confirmation, not a saved photo.
 
-## Runtime stop reporting and current launcher
+Five saved-view GS input streams remain byte-exact. Their 35 independent samples
+retain **99.0472–99.9993%** agreement within two RGB levels. A fresh cold replay
+retains **99.9295–100%** across four samples. Ordinary native execution matches
+all 44 current capture images and their PCM. These are still sampled renderer
+comparisons, including snapshot-initialized VRAM for saved views.
+
+An isolated GPU-fenced ABBA series measures **8.9890 ms/field before** and
+**9.0068 after**, with 60 warmup and 600 timed fields per trial. The small
+difference does not establish a meaningful performance change. This headless
+measurement excludes window/device presentation. CUA revalidated that the Mac
+is locked; interactive qualification remains open.
+
+The current unpublished ISO-only launcher is
+`build/deploy-ncaa11-sample-clock/public`, archived as
+`build/ncaa11-launcher-sample-clock.tar.gz` (17,155,852 bytes; SHA-256
+`252d57ab50abf8bd9bdf2f061bb030390efa81e20a22b6bcff13ed4b335c79e1`). The 161-byte preload, manifest/gzip bytes,
+exact archive contents, headers, MIME types and game-file 404 checks pass. Built
+HTML accepts format 16 and legacy 15 and rejects future format 17.
+
+See [independent PCM evidence](../tests/fixtures/spu2-pcm-reference.json) and
+`games/ncaa11/spu2-sample-clock-audit.json`. Independent full-game SPU2 register/DMA
+replay, device/console qualification and broader rendering coverage remain open;
+modern logo/uniform art and menu upscaling remain later work.
+
+## Runtime stop reporting and prior launcher
 
 All **68 CTest groups pass**. Runtime failures now return process status 1;
 frame limits, normal guest Exit and window close return 0. Scheduled quick-save

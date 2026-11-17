@@ -1,6 +1,7 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "spu2_test_setup.hpp"
 #include <algorithm>
 #include <array>
@@ -130,12 +131,12 @@ int main() {
     start(0, 0);
     write(0x598, 8); write(0x790, 0x4000);
     ps2::state::Writer saved;
-    saved.set_version(12); ps2::iop::state(saved);
+    saved.set_version(ps2::state::kFileVersion); ps2::iop::state(saved);
     const auto expected = capture();
     write(0x598, 0); write(0x760, 0);
     if (!stereo(capture(), 0, 0, "changed routing before restore")) return 1;
     ps2::state::Reader reader(saved.out.data(), saved.out.size());
-    reader.set_version(12); ps2::iop::state(reader);
+    reader.set_version(ps2::state::kFileVersion); ps2::iop::state(reader);
     if (capture() != expected) { std::fprintf(stderr, "snapshot failed to restore routing/gains\n"); return 1; }
     ++cases;
     std::printf("%u scheduled SPU2 voice/bus gates, capture, cascaded cores and DMA gain cases passed\n", cases);

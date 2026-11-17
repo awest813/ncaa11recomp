@@ -21,6 +21,7 @@
 *.state
 *.state.gz
 !/tests/fixtures/spu2-legacy-v8.state.gz
+!/tests/fixtures/spu2-legacy-v9.*.state.gz
 !/tests/fixtures/spu2-legacy-v10.state.gz
 !/tests/fixtures/spu2-legacy-v13.state.gz
 !/tests/fixtures/video-cadence-v14-ntsc.state.gz

@@ -27,7 +27,7 @@ void start(unsigned core) {
     write(base + 6, 0x00FF); write(base + 8, 0x1FC0);
     write(base + 0x1C0, 0); write(base + 0x1C2, 0x4000);
     write(base + 0x1A0, 1);
-    run(768ull * 64 * 8);
+    run(768ull * 64 * 8 + 8); // Deliver the warm-up block before attaching the release sink.
 }
 }
 

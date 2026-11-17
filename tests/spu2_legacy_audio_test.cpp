@@ -34,5 +34,20 @@ int main() {
             std::fprintf(stderr, "version %u migration changed the next 64 stereo samples\n", version); return 1;
         }
     }
-    std::puts("Actual version 8/10/13 synthetic snapshots retain their audible sample windows and envelope timing");
+    for (unsigned core : {0u, 1u}) {
+        const auto load = [core](const char *kind) {
+            ps2::iop::reset();
+            const auto bytes = read_fixture(9, (std::string(kind) + "-core" + std::to_string(core) + ".state").c_str());
+            ps2::state::Reader reader(bytes.data(), bytes.size()); reader.set_version(9); ps2::iop::state(reader);
+        };
+        const auto advance = [](unsigned samples) { ps2::iop::run(768ull * samples * 8 + 8); };
+        const auto current = [](unsigned reg) { return static_cast<std::int16_t>(ps2::iop::spu2::read(reg, 2)); };
+        load("sweep");
+        advance(32); if (current(core * 0x400 + 0xC) != 24576) return 2;
+        advance(32); if (current(core * 0x400 + 0xC) != 24583) return 3;
+        load("master");
+        if (current(0x770 + core * 0x28) != 32767 || current(0x772 + core * 0x28) != 8192) return 4;
+        advance(64); if (current(0x770 + core * 0x28) != 32767 - 64 * 8) return 5;
+    }
+    std::puts("Actual version8/9/10/13 snapshots retain audible windows, elapsed sweep clocks and master migration");
 }

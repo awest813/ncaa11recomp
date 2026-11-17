@@ -24,7 +24,8 @@ namespace {
 constexpr std::uint32_t kRamWords = 1u << 20;
 constexpr std::uint32_t kRamMask = kRamWords - 1;
 constexpr std::uint64_t kCyclesPerSample = 768;
-constexpr unsigned kBatch = 32;
+constexpr unsigned kBatch = 1;
+constexpr unsigned kOutputFrames = 32;
 constexpr unsigned kInputFrames = 512;
 constexpr std::uint32_t kInputBase[2] = {0x2000u, 0x2400u};
 constexpr unsigned kSpuLine = 9;
@@ -180,6 +181,9 @@ bool g_record = false;
 std::function<void(const std::int16_t *, std::size_t)> g_sink;
 std::uint64_t g_next_tick = 0;
 bool g_tick_pending = false;
+std::uint16_t g_ring_position = 0;
+std::int16_t g_output[kOutputFrames * 2] = {};
+std::uint32_t g_output_frames = 0;
 
 void check_irq(std::uint32_t address, std::uint32_t words) {
     for (Core &k : g_cores) {
@@ -441,9 +445,9 @@ void render_reverb(int c, const std::int32_t *input, std::int32_t *output) {
 
 // Each core streams every sample into fixed rings in SPU RAM, per core c at c*0x800: input L/R (core 1's input is core 0's
 // output), voice 1, voice 3; at 0x1000+c*0x800: dry L/R, wet L/R. Those writes trip IRQA, and some games (Burnout 3:
-// IRQA 0x400) use that as their audio clock. One range check per ring per batch keeps it cheap.
+// IRQA 0x400) use that as their audio clock. Each write follows the sample clock.
 void write_rings(int core, const std::int16_t (*rings)[kBatch]) {
-    const auto pos = static_cast<std::uint32_t>(g_next_tick / (kBatch * kCyclesPerSample) % (kRingWords / kBatch) * kBatch);
+    const auto pos = g_ring_position;
     for (std::uint32_t r = 0; r < 8; ++r) {
         const std::uint32_t at = (r < 4 ? 0u : 0x1000u) + core * 0x800u + (r & 3u) * kRingWords + pos;
         for (unsigned n = 0; n < kBatch; ++n) g_ram[at + n] = static_cast<std::uint16_t>(rings[r][n]);
@@ -452,6 +456,8 @@ void write_rings(int core, const std::int16_t (*rings)[kBatch]) {
 }
 
 void tick() {
+    // An MMIO access can catch up before its queued job is dispatched.
+    if (!g_tick_pending || kernel::now() < g_next_tick) return;
     std::int16_t out[kBatch * 2];
     std::int32_t sum[2][kBatch][2] = {};
     std::int16_t rings[2][8][kBatch] = {};
@@ -547,8 +553,14 @@ void tick() {
     if (count && ++ticks % 15000 == 0)
         std::fprintf(stderr, "[spu2] %.1f voices per batch (attack %.1f decay %.1f sustain %.1f release %.1f)\n", static_cast<double>(active) / ticks,
                      static_cast<double>(phases[1]) / ticks, static_cast<double>(phases[2]) / ticks, static_cast<double>(phases[3]) / ticks, static_cast<double>(phases[4]) / ticks);
-    if (g_record) g_audio.insert(g_audio.end(), out, out + kBatch * 2);
-    if (g_sink) g_sink(out, kBatch);
+    g_output[g_output_frames * 2] = out[0];
+    g_output[g_output_frames * 2 + 1] = out[1];
+    if (++g_output_frames == kOutputFrames) {
+        if (g_record) g_audio.insert(g_audio.end(), g_output, g_output + kOutputFrames * 2);
+        if (g_sink) g_sink(g_output, kOutputFrames);
+        g_output_frames = 0;
+    }
+    g_ring_position = (g_ring_position + 1u) & (kRingWords - 1u);
     feed_input(0);
     feed_input(1);
     g_next_tick += kBatch * kCyclesPerSample;
@@ -556,9 +568,14 @@ void tick() {
 }
 
 void keep_ticking() {
-    if (g_tick_pending) return;
+    if (g_tick_pending) {
+        // Register and DMA accesses at a sample boundary observe that sample
+        // before applying the write, matching the console-clock ordering.
+        while (g_next_tick <= kernel::now()) tick();
+        return;
+    }
     g_tick_pending = true;
-    g_next_tick = kernel::now() + kBatch * kCyclesPerSample;
+    g_next_tick = (kernel::now() / kCyclesPerSample + 1u) * kCyclesPerSample;
     kernel::schedule(g_next_tick, kernel::Job{kernel::kJobSpuTick});
 }
 
@@ -760,7 +777,12 @@ void reset() {
     g_record = std::getenv("PS2_DUMP_AUDIO") != nullptr;
     g_next_tick = 0;
     g_tick_pending = false;
+    g_ring_position = 0;
+    std::memset(g_output, 0, sizeof g_output);
+    g_output_frames = 0;
 }
+
+void start_clock() { keep_ticking(); }
 
 std::uint16_t *ram() { return g_ram.data(); }
 
@@ -926,7 +948,8 @@ void state(ps2::state::Stream &s) {
     if (s.version() >= 12) { s.pod(g_effects); s.pod(g_effect_clock); }
     else if (s.loading()) {
         for (auto &fx : g_effects) fx = ReverbState{};
-        g_effect_clock = g_next_tick >= kBatch * kCyclesPerSample ? static_cast<std::uint32_t>(g_next_tick / kCyclesPerSample - kBatch) : 0;
+        constexpr auto legacy_frames = 32u;
+        g_effect_clock = g_next_tick >= legacy_frames * kCyclesPerSample ? static_cast<std::uint32_t>(g_next_tick / kCyclesPerSample - legacy_frames) : 0;
     }
     if (s.version() >= 13) { s.pod(g_noise); s.pod(g_voice_output); }
     else if (s.loading()) {
@@ -934,6 +957,26 @@ void state(ps2::state::Stream &s) {
         // historical LFSR/OutX state cannot be recovered.
         for (auto &noise : g_noise) noise = NoiseState{};
         std::memset(g_voice_output, 0, sizeof g_voice_output);
+    }
+    if (s.version() >= 16) {
+        s.pod(g_ring_position);
+        s.pod(g_output_frames);
+        s.pod(g_output);
+        if (s.loading() && (g_ring_position >= kRingWords || g_output_frames >= kOutputFrames))
+            throw std::runtime_error("invalid SPU2 sample-clock state");
+    } else if (s.loading()) {
+        // Legacy states rendered whole32-frame blocks at their final deadline.
+        // Retain their pending audible window and next ring write location.
+        // Some imported sample deadlines precede now; catch them up once using
+        // the saved DSP state, since their historical MMIO traffic is absent.
+        constexpr auto legacy_cycles = 32u * kCyclesPerSample;
+        g_ring_position = static_cast<std::uint16_t>((g_next_tick / legacy_cycles * 32u) & (kRingWords - 1u));
+        g_output_frames = 0;
+        std::memset(g_output, 0, sizeof g_output);
+        if (g_tick_pending) {
+            g_next_tick = g_next_tick >= 31u * kCyclesPerSample ? g_next_tick - 31u * kCyclesPerSample : 0;
+            kernel::schedule(g_next_tick, kernel::Job{kernel::kJobSpuTick});
+        } else keep_ticking();
     }
     if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
         for (int c = 0; c < 2; ++c) {

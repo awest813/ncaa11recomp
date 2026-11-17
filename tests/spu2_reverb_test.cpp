@@ -1,6 +1,7 @@
 #include "iop/iop.hpp"
 #include "iop/spu2.hpp"
 #include "ps2/state.hpp"
+#include "ps2/state_file.hpp"
 #include "spu2_test_setup.hpp"
 #include <array>
 #include <cstdint>
@@ -113,11 +114,11 @@ int main() {
     }
     for (unsigned core : {0u, 1u}) {
         ReverbCase test{core, 0, 1, 0, 0, 1, 0, {}}; setup(test); capture(64);
-        ps2::state::Writer saved; saved.set_version(12); ps2::iop::state(saved);
+        ps2::state::Writer saved; saved.set_version(ps2::state::kFileVersion); ps2::iop::state(saved);
         const auto expected = capture(256);
         // Desynchronize coefficients and both FIR histories before restoring.
         write(0x774 + core * 0x28, 0); capture(64);
-        ps2::state::Reader reader(saved.out.data(), saved.out.size()); reader.set_version(12); ps2::iop::state(reader);
+        ps2::state::Reader reader(saved.out.data(), saved.out.size()); reader.set_version(ps2::state::kFileVersion); ps2::iop::state(reader);
         if (capture(256) != expected) { std::fprintf(stderr, "reverb snapshot lost coefficients, phase or FIR history\n"); return 1; }
         ++cases;
         // A read/write in either core's enabled effect area can signal the
