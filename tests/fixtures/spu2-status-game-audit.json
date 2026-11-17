@@ -1,0 +1,1057 @@
+{
+  "snapshot_version": 18,
+  "production_fix_applied": true,
+  "source_hashes": {
+    "runtime/src/iop/spu2.cpp": "ef8a36def81da057815681de1466abbb6cffb103fefedf7ee6ed217e6df7f5d5",
+    "runtime/src/iop/spu2.hpp": "5d0d90416822645746439670e01a525bf5b193a510ef1cd9a0af1149ed6e79e9",
+    "runtime/src/iop/hw.cpp": "25a6b170d6a5e4f1a56a58ecf19fff6b88bf550944e5d824776f651c3b8f1539",
+    "runtime/include/ps2/state_file.hpp": "b102ec1d90b14f04f7d244a6fb92f6e4ffb14b2d8f0fd0d0c7bd645e2451e2b3",
+    "web/shell.html": "ca84f5be5b233d968666bf307bfbbbcdb8cadaab8e996c11bf7810e9c4b8f7bf",
+    "scripts/test_web_state.mjs": "f3ae98e665e507a0374a8e2d45f69c55da25d0529ce70fbeb68846240a65c6e2",
+    "CMakeLists.txt": "c6afb160a4d3a9b59bd5c2a6764b29f03420cda17f8a7fd62ec2c346031436a6",
+    "scripts/spu2_game_audio_audit.py": "d243253f3150b62e31ba9888a2882a0f8a4171bdf448e30a8a6a9650de4735b9",
+    "scripts/spu2_status_reference.py": "8720688d8628f2a789bba607c429391ee5ae65f6e84c3d4db7a6773d494c8641",
+    "tests/reference/spu2_status_sequence.hpp": "10bbaf22274d866ccf9cead650c71b533f996f1e0840540accb66962b79f87b1",
+    "tests/reference/spu2_status_capture.inc": "ef317493191ede0cae67c0bce86d3862c8948755351363f2d169255ed427f284",
+    "tests/reference/spu2_status_native.cpp": "1bec539899a4d4beeccd9e4224f4a9651b9b38e375b91832e9a4f15af141797d",
+    "tests/reference/spu2_dma_legacy_producer.cpp": "1ffb5e033053ed6c5689bf730de867feb18976b33e2bddb0b97fd10db128559c",
+    "tests/spu2_status_reference_test.py": "bcd0e789b394ebe0a5e115ecba4026311323988f6f38a7d845b5afc95e1b049e",
+    "tests/spu2_dma_lifecycle_test.cpp": "01cf3879ba40ca73516254e9b088597fc3c2d9535f5e47d4daed61e3772d9abd",
+    "tests/spu2_dma_legacy_test.py": "2e9c2fac5cb8e29ac7a16ddc8da5fbd7044f0d5490c38703383da4db45014624",
+    "tests/spu2_sample_state_test.cpp": "dc9e9aab98b39b9d46654b148904aaa46069ee76c9159b18b36ddf065283cd2d",
+    "tests/spu2_modulation_test.cpp": "4e0d64371f4b5c13c92ce1ab5eb065a2d23b1667965a1b3f9a5bc12bedc974ab"
+  },
+  "changes": [
+    "Ready status now follows DMA mode and completion; fresh execution no longer invents16 zero reads after core enable. Arbitrary written register bits are retained as in the reference.",
+    "Empty requests complete after24 IOP cycles even without a DMAC callback. Each DMA job carries a saved per-core generation. Stop/replacement invalidates earlier jobs before they can clear the active channel or assert its interrupt.",
+    "Pre18 token0 jobs are checked against remaining ordinary-DMA/refill progress during migration. Historical status is normalized from the older bus state; pending legacy read-count zeros are retained."
+  ],
+  "regressions": {
+    "ctest_groups": 74,
+    "all_pass": true,
+    "ctest_seconds": 77.8,
+    "independent_status_observations": 98,
+    "status_reference": "tests/fixtures/spu2-status-reference.json",
+    "stopped_restarted_and_checkpoint_cases": 4,
+    "legacy17_callback_fixtures": {
+      "schema": 17,
+      "producer_commit": "97616d2",
+      "producer_runtime_sha256": "e1f97dd4ed68b21675036ddd315afe3fd09c8053be918325ac0c047438c0dcc0",
+      "producer_source_sha256": "1ffb5e033053ed6c5689bf730de867feb18976b33e2bddb0b97fd10db128559c",
+      "original_reader_verified": true,
+      "cases": [
+        {
+          "core": 0,
+          "file": "spu2-dma-legacy17-core0.bin.gz",
+          "bytes": 4217149,
+          "sha256": "ffdee2697ab41eef7665705ec7d2729fc622866fe6aa5b13b0151a59db65c833",
+          "raw_sha256": "283e1835f562aef06cf74e8e5e54b735050927624fb2aa1f1828561163cba932"
+        },
+        {
+          "core": 1,
+          "file": "spu2-dma-legacy17-core1.bin.gz",
+          "bytes": 4217149,
+          "sha256": "6fd8bb5d4e8744123ff0783e982e2ba34f1532716c7c9c1e2ab871d66e85c7ca",
+          "raw_sha256": "5e148945d43099e4f4a71b5ea519708bb8dba69ba4306db2dccd09e73989476c"
+        }
+      ]
+    },
+    "original_runtime_controls": [
+      {
+        "test": "spu2_dma_lifecycle",
+        "command": [
+          "/usr/bin/clang++",
+          "-O3",
+          "-DNDEBUG",
+          "-arch",
+          "arm64",
+          "-isysroot",
+          "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
+          "-Wl,-search_paths_first",
+          "-Wl,-headerpad_max_install_names",
+          "CMakeFiles/spu2_dma_lifecycle_test.dir/tests/spu2_dma_lifecycle_test.cpp.o",
+          "-o",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-empty-controls/spu2_dma_lifecycle-before",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-controls/libps2runtime-v17.a",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/third_party/wgpu-native/lib/libwgpu_native.a",
+          "-ldl",
+          "-lpthread",
+          "-lm",
+          "-framework",
+          "Metal",
+          "-framework",
+          "QuartzCore",
+          "-framework",
+          "Foundation",
+          "-framework",
+          "CoreFoundation",
+          "-framework",
+          "IOKit",
+          "-framework",
+          "IOSurface",
+          "-lobjc"
+        ],
+        "runner_sha256": "e4df5dae617f819cdff55e5decfde0b29aac0320415d2ea3176a0a250fa18125",
+        "returncode": 1,
+        "scope": "Current unchanged test input/object linked against preserved97616d2 runtime17."
+      },
+      {
+        "test": "spu2_status_reference",
+        "command": [
+          "/usr/bin/clang++",
+          "-O3",
+          "-DNDEBUG",
+          "-arch",
+          "arm64",
+          "-isysroot",
+          "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
+          "-Wl,-search_paths_first",
+          "-Wl,-headerpad_max_install_names",
+          "CMakeFiles/spu2_status_reference_test.dir/tests/reference/spu2_status_native.cpp.o",
+          "-o",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-empty-controls/spu2_status_reference-before",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-controls/libps2runtime-v17.a",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/third_party/wgpu-native/lib/libwgpu_native.a",
+          "-ldl",
+          "-lpthread",
+          "-lm",
+          "-framework",
+          "Metal",
+          "-framework",
+          "QuartzCore",
+          "-framework",
+          "Foundation",
+          "-framework",
+          "CoreFoundation",
+          "-framework",
+          "IOKit",
+          "-framework",
+          "IOSurface",
+          "-lobjc"
+        ],
+        "runner_sha256": "b1f04be3d42bb024365a5ed085cf18996547c4420b71f4c8c31a55abcb8017bf",
+        "returncode": 0,
+        "scope": "Current unchanged test input/object linked against preserved97616d2 runtime17.",
+        "different_status_observations": 40
+      }
+    ],
+    "legacy_source_reader_verified": true,
+    "independent_adma_cases_retained": 18,
+    "independent_timed_voice_cases_retained": 39
+  },
+  "game_audio": {
+    "scope": "Reset through2400 NTSC fields, START at field1260, title screen through visible main menu. Raw signed16 DAC before host filtering; independent emulator proxy, not console hardware.",
+    "virtual_seconds": 40.04,
+    "reference": {
+      "events": 2611149,
+      "stereo_samples": 1921919,
+      "exact_sample_frames": 1921919,
+      "first_differing_sample": -1,
+      "max_channel_error": 0,
+      "squared_channel_error_sum": 0,
+      "read_events": 684338,
+      "read_mismatches": 0,
+      "dma_events": 3590,
+      "overlapping_reference_dmas": 0,
+      "last_clock": 1476034560,
+      "mismatches_by_register": {}
+    },
+    "event_counts": {
+      "0": 1,
+      "5": 1921919,
+      "1": 1300,
+      "2": 684338,
+      "3": 3590,
+      "255": 1
+    },
+    "nonzero_stereo_frames": 1582898,
+    "channel_rms": 4133.902837537484,
+    "all_consumed_dma_sources_immutable": true,
+    "capture_hashes": {
+      "spu2.trace.gz": "f8477d142d4fa0778a4e00faf6a23eedd0f64839fa85c0745745412b2d7036d5",
+      "native-raw.pcm": "80e5cfd3de0183a8b2772d1b03f164ba07e00aa5a04a66a93080072b6889afce",
+      "reference-raw.pcm": "80e5cfd3de0183a8b2772d1b03f164ba07e00aa5a04a66a93080072b6889afce"
+    },
+    "storage_recovery": {
+      "reason": "Initial final evidence-compression copy failed under ENOSPC; original bytes and completed reference comparison retained. Removed only failed copy, verified archived duplicate stage, resumed and reverified all audio/trace hashes.",
+      "files": [
+        {
+          "path": "build/spu2-status-final-title2400/card.ps2",
+          "sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+          "recovered": 8560640
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_00300.ppm",
+          "sha256": "7aba761fb5a653eddbec7938f07353592db4d006b7deba7dd492356059fd1edb",
+          "recovered": 667648
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_01800.ppm",
+          "sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+          "recovered": 655360
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_02100.ppm",
+          "sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+          "recovered": 655360
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_02400.ppm",
+          "sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+          "recovered": 655360
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_00600.ppm",
+          "sha256": "88d8a560e0a0d6feff3cd28a5258aa428fd19322ff0559dd32e8af067eb3d07c",
+          "recovered": 610304
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_01500.ppm",
+          "sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+          "recovered": 655360
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_01200.ppm",
+          "sha256": "e790fa3aa87f86c6b2d84747192b05ea18ec96bc7a9396baf38972e57c6d7db8",
+          "recovered": 606208
+        },
+        {
+          "path": "build/spu2-status-final-title2400/frames/frame_00900.ppm",
+          "sha256": "dbe831eab9d35f33e346446e009afdf89f8c73262391e2c890ee9964c8dcfab1",
+          "recovered": 606208
+        },
+        {
+          "path": "build/web-ncaa11/libps2runtime.a",
+          "sha256": "36b1e94fb72c5a06047a68eb5fb7aa39fe081c6149f80eb8b81c452bffa23265",
+          "recovered": 41820160
+        },
+        {
+          "path": "build/web-ncaa11/ps2web.wasm",
+          "sha256": "c48dce20dfe9af585d4c1e1160f7aa679f1a4c66e09433fda97b436d631b8759",
+          "recovered": 23183360
+        },
+        {
+          "path": "build/deploy-ncaa11-spu2-status/public/ps2web.wasm",
+          "sha256": "c48dce20dfe9af585d4c1e1160f7aa679f1a4c66e09433fda97b436d631b8759",
+          "recovered": 23183360
+        },
+        {
+          "path": "build/spu2-status-final-title2400/audio.wav",
+          "sha256": "4a5685010f491a180636e9e27171c21673a2a07b58fe5007c26b3f9452b23309",
+          "recovered": 0
+        },
+        {
+          "path": "build/spu2-status-final-title2400/native-raw.pcm",
+          "sha256": "80e5cfd3de0183a8b2772d1b03f164ba07e00aa5a04a66a93080072b6889afce",
+          "recovered": 0
+        },
+        {
+          "path": "build/spu2-status-final-title2400/reference-raw.pcm",
+          "sha256": "80e5cfd3de0183a8b2772d1b03f164ba07e00aa5a04a66a93080072b6889afce",
+          "recovered": 0
+        },
+        {
+          "path": "build/spu2-status-final-title2400/ps2run-spu2-capture",
+          "sha256": "efc41db116269c24a48768b6119e1230cfc673e4a7384ab0abe6e4f833cd9c9d",
+          "recovered": 0
+        },
+        {
+          "path": "build/native-ncaa11/ps2run",
+          "sha256": "9c1291facd66e500ea56e9fc3ca8f9ee76e3662061fb8fe7e4a779931f97a94f",
+          "recovered": 29257728
+        }
+      ],
+      "completed": true
+    },
+    "source_inputs": {
+      "pcsx2/SPU2/ADSR.cpp": "faea787bf4f132aeb111ac646b0ae4da898e160b602c3e3ae0e9f779d1b86ef9",
+      "pcsx2/SPU2/Debug.cpp": "d4e5a3ac0e3be73611f6d8f93a74dd32f209025ff00f7533f227696181ae0bad",
+      "pcsx2/SPU2/Debug.h": "de7d6c30c92e0639a492af1cd965f5d8696e4bdcab524222679a00701f41ed3c",
+      "pcsx2/SPU2/Dma.cpp": "322cd94a54e292a883ce378e147631759e19b0ca6011cf3b065d7420cf9472dc",
+      "pcsx2/SPU2/Dma.h": "275343e44e4c2846606dd3628b4ecf4536f648cdac99824edc75257d4adbba59",
+      "pcsx2/SPU2/Mixer.cpp": "94a43b48c65cd724661ffa29668428d00041bc7e55fd81934315a9dd82220791",
+      "pcsx2/SPU2/ReadInput.cpp": "72adb34a7f789df24576851f5df45a379a03c2f4fed74c08aafce959c81da4cf",
+      "pcsx2/SPU2/RegTable.cpp": "0fcfd9a2ca7be91023beb74940914e3f304535d640438dbaa65927b1fa1054b0",
+      "pcsx2/SPU2/Reverb.cpp": "8dbb9d294ea58660f5d69c7bbddb947540f0acdabf7dd92bf74fe494242296ee",
+      "pcsx2/SPU2/ReverbResample.cpp": "a10c04edc1f590fe3da1d8d4574d8e89a06b5bcb5fbd356c17886b124d56e872",
+      "pcsx2/SPU2/Wavedump_wav.cpp": "c24c119ab62ccf959b4b02e0aa6c0adc554ad424ad5fcc35227dd4f07701acf0",
+      "pcsx2/SPU2/defs.h": "c99bb3de5ed27243abdaf18384f2d3cf6ce7578fb01fd2b6616da2d99c418960",
+      "pcsx2/SPU2/interpolate_table.h": "3c2f96bdb8aee61a6f988ed508d45811ea8f5bd1f8dac8825c59552bbd2c865a",
+      "pcsx2/SPU2/regs.h": "6ca0eac65b3b3bbbaeff9e1a0b5035a7d2a2649be907494d7f0ed1bc468d36e2",
+      "pcsx2/SPU2/spdif.h": "96c75190f4422672c58132751ee85feddc391307c4a398e91f2bec638759b711",
+      "pcsx2/SPU2/spu2.cpp": "bd288bb73ccaa0b369a42c6fcf1e603650cee6e1ae864376d4346a4056f3de09",
+      "pcsx2/SPU2/spu2.h": "8669becfef8f6749ed186aab15a7db37699cd9f84b55daf11df605d89b763f56",
+      "pcsx2/SPU2/spu2freeze.cpp": "69e194af5aae90bd8639751729ca70d07cb37461cfc928cbdbe562041f7ee492",
+      "pcsx2/SPU2/spu2sys.cpp": "f6b3a5d337e9df0e251c4f0da90770e9d7521fc8c3ef364106c0ac8b26b8292f"
+    },
+    "input_script": [
+      "1260:start"
+    ],
+    "cold_prefix_frames": 960959,
+    "cold_prefix_pcm_exact_to_97616d2": true,
+    "previous_cold_startup_mmio_differences": 16,
+    "classification": "Independent emulator proxy, not console hardware; Reset-started sequence with recorded input script; raw DAC before host audio filtering."
+  },
+  "timing": {
+    "scope": "Sequential ABBA headless EE/VU/render worker runs; GPU completion fences at warmup and end; no window, readback, audio device or pacing",
+    "warmup_fields": 60,
+    "harness_sha256": "97f2d6ffeb262a69ace4fbac7104fcb3eb382e9db52d50f6fcf0ca9f7c997cd3",
+    "state_sha256": "59647c9eb2aadce60bd4780541800c473eb7e2df527ee3ed6e0c18393d0ab34f",
+    "card_before_after_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+    "trials": [
+      {
+        "stage": "before",
+        "runner_sha256": "e884865e89441de6e8f5e705275bfc3de62e899ec06867084edc651c035fe82f",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 9.014486,
+        "log": "build/spu2-status-isolated-timing-0-before.log"
+      },
+      {
+        "stage": "after",
+        "runner_sha256": "66315aa3180504d14c9d45f69eb00734228927bb89f0c9b0de7273226f20c323",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 9.002608,
+        "log": "build/spu2-status-isolated-timing-1-after.log"
+      },
+      {
+        "stage": "after",
+        "runner_sha256": "66315aa3180504d14c9d45f69eb00734228927bb89f0c9b0de7273226f20c323",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 8.997961,
+        "log": "build/spu2-status-isolated-timing-2-after.log"
+      },
+      {
+        "stage": "before",
+        "runner_sha256": "e884865e89441de6e8f5e705275bfc3de62e899ec06867084edc651c035fe82f",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 9.026939,
+        "log": "build/spu2-status-isolated-timing-3-before.log"
+      }
+    ],
+    "before_mean_ms_per_field": 9.0207125,
+    "after_mean_ms_per_field": 9.0002845,
+    "interactive_speed_proven": false
+  },
+  "release": {
+    "url": "http://127.0.0.1:57625/",
+    "assets": {
+      "index.html": {
+        "type": "text/html",
+        "bytes": 69843
+      },
+      "ps2web.js": {
+        "type": "text/javascript",
+        "bytes": 154000
+      },
+      "ps2web.wasm": {
+        "type": "application/wasm",
+        "bytes": 33724852
+      },
+      "ps2web.data": {
+        "type": "application/octet-stream",
+        "bytes": 161
+      }
+    },
+    "passed": true,
+    "manifest_hashes_verified": true,
+    "gzip_contents_verified": true,
+    "archive": "build/ncaa11-launcher-spu2-status.tar.gz",
+    "archive_bytes": 17156308,
+    "archive_sha256": "f649bb16728b36ce8c3c3b8370880bb221da259790ce5e438c8bf7acde18d58f",
+    "archive_contents_verified": true,
+    "wasm_sha256": "c48dce20dfe9af585d4c1e1160f7aa679f1a4c66e09433fda97b436d631b8759",
+    "preloaded_bytes": 161,
+    "published": false,
+    "interactive_browser_qualified": false
+  },
+  "reproduce": [
+    "python3 scripts/spu2_status_reference.py --out build/spu2-status-new-reference",
+    "python3 scripts/spu2_game_audio_audit.py --out build/spu2-menu-new-audit --frames 2400 --press 1260:start --clock-library build/disc-boot-fixed-clock.dylib --require-match",
+    "ctest --test-dir build/audit-tests --output-on-failure"
+  ],
+  "limitations": [
+    "The independent game-audio trace reaches main-menu music, not an entire exhibition game or all modes.",
+    "Queued-completion safety is covered; precise aborted DMA RAM-copy timing, readback DMA and mutated-source replay remain unqualified. The game trace contains no stops/readbacks/source mutations.",
+    "Raw DAC equality excludes host filtering, live output/resampling, mute/SPDIF and console qualification.",
+    "Eight reset-started GS samples and35 snapshot-initialized samples do not prove99% whole-game console rendering accuracy.",
+    "Most recent UI observation was locked. No new live window/browser/device qualification is claimed.",
+    "HD decoding, per-school/uniform/conference semantic mapping and replacement hooks remain open."
+  ],
+  "rendering": {
+    "reset_started_reference_samples": [
+      {
+        "field": 300,
+        "native_sha256": "7aba761fb5a653eddbec7938f07353592db4d006b7deba7dd492356059fd1edb",
+        "reference_frame": 261,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame00261.png",
+        "reference_sha256": "50c18dcfde29f3cff3b28ad7b9eb4b50241448fb8636595ebaec76a4434d283b",
+        "pixels": 286720,
+        "exact_pixels": 286720,
+        "pixels_over_tolerance": 0,
+        "agreement_percent": 100.0,
+        "worst_channel_error": 0,
+        "mean_absolute_channel_error": 0.0,
+        "error_bounds": null,
+        "worst_tiles": []
+      },
+      {
+        "field": 600,
+        "native_sha256": "88d8a560e0a0d6feff3cd28a5258aa428fd19322ff0559dd32e8af067eb3d07c",
+        "reference_frame": 561,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame00561.png",
+        "reference_sha256": "e84d274d1ee67bbbe4c859b4a721404cbe9fcc989bbd370c3123dedad06044a4",
+        "pixels": 286720,
+        "exact_pixels": 286326,
+        "pixels_over_tolerance": 128,
+        "agreement_percent": 99.95535714285714,
+        "worst_channel_error": 10,
+        "mean_absolute_channel_error": 0.002076357886904762,
+        "error_bounds": [
+          338,
+          50,
+          585,
+          407
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              8,
+              2
+            ],
+            "errors": 24
+          },
+          {
+            "tile": [
+              8,
+              3
+            ],
+            "errors": 22
+          },
+          {
+            "tile": [
+              8,
+              6
+            ],
+            "errors": 22
+          },
+          {
+            "tile": [
+              8,
+              5
+            ],
+            "errors": 20
+          },
+          {
+            "tile": [
+              8,
+              4
+            ],
+            "errors": 16
+          },
+          {
+            "tile": [
+              8,
+              0
+            ],
+            "errors": 4
+          },
+          {
+            "tile": [
+              6,
+              3
+            ],
+            "errors": 4
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "errors": 4
+          }
+        ]
+      },
+      {
+        "field": 900,
+        "native_sha256": "dbe831eab9d35f33e346446e009afdf89f8c73262391e2c890ee9964c8dcfab1",
+        "reference_frame": 861,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame00861.png",
+        "reference_sha256": "7d4a3d9ff2b9a6504c6a72b1f6e18e90520d8f9d2db01be9c473890750366f93",
+        "pixels": 286720,
+        "exact_pixels": 285970,
+        "pixels_over_tolerance": 202,
+        "agreement_percent": 99.92954799107143,
+        "worst_channel_error": 11,
+        "mean_absolute_channel_error": 0.004094587053571429,
+        "error_bounds": [
+          239,
+          14,
+          618,
+          447
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              9,
+              2
+            ],
+            "errors": 42
+          },
+          {
+            "tile": [
+              6,
+              1
+            ],
+            "errors": 30
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "errors": 28
+          },
+          {
+            "tile": [
+              3,
+              4
+            ],
+            "errors": 18
+          },
+          {
+            "tile": [
+              9,
+              1
+            ],
+            "errors": 10
+          },
+          {
+            "tile": [
+              9,
+              3
+            ],
+            "errors": 10
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "errors": 10
+          },
+          {
+            "tile": [
+              6,
+              2
+            ],
+            "errors": 8
+          }
+        ]
+      },
+      {
+        "field": 1200,
+        "native_sha256": "e790fa3aa87f86c6b2d84747192b05ea18ec96bc7a9396baf38972e57c6d7db8",
+        "reference_frame": 1161,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame01161.png",
+        "reference_sha256": "93778e2e7d024d5df5884b0695c58f29825d59df7edf3db658da1eb9c22538c7",
+        "pixels": 286720,
+        "exact_pixels": 285970,
+        "pixels_over_tolerance": 202,
+        "agreement_percent": 99.92954799107143,
+        "worst_channel_error": 11,
+        "mean_absolute_channel_error": 0.004094587053571429,
+        "error_bounds": [
+          239,
+          14,
+          618,
+          447
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              9,
+              2
+            ],
+            "errors": 42
+          },
+          {
+            "tile": [
+              6,
+              1
+            ],
+            "errors": 30
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "errors": 28
+          },
+          {
+            "tile": [
+              3,
+              4
+            ],
+            "errors": 18
+          },
+          {
+            "tile": [
+              9,
+              1
+            ],
+            "errors": 10
+          },
+          {
+            "tile": [
+              9,
+              3
+            ],
+            "errors": 10
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "errors": 10
+          },
+          {
+            "tile": [
+              6,
+              2
+            ],
+            "errors": 8
+          }
+        ]
+      },
+      {
+        "field": 1500,
+        "native_sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+        "reference_frame": 1461,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame01461.png",
+        "reference_sha256": "184aec03067dbf63ce707311339e7d8147fd7502a62c2fe21d3a29e3c44f9934",
+        "pixels": 286720,
+        "exact_pixels": 285370,
+        "pixels_over_tolerance": 922,
+        "agreement_percent": 99.67843191964286,
+        "worst_channel_error": 14,
+        "mean_absolute_channel_error": 0.025144159226190475,
+        "error_bounds": [
+          29,
+          396,
+          594,
+          415
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "errors": 254
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "errors": 252
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "errors": 176
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "errors": 122
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "errors": 98
+          },
+          {
+            "tile": [
+              0,
+              7
+            ],
+            "errors": 20
+          }
+        ]
+      },
+      {
+        "field": 1800,
+        "native_sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+        "reference_frame": 1761,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame01761.png",
+        "reference_sha256": "184aec03067dbf63ce707311339e7d8147fd7502a62c2fe21d3a29e3c44f9934",
+        "pixels": 286720,
+        "exact_pixels": 285370,
+        "pixels_over_tolerance": 922,
+        "agreement_percent": 99.67843191964286,
+        "worst_channel_error": 14,
+        "mean_absolute_channel_error": 0.025144159226190475,
+        "error_bounds": [
+          29,
+          396,
+          594,
+          415
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "errors": 254
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "errors": 252
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "errors": 176
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "errors": 122
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "errors": 98
+          },
+          {
+            "tile": [
+              0,
+              7
+            ],
+            "errors": 20
+          }
+        ]
+      },
+      {
+        "field": 2100,
+        "native_sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+        "reference_frame": 2061,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame02061.png",
+        "reference_sha256": "184aec03067dbf63ce707311339e7d8147fd7502a62c2fe21d3a29e3c44f9934",
+        "pixels": 286720,
+        "exact_pixels": 285370,
+        "pixels_over_tolerance": 922,
+        "agreement_percent": 99.67843191964286,
+        "worst_channel_error": 14,
+        "mean_absolute_channel_error": 0.025144159226190475,
+        "error_bounds": [
+          29,
+          396,
+          594,
+          415
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "errors": 254
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "errors": 252
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "errors": 176
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "errors": 122
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "errors": 98
+          },
+          {
+            "tile": [
+              0,
+              7
+            ],
+            "errors": 20
+          }
+        ]
+      },
+      {
+        "field": 2400,
+        "native_sha256": "2cd5e2836365a1da675acec176558912daf1e09096ebba4e193cce03fe5a0988",
+        "reference_frame": 2361,
+        "field_offset": 0,
+        "reference_path": "build/reference-ncaa-status-title2400/reference-ntsc-output/ncaa-cold-ntsc_frame02361.png",
+        "reference_sha256": "184aec03067dbf63ce707311339e7d8147fd7502a62c2fe21d3a29e3c44f9934",
+        "pixels": 286720,
+        "exact_pixels": 285370,
+        "pixels_over_tolerance": 922,
+        "agreement_percent": 99.67843191964286,
+        "worst_channel_error": 14,
+        "mean_absolute_channel_error": 0.025144159226190475,
+        "error_bounds": [
+          29,
+          396,
+          594,
+          415
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "errors": 254
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "errors": 252
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "errors": 176
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "errors": 122
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "errors": 98
+          },
+          {
+            "tile": [
+              0,
+              7
+            ],
+            "errors": 20
+          }
+        ]
+      }
+    ],
+    "initial_vram": {
+      "freeze_version": 8,
+      "freeze_bytes": 4194752,
+      "vram_offset": 364,
+      "vram_bytes": 4194304,
+      "vram_all_zero": true,
+      "vram_sha256": "bb9f8df61474d25e71fa00722318cd387396ca1736605e1248821cc0de3d3af8",
+      "compressed_dump_sha256": "55242d704e0ca43b3dc7d1f2495b19b59c79e5e717e24bcdd851e6f16dadf3ff"
+    },
+    "reference_records": {
+      "transfers": 274203,
+      "vsyncs": 2362,
+      "reads": 13,
+      "registers": 2362
+    },
+    "saved_view_streams_exact": 5,
+    "saved_images_unchanged": 40,
+    "saved_reference_samples_retained": 35,
+    "saved_reference_range_percent": [
+      99.0472,
+      99.9993
+    ],
+    "rgb_tolerance": 2,
+    "mapping": "Native field minus first GIF field38 minus one calibrated drain/screenshot offset. Adjacent frames are diagnostics only; no best-frame selection or image transform.",
+    "hardware_accuracy_proven": false
+  },
+  "gameplay": {
+    "interpreter_pcm_frames_exact": 960960,
+    "interpreter_images_exact": 4,
+    "format18_checkpoint": {
+      "runs": [
+        {
+          "name": "prefix",
+          "command": [
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+            "--ntsc",
+            "--widescreen",
+            "--load-state",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+            "--frames",
+            "1140",
+            "--memcard",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/prefix/card.ps2",
+            "--frames-dir",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/prefix/frames",
+            "--frame-every",
+            "87421",
+            "--misses",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/prefix/misses.txt",
+            "--press",
+            "60:cross",
+            "--press",
+            "240:cross",
+            "--press",
+            "420:l3",
+            "--axis",
+            "300:rx:255:60"
+          ],
+          "returncode": 0,
+          "final_field": 87420,
+          "pcm_stereo_frames": 912928,
+          "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+        },
+        {
+          "name": "uninterrupted",
+          "command": [
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+            "--ntsc",
+            "--widescreen",
+            "--load-state",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+            "--frames",
+            "1141",
+            "--memcard",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/uninterrupted/card.ps2",
+            "--frames-dir",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/uninterrupted/frames",
+            "--frame-every",
+            "87421",
+            "--misses",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/uninterrupted/misses.txt",
+            "--press",
+            "60:cross",
+            "--press",
+            "240:cross",
+            "--press",
+            "420:l3",
+            "--axis",
+            "300:rx:255:60"
+          ],
+          "returncode": 0,
+          "final_field": 87421,
+          "pcm_stereo_frames": 913728,
+          "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+        },
+        {
+          "name": "reload",
+          "command": [
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+            "--ntsc",
+            "--widescreen",
+            "--load-state",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-strict/photo.state",
+            "--frames",
+            "8",
+            "--memcard",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/reload/card.ps2",
+            "--frames-dir",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/reload/frames",
+            "--frame-every",
+            "87421",
+            "--misses",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-photo-continuity/reload/misses.txt"
+          ],
+          "returncode": 0,
+          "final_field": 87428,
+          "pcm_stereo_frames": 6400,
+          "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+        }
+      ],
+      "checkpoint_sha256": "61f2417aef8628a97cff24affb1faa33b566353300a8013fd2af7a8070be5a06",
+      "checkpoint_version": 18,
+      "cut_stereo_frame": 912928,
+      "cut_method": "Exact PCM prefix from an independent run stopping at checkpoint field87420; uninterrupted1141 and full1200 streams share that whole prefix. No similarity search or alignment.",
+      "reloaded_pcm_frames_exact": 6400,
+      "first_post_checkpoint_field": 87421,
+      "image_sha256": "a9669afe01b3790cdef9367efec82c13952f05fd8effe49cbfbcee9c5a4514c1",
+      "image_exact": true
+    },
+    "format17_game_checkpoint": {
+      "command": [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+        "--ntsc",
+        "--widescreen",
+        "--load-state",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-strict/photo.state",
+        "--frames",
+        "8",
+        "--frame-every",
+        "87421",
+        "--frames-dir",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-legacy-game/frames",
+        "--memcard",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-legacy-game/card.ps2",
+        "--misses",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/spu2-status-final-legacy-game/misses.txt"
+      ],
+      "checkpoint_version": 17,
+      "checkpoint_sha256": "cf1f208814d015526fc94254186ff590196924f5a3c636ac36c5479cff6e5907",
+      "pcm_stereo_frames": 6400,
+      "pcm_exact": true,
+      "first_post_checkpoint_image_exact": true,
+      "card_before_after_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+    },
+    "cards_unchanged": true
+  }
+}

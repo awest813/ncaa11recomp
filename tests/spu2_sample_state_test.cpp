@@ -48,9 +48,9 @@ int main() {
     state::Writer component; component.set_version(state::kFileVersion); iop::spu2::state(component);
     for (bool bad_cursor : {false,true}) {
         auto bytes=component.out;
-        // Version16 output extension is followed by36 version17 DMA/status bytes.
-        if (bad_cursor) {bytes[bytes.size()-170]=0;bytes[bytes.size()-169]=2;}
-        else {const std::uint32_t invalid=32;std::memcpy(bytes.data()+bytes.size()-168,&invalid,4);}
+        // Version16 output extension is followed by36 version17 DMA/status and8 version18 generation bytes.
+        if (bad_cursor) {bytes[bytes.size()-178]=0;bytes[bytes.size()-177]=2;}
+        else {const std::uint32_t invalid=32;std::memcpy(bytes.data()+bytes.size()-176,&invalid,4);}
         bool rejected=false;
         try {state::Reader bad(bytes.data(),bytes.size());bad.set_version(state::kFileVersion);iop::spu2::state(bad);}
         catch (const std::runtime_error &) {rejected=true;}
@@ -58,8 +58,8 @@ int main() {
     }
     for (unsigned field = 0; field < 3; ++field) {
         auto bytes=component.out;
-        if (field == 0) { const std::uint16_t invalid=0x81; std::memcpy(bytes.data()+bytes.size()-36,&invalid,2); }
-        else { const std::uint32_t invalid=field==1?1025:17; std::memcpy(bytes.data()+bytes.size()-(field==1?34:8),&invalid,4); }
+        if (field == 0) { const std::uint16_t invalid=0x81; std::memcpy(bytes.data()+bytes.size()-44,&invalid,2); }
+        else { const std::uint32_t invalid=field==1?1025:17; std::memcpy(bytes.data()+bytes.size()-(field==1?42:16),&invalid,4); }
         bool rejected=false;
         try {state::Reader bad(bytes.data(),bytes.size());bad.set_version(state::kFileVersion);iop::spu2::state(bad);}
         catch (const std::runtime_error &) {rejected=true;}

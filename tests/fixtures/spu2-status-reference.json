@@ -1,0 +1,32 @@
+{
+  "reference": "PCSX2 v2.8.2 independent emulator proxy, not console hardware",
+  "scope": "Public status MMIO, mode changes, repeated reads, ordinary DMA deadlines and ADMA completion on both cores.",
+  "reference_source_files": {
+    "pcsx2/SPU2/ADSR.cpp": "faea787bf4f132aeb111ac646b0ae4da898e160b602c3e3ae0e9f779d1b86ef9",
+    "pcsx2/SPU2/Debug.cpp": "d4e5a3ac0e3be73611f6d8f93a74dd32f209025ff00f7533f227696181ae0bad",
+    "pcsx2/SPU2/Debug.h": "de7d6c30c92e0639a492af1cd965f5d8696e4bdcab524222679a00701f41ed3c",
+    "pcsx2/SPU2/Dma.cpp": "322cd94a54e292a883ce378e147631759e19b0ca6011cf3b065d7420cf9472dc",
+    "pcsx2/SPU2/Dma.h": "275343e44e4c2846606dd3628b4ecf4536f648cdac99824edc75257d4adbba59",
+    "pcsx2/SPU2/Mixer.cpp": "94a43b48c65cd724661ffa29668428d00041bc7e55fd81934315a9dd82220791",
+    "pcsx2/SPU2/ReadInput.cpp": "72adb34a7f789df24576851f5df45a379a03c2f4fed74c08aafce959c81da4cf",
+    "pcsx2/SPU2/RegTable.cpp": "0fcfd9a2ca7be91023beb74940914e3f304535d640438dbaa65927b1fa1054b0",
+    "pcsx2/SPU2/Reverb.cpp": "8dbb9d294ea58660f5d69c7bbddb947540f0acdabf7dd92bf74fe494242296ee",
+    "pcsx2/SPU2/ReverbResample.cpp": "a10c04edc1f590fe3da1d8d4574d8e89a06b5bcb5fbd356c17886b124d56e872",
+    "pcsx2/SPU2/Wavedump_wav.cpp": "c24c119ab62ccf959b4b02e0aa6c0adc554ad424ad5fcc35227dd4f07701acf0",
+    "pcsx2/SPU2/defs.h": "c99bb3de5ed27243abdaf18384f2d3cf6ce7578fb01fd2b6616da2d99c418960",
+    "pcsx2/SPU2/interpolate_table.h": "3c2f96bdb8aee61a6f988ed508d45811ea8f5bd1f8dac8825c59552bbd2c865a",
+    "pcsx2/SPU2/regs.h": "6ca0eac65b3b3bbbaeff9e1a0b5035a7d2a2649be907494d7f0ed1bc468d36e2",
+    "pcsx2/SPU2/spdif.h": "96c75190f4422672c58132751ee85feddc391307c4a398e91f2bec638759b711",
+    "pcsx2/SPU2/spu2.cpp": "bd288bb73ccaa0b369a42c6fcf1e603650cee6e1ae864376d4346a4056f3de09",
+    "pcsx2/SPU2/spu2.h": "8669becfef8f6749ed186aab15a7db37699cd9f84b55daf11df605d89b763f56",
+    "pcsx2/SPU2/spu2freeze.cpp": "69e194af5aae90bd8639751729ca70d07cb37461cfc928cbdbe562041f7ee492",
+    "pcsx2/SPU2/spu2sys.cpp": "f6b3a5d337e9df0e251c4f0da90770e9d7521fc8c3ef364106c0ac8b26b8292f"
+  },
+  "runner_sha256": "00cbfcb4b08e35c566289753b579a0a4ee6924342d74a9292394794a96f152b0",
+  "source_hashes": {
+    "tests/reference/spu2_status_sequence.hpp": "10bbaf22274d866ccf9cead650c71b533f996f1e0840540accb66962b79f87b1",
+    "tests/reference/spu2_status_capture.inc": "ef317493191ede0cae67c0bce86d3862c8948755351363f2d169255ed427f284"
+  },
+  "status_csv": "0,0,128\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,0\n0,0,128\n0,0,0\n0,0,256\n0,0,384\n0,0,256\n0,0,0\n0,0,128\n0,0,0\n23,0,0\n24,0,128\n24,0,1024\n791,0,1024\n791,0,1024\n792,0,0\n792,0,128\n792,0,0\n792,0,1024\n792,0,1152\n1559,0,1152\n1560,0,128\n1560,0,0\n1560,0,0\n4632,0,0\n4632,0,128\n4632,0,128\n397848,0,128\n397848,0,0\n397848,1,128\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,0\n397848,1,128\n397848,1,0\n397848,1,256\n397848,1,384\n397848,1,256\n397848,1,0\n397848,1,128\n397848,1,0\n397871,1,0\n397872,1,128\n397872,1,1024\n398639,1,1024\n398639,1,1024\n398640,1,0\n398640,1,128\n398640,1,0\n398640,1,1024\n398640,1,1152\n399407,1,1152\n399408,1,128\n399408,1,0\n399408,1,0\n402480,1,0\n402480,1,128\n402480,1,128\n795696,1,128\n795696,1,0\n",
+  "observations": 98
+}

@@ -49,7 +49,7 @@ def build_native(build, out):
         ('    const std::uint32_t off = a & 0x7FEu;\n    v &= 0xFFFFu;','    trace_capture::write(a,size,v&0xFFFFu);\n    const std::uint32_t off = a & 0x7FEu;\n    v &= 0xFFFFu;'),
         ('std::uint32_t read(std::uint32_t a, unsigned size) {','std::uint32_t read(std::uint32_t a, unsigned size) {\n    if(size==4){const auto low=read(a,2);return low|(read(a+2,2)<<16);}'),
         ('    return value;\n}\n\nvoid write(std::uint32_t a,','    trace_capture::read(a,size,value);\n    return value;\n}\n\nvoid write(std::uint32_t a,'),
-        ('    Core &k = g_cores[core];\n    if (to_spu &&','    Core &k = g_cores[core];\n    trace_capture::dma(core,madr,words,to_spu,channel,(k.admas&(1u<<core))!=0);\n    if (to_spu &&'),
+        ('    Core &k = g_cores[core];\n    ++g_input_dma[core].generation;','    Core &k = g_cores[core];\n    ++g_input_dma[core].generation;\n    trace_capture::dma(core,madr,words,to_spu,channel,(k.admas&(1u<<core))!=0);'),
         ('void stop_dma(int core) {','void stop_dma(int core) { trace_capture::stop(core);')]:
         text = replace_once(text,anchor,replacement)
     private_source = out/'spu2-capture.cpp'
@@ -115,6 +115,8 @@ def capture(runner, args, out):
     (out/'frames').mkdir()
     command = [str(runner),str(args.disc),'--ntsc','--widescreen','--frames',str(args.frames),
         '--memcard',str(card),'--frames-dir',str(out/'frames'),'--frame-every',str(args.frame_every),'--misses',str(out/'misses.txt')]
+    for flag,values in [('--press',args.press),('--axis',args.axis)]:
+        for value in values: command.extend([flag,value])
     env = dict(os.environ,PS2_GS='gpu',PS2_INTERP='0',PS2_SPU2_TRACE=str(fifo),PS2_DUMP_AUDIO=str(out/'audio.wav'))
     if args.clock_library:
         env['DYLD_INSERT_LIBRARIES'] = str(args.clock_library)
@@ -171,6 +173,8 @@ def main():
     p.add_argument('--frames',type=int,default=1200)
     p.add_argument('--frame-every',type=int,default=300)
     p.add_argument('--timeout',type=int,default=180)
+    p.add_argument('--press',action='append',default=[],help='Scripted field:button press, passed to native runner')
+    p.add_argument('--axis',action='append',default=[],help='Scripted field:axis:value:duration, passed to native runner')
     p.add_argument('--require-match',action='store_true',help='Require exact raw PCM; MMIO discrepancies remain reported')
     args = p.parse_args()
     if not 1 <= args.frames <= 6000 or args.frame_every < 1:
@@ -195,7 +199,7 @@ def main():
     raw = (out/'native-raw.pcm').read_bytes()
     assert raw[:len(host)] == host and 0 <= len(raw)-len(host) < 128
     report.update(reference=comparison,pcm_exact=exact,host_stereo_frames=len(host)//4,
-        classification='Independent emulator proxy, not console hardware; cold boot only; raw DAC before host audio filtering.',
+        classification='Independent emulator proxy, not console hardware; Reset-started sequence with recorded input script; raw DAC before host audio filtering.',
         reference_source_files=primary,native_runner_sha256=ref.sha(native),reference_runner_sha256=ref.sha(reference),
         commands=native_commands+reference_commands,
         source_hashes={str(p.relative_to(ROOT)):ref.sha(p) for p in [ROOT/'runtime/src/iop/spu2.cpp',ROOT/'tests/reference/spu2_game_capture.inc',ROOT/'tests/reference/spu2_game_replay.inc',ROOT/'tests/reference/spu2_pcm_capture.inc',Path(__file__).resolve()]},

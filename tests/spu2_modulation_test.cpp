@@ -129,9 +129,9 @@ int main() {
         // preserve its byte layout and loading must clear unavailable history.
         Memory old(true, 12); ps2::iop::state(old);
         // Version13 adds208 bytes of noise/OutX; version16 adds134 bytes
-        // for the ring cursor/output block; version17 adds36 DMA/status bytes.
-        if (saved.data.size() != old.data.size() + 208 + 134 + 36) {
-            std::fprintf(stderr, "SPU2 version17 extension has an unexpected size\n"); return 1;
+        // for the ring cursor/output block; version17 adds36 DMA/status bytes; version18 adds8 generation bytes.
+        if (saved.data.size() != old.data.size() + 208 + 134 + 36 + 8) {
+            std::fprintf(stderr, "SPU2 version18 extension has an unexpected size\n"); return 1;
         }
         Memory legacy(false, 12); legacy.data = old.data; ps2::iop::state(legacy);
         if (legacy.cursor != legacy.data.size()) return 1;

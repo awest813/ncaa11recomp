@@ -121,7 +121,10 @@ void start_dma(unsigned ch) {
 }
 
 void reset() {
-    kernel::register_job(kernel::kJobDmaDone, [](const kernel::Job &j) { dma_done(j.a); });
+    kernel::register_job(kernel::kJobDmaDone, [](const kernel::Job &j) {
+        if ((j.a == 4 || j.a == 7) && !spu2::finish_dma(j.a == 4 ? 0 : 1, j.b)) return;
+        dma_done(j.a);
+    });
     g_istat = g_imask = g_dicr = g_dicr2 = 0;
     g_ictrl = 1;
     g_regs.clear();

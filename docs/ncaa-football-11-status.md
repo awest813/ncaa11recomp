@@ -7,7 +7,79 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
-## Clocked audio DMA and full game-audio replay
+## Saved DMA status and stale-completion protection
+
+The format-18 runtime replaces the startup status-read workaround with a real
+saved register: ready follows DMA mode, busy follows the ordinary transfer, and
+completion updates the status. Fresh execution no longer invents 16 zero reads.
+Saved per-core generations prevent an aborted DMA's old callback from completing
+its replacement or asserting that replacement's interrupt. Older token-zero jobs
+are checked against remaining transfer/refill progress during migration.
+
+All **74 CTest groups pass**. The pinned independent core matches **98 status
+observations**, including repeated reads, mode changes while busy, written bits,
+and combined ready/busy status. Empty requests finish after 24 IOP cycles even
+without a hardware channel callback. Four stop/restart and checkpoint cases pass.
+Two synthetic format-17 IOP fixtures were written and read back by the preserved
+`97616d2` runtime; they retain both an old aborted callback and its active
+replacement. The new reader handles both safely. Original-runtime controls fail
+with 40 different status observations and an early replacement completion.
+Format **18** adds **8 bytes** for generations; status uses existing register
+storage. Older read-count state is retained only for imported saves.
+
+The independent game trace now covers **2,400 NTSC fields / 40.04 seconds** from
+reset, with START at field 1260 and the main menu visibly reached. All
+**1,921,919 stereo frames and 684,338 SPU2 MMIO reads match exactly**, with no reference
+DMA overlaps or consumed-source mutations. Its initial 960,959 audio frames
+preserve the accepted format-17 PCM exactly. All 19 original SPU2 source inputs
+match the pinned archive; the bridge taps raw DAC output before host filtering.
+The earlier sixteen startup status discrepancies are resolved. This is an
+independent emulator comparison for that sequence, not whole-game/device audio.
+
+A fresh GS replay covers eight fixed fields from boot through the main menu.
+Their aligned agreements are **100%, 99.95536%, 99.92955%, 99.92955%, then
+99.67843% at each of fields 1500, 1800, 2100 and 2400**, within two RGB levels.
+Initial VRAM is verified all zero. Adjacent frames are retained for diagnosis;
+only the fixed VSync mapping qualifies. The GS and audio capture bridges produce
+all eight images and host PCM identically. Five saved-view GS streams also remain
+byte-exact, retaining their 35 independent samples at **99.0472–99.9993%**.
+
+The 1,200-field strict-EE gameplay/photo-input route completes without misses.
+Its four images and 960,960 stereo frames match the interpreter-only control.
+A new format-18 checkpoint preserves field 87421 and 6,400 following audio frames
+against uninterrupted play. Loading the real format-17 checkpoint also preserves
+its next image and 6,400 frames against the accepted old reload. Isolated cards
+remain unchanged; the route reaches photo-save confirmation rather than saving a
+photo. The isolated GPU-fenced ABBA control measures **9.02071 ms/field before**
+and **9.00028 after**, with no meaningful performance change established.
+
+The current unpublished ISO-only launcher is
+`build/deploy-ncaa11-spu2-status/public`, archived as
+`build/ncaa11-launcher-spu2-status.tar.gz` (17,156,308 bytes; SHA-256
+`f649bb16728b36ce8c3c3b8370880bb221da259790ce5e438c8bf7acde18d58f`). Its 161-byte
+preload, manifest/gzip bytes, exact archive set, isolation headers, MIME types and
+game-file 404 checks pass. Built HTML accepts format 18 and legacy 17, and rejects
+future format 19. Obsolete browser-test save copies were removed only after exact
+matching their preserved raw or gzip originals; original files remain intact.
+A final ENOSPC compression copy was rejected by byte-hash verification; the
+original completed audio trace was retained, compression resumed with more space,
+and all trace/PCM hashes reverified.
+
+Reproduce the status fixture with `scripts/spu2_status_reference.py`, and the
+scripted game trace with `scripts/spu2_game_audio_audit.py --frames 2400
+--press 1260:start` plus its required output path. Game audio/DMA captures stay
+private under `build/`. See [recorded audit](../tests/fixtures/spu2-status-game-audit.json),
+[status fixtures](../tests/fixtures/spu2-status-reference.json),
+[legacy callback fixtures](../tests/fixtures/spu2-dma-legacy.json) and the private
+report `games/ncaa11/spu2-status-audit.json`.
+
+The goal remains active. Expand reset-started references into exhibition gameplay
+and more modes, qualify aborted-transfer data ordering/readbacks and live output,
+and resolve broader rendering/hardware coverage. The latest UI observation was
+locked; no live window/browser qualification is claimed. HD decoding, semantic
+logo/uniform mappings and replacement hooks remain open before the 720p art pilot.
+
+## Previous clocked DMA baseline (format 17)
 
 The format-17 runtime fixes ordinary SPU2 DMA timing/status, streamed-audio half
 buffers and PS2 input-RAM addressing. Ordinary DMA now takes **48 IOP cycles per

@@ -190,8 +190,16 @@ struct InputDma {
     std::uint16_t write_position = 0x100;
     std::uint32_t transferred = 0;
     std::uint64_t busy_until = 0;
+    std::uint32_t generation = 0;
 };
 InputDma g_input_dma[2];
+
+void complete_dma_status(int core) {
+    auto &status = g_cores[core].regs[0x344 / 2];
+    status &= ~0x400u;
+    if (g_cores[core].attr & 0x30u) status |= 0x80u;
+    g_input_dma[core].busy_until = 0;
+}
 
 void check_irq(std::uint32_t address, std::uint32_t words) {
     for (Core &k : g_cores) {
@@ -379,7 +387,8 @@ void render_input(int core, std::int32_t &left, std::int32_t &right, std::int16_
         if (!dma.transferred && !k.transfers.empty() && !k.transfers.front().bytes) {
             const auto channel = k.transfers.front().channel;
             k.transfers.pop_front();
-            if (channel >= 0) kernel::schedule(kernel::now(), kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
+            complete_dma_status(core);
+            if (channel >= 0) kernel::schedule(kernel::now(), kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel), dma.generation});
         }
     }
     if (!(pos & 0x7Fu)) {
@@ -590,6 +599,8 @@ void keep_ticking() {
         // Register and DMA accesses at a sample boundary observe that sample
         // before applying the write, matching the console-clock ordering.
         while (g_next_tick <= kernel::now()) tick();
+        for (int core = 0; core < 2; ++core)
+            if (g_input_dma[core].busy_until && g_input_dma[core].busy_until <= kernel::now()) complete_dma_status(core);
         return;
     }
     g_tick_pending = true;
@@ -685,12 +696,11 @@ std::uint32_t read_core(int core, std::uint32_t off) {
         return off == 0x340 ? endx & 0xFFFFu : endx >> 16;
     }
     case 0x344:
-        if (kernel::now() < g_input_dma[core].busy_until) return 0x400;
-        if (g_statx_settling[core]) {
+        if (!(k.regs[0x344 / 2] & 0x400u) && g_statx_settling[core]) {
             --g_statx_settling[core];
             return 0;
         }
-        return 0x80u;
+        return k.regs[0x344 / 2];
     default: return k.regs[off >> 1];
     }
 }
@@ -709,7 +719,9 @@ void write_core(int core, std::uint32_t off, std::uint32_t value) {
     if (off == 0x33C) k.regs[0x33E / 2] = 0xFFFF;
     switch (off) {
     case 0x19A:
-        if ((value & 0x8000u) && !(k.attr & 0x8000u)) g_statx_settling[core] = 16;
+        // Ready follows DMA mode, not a number of status-register reads.
+        if (!(value & 0x30u) && !(k.regs[0x344 / 2] & 0x400u)) k.regs[0x344 / 2] &= ~0x80u;
+        else if (!(k.attr & 0x30u) && (value & 0x30u)) k.regs[0x344 / 2] |= 0x80u;
         k.attr = static_cast<std::uint16_t>(value);
         if (!(value & 0x40u)) k.irq = false;
         break;
@@ -781,7 +793,7 @@ void write_global(std::uint32_t off, std::uint32_t value) {
 void reset() {
     kernel::register_job(kernel::kJobSpuTick, [](const kernel::Job &) { tick(); });
     std::fill(g_ram.begin(), g_ram.end(), 0);
-    for (Core &k : g_cores) k = Core{};
+    for (Core &k : g_cores) { k = Core{}; k.regs[0x344 / 2] = 0x80; }
     for (auto &core : g_master_volume)
         for (Sweep &volume : core) { volume = Sweep{}; volume.set(0x3FFF); }
     for (auto &core : g_decode) for (auto &fifo : core) fifo = DecodeFifo{};
@@ -841,11 +853,20 @@ void write(std::uint32_t a, std::uint32_t v, unsigned size) {
 void dma(int core, std::uint32_t madr, std::uint32_t words, bool to_spu, int channel) {
     keep_ticking();
     Core &k = g_cores[core];
+    ++g_input_dma[core].generation;
+    if (!words) {
+        // Even an empty bus request has a completion clock. It clears ready
+        // without asserting busy, and must also finish without a DMAC channel.
+        k.regs[0x344 / 2] &= ~0x80u;
+        g_input_dma[core].busy_until = kernel::now() + 24;
+        if (channel >= 0) kernel::schedule(g_input_dma[core].busy_until, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel), g_input_dma[core].generation});
+        return;
+    }
     if (to_spu && (k.admas & (1u << core))) {
         // ADMA blocks smaller than one channel half do not fill input RAM;
         // their bus transaction still completes after its normal delay.
         if (words < 0x80) {
-            if (channel >= 0) kernel::schedule(kernel::now() + 48ull * words, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
+            if (channel >= 0) kernel::schedule(kernel::now() + 48ull * words, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel), g_input_dma[core].generation});
             return;
         }
         k.transfers.push_back(Transfer{madr, words * 4, channel});
@@ -854,6 +875,7 @@ void dma(int core, std::uint32_t madr, std::uint32_t words, bool to_spu, int cha
     }
     const std::uint32_t halfwords = words * 2;
     g_input_dma[core].busy_until = kernel::now() + 48ull * words;
+    k.regs[0x344 / 2] = (k.regs[0x344 / 2] & ~0x80u) | 0x400u;
     if (to_spu) check_irq(k.tsa, halfwords);
     for (std::uint32_t i = 0; i < halfwords; ++i) {
         std::uint16_t *spu = &g_ram[(k.tsa + i) & kRamMask];
@@ -862,13 +884,25 @@ void dma(int core, std::uint32_t madr, std::uint32_t words, bool to_spu, int cha
         else std::memcpy(iop, spu, 2);
     }
     k.tsa = (k.tsa + halfwords) & kRamMask;
-    if (channel >= 0) kernel::schedule(g_input_dma[core].busy_until, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
+    if (channel >= 0) kernel::schedule(g_input_dma[core].busy_until, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel), g_input_dma[core].generation});
 }
 
 void stop_dma(int core) {
+    ++g_input_dma[core].generation;
     g_cores[core].transfers.clear();
     g_input_dma[core].transferred = 0;
     g_input_dma[core].busy_until = 0;
+    complete_dma_status(core);
+}
+
+bool finish_dma(int core, std::uint32_t generation) {
+    if (generation != g_input_dma[core].generation) return false;
+    // Pre18 jobs carry token0. Their remaining bus/refill state can still
+    // reject a stale completion without inventing an unavailable generation.
+    if (!generation && (g_input_dma[core].busy_until > kernel::now() ||
+        !g_cores[core].transfers.empty() || g_input_dma[core].transferred)) return false;
+    complete_dma_status(core);
+    return true;
 }
 
 void set_sink(std::function<void(const std::int16_t *, std::size_t)> sink) { g_sink = std::move(sink); }
@@ -1036,6 +1070,16 @@ void state(ps2::state::Stream &s) {
             std::memset(k.input, 0, sizeof k.input);
         }
         std::memset(g_statx_settling, 0, sizeof g_statx_settling);
+    }
+    if (s.version() >= 18) {
+        for (auto &dma : g_input_dma) s.pod(dma.generation);
+    } else if (s.loading()) {
+        // Older versions retained a read-count workaround, not STATX. Preserve
+        // its pending zeros, then use mode/bus status for subsequent accesses.
+        for (unsigned core = 0; core < 2; ++core) {
+            g_input_dma[core].generation = 0; // Legacy pending DMA jobs have token0.
+            g_cores[core].regs[0x344 / 2] = g_input_dma[core].busy_until > kernel::now() ? 0x400 : 0x80;
+        }
     }
     if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
         for (int c = 0; c < 2; ++c) {

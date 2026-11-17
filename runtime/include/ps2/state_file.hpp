@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 namespace ps2::state {
-inline constexpr std::uint32_t kFileVersion = 17;
+inline constexpr std::uint32_t kFileVersion = 18;
 inline constexpr std::size_t kFileMinimum = (32u << 20) + 20u;
 inline constexpr std::size_t kFileMaximum = 128u << 20;
 inline constexpr auto kCrcTable = [] {

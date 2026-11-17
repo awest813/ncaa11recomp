@@ -20,8 +20,8 @@ branding must use the same chosen policy.
 
 ## Stock fidelity gate and 720p menu pilot
 
-Stock fidelity remains in progress. The current cold-game audio trace is exact
-for 960,959 raw stereo frames against the pinned independent core; this does not
+Stock fidelity remains in progress. The current reset-started title/menu audio trace is exact
+for 1,921,919 raw stereo frames against the pinned independent core; this does not
 qualify every mode or live output. Rendering reference samples exceed 99%, with
 broader scene and hardware qualification still open. Keep the stock test corpus
 and optional-pack fallback intact while preparing the asset path. See the

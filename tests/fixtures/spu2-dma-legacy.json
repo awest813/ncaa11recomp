@@ -1,0 +1,23 @@
+{
+  "schema": 17,
+  "producer_commit": "97616d2",
+  "producer_runtime_sha256": "e1f97dd4ed68b21675036ddd315afe3fd09c8053be918325ac0c047438c0dcc0",
+  "producer_source_sha256": "1ffb5e033053ed6c5689bf730de867feb18976b33e2bddb0b97fd10db128559c",
+  "original_reader_verified": true,
+  "cases": [
+    {
+      "core": 0,
+      "file": "spu2-dma-legacy17-core0.bin.gz",
+      "bytes": 4217149,
+      "sha256": "ffdee2697ab41eef7665705ec7d2729fc622866fe6aa5b13b0151a59db65c833",
+      "raw_sha256": "283e1835f562aef06cf74e8e5e54b735050927624fb2aa1f1828561163cba932"
+    },
+    {
+      "core": 1,
+      "file": "spu2-dma-legacy17-core1.bin.gz",
+      "bytes": 4217149,
+      "sha256": "6fd8bb5d4e8744123ff0783e982e2ba34f1532716c7c9c1e2ab871d66e85c7ca",
+      "raw_sha256": "5e148945d43099e4f4a71b5ea519708bb8dba69ba4306db2dccd09e73989476c"
+    }
+  ]
+}
