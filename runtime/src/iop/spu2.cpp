@@ -184,6 +184,14 @@ bool g_tick_pending = false;
 std::uint16_t g_ring_position = 0;
 std::int16_t g_output[kOutputFrames * 2] = {};
 std::uint32_t g_output_frames = 0;
+struct InputDma {
+    // Each request fills one 256-sample channel half. 0x80 selects right,
+    // 0x100 selects the upper half, and 0xFFFF waits for a playback request.
+    std::uint16_t write_position = 0x100;
+    std::uint32_t transferred = 0;
+    std::uint64_t busy_until = 0;
+};
+InputDma g_input_dma[2];
 
 void check_irq(std::uint32_t address, std::uint32_t words) {
     for (Core &k : g_cores) {
@@ -335,43 +343,50 @@ void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], cons
 
 void feed_input(int core) {
     Core &k = g_cores[core];
-    while (!k.transfers.empty() && k.input_count + 256 <= kInputFrames) {
-        Transfer &t = k.transfers.front();
-        const std::uint32_t chunk = std::min<std::uint32_t>(t.bytes, 1024);
-        const std::uint32_t frames = std::max<std::uint32_t>(chunk / 4, 1);
-        const std::uint8_t *src = ram_ptr(t.madr);
-        for (std::uint32_t i = 0; i < frames; ++i) {
-            std::int16_t l, r;
-            std::memcpy(&l, src + i * 2, 2);
-            std::memcpy(&r, src + chunk / 2 + i * 2, 2);
-            const unsigned slot = (k.input_read + k.input_count + i) % kInputFrames;
-            k.input[slot][0] = l;
-            k.input[slot][1] = r;
-            g_ram[kInputBase[core] + slot] = static_cast<std::uint16_t>(l);
-            g_ram[kInputBase[core] + 0x200 + slot] = static_cast<std::uint16_t>(r);
-        }
-        k.input_count += frames;
-        t.madr += chunk;
-        t.bytes -= chunk;
-        if (!t.bytes) {
-            const int channel = t.channel;
-            k.transfers.pop_front();
-            if (channel >= 0) kernel::schedule(kernel::now() + 32, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
-        }
+    auto &dma = g_input_dma[core];
+    if (k.transfers.empty() || dma.write_position == 0xFFFF) return;
+    Transfer &t = k.transfers.front();
+    if (!t.bytes) return; // A copied burst can still be waiting for its completion clock.
+    unsigned remaining = std::min(t.bytes / 2, 0x200u);
+    bool left = !(dma.write_position & 0x80);
+    if (!left) remaining = std::min(remaining, 0x100u);
+    while (remaining) {
+        const unsigned slot = (dma.write_position & 0x100u) | (left ? 0 : 0x200u);
+        // Valid ADMA blocks contain whole channel bursts. Bound an incomplete
+        // final burst too, so malformed DMA lengths cannot underflow or hang.
+        const auto bytes = std::min(t.bytes, 0x200u);
+        std::memcpy(&g_ram[kInputBase[core] + slot], ram_ptr(t.madr), bytes);
+        dma.transferred += bytes;
+        t.madr += bytes; t.bytes -= bytes;
+        remaining -= std::min(remaining, 0x100u);
+        left = !left; dma.write_position += 0x80;
     }
+    if (!(dma.write_position & 0x80)) dma.write_position = 0xFFFF;
 }
 
 void render_input(int core, std::int32_t &left, std::int32_t &right, std::int16_t &raw_l, std::int16_t &raw_r) {
     Core &k = g_cores[core];
-    if (!k.input_count) return;
-    const unsigned slot = k.input_read;
-    check_irq(kInputBase[core] + slot, 1);
-    raw_l = k.input[slot][0];
-    raw_r = k.input[slot][1];
-    left += k.input[slot][0] * static_cast<std::int16_t>(k.bvol[0]) >> 15;
-    right += k.input[slot][1] * static_cast<std::int16_t>(k.bvol[1]) >> 15;
-    k.input_read = (k.input_read + 1) % kInputFrames;
-    --k.input_count;
+    auto &dma = g_input_dma[core];
+    const unsigned pos = g_ring_position;
+    check_irq(kInputBase[core] + pos, 1);
+    check_irq(kInputBase[core] + 0x200 + pos, 1);
+    raw_l = static_cast<std::int16_t>(g_ram[kInputBase[core] + pos]);
+    raw_r = static_cast<std::int16_t>(g_ram[kInputBase[core] + 0x200 + pos]);
+    left += raw_l * static_cast<std::int16_t>(k.bvol[0]) >> 15;
+    right += raw_r * static_cast<std::int16_t>(k.bvol[1]) >> 15;
+    if (dma.transferred) {
+        dma.transferred -= std::min(dma.transferred, 0x180u);
+        if (!dma.transferred && !k.transfers.empty() && !k.transfers.front().bytes) {
+            const auto channel = k.transfers.front().channel;
+            k.transfers.pop_front();
+            if (channel >= 0) kernel::schedule(kernel::now(), kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
+        }
+    }
+    if (!(pos & 0x7Fu)) {
+        if (pos == 0x100) dma.write_position = 0;
+        else if (!pos) dma.write_position = 0x100;
+        feed_input(core);
+    }
 }
 
 std::int32_t scale_mix(std::int32_t sample, std::int32_t gain) {
@@ -449,6 +464,9 @@ void render_reverb(int c, const std::int32_t *input, std::int32_t *output) {
 void write_rings(int core, const std::int16_t (*rings)[kBatch]) {
     const auto pos = g_ring_position;
     for (std::uint32_t r = 0; r < 8; ++r) {
+        // PS2 input lives at0x2000/0x2400. The PS1 CD input-capture areas
+        // at0x000/0x200 are not written by the PS2 mixer.
+        if (!core && r < 2) continue;
         const std::uint32_t at = (r < 4 ? 0u : 0x1000u) + core * 0x800u + (r & 3u) * kRingWords + pos;
         for (unsigned n = 0; n < kBatch; ++n) g_ram[at + n] = static_cast<std::uint16_t>(rings[r][n]);
         check_irq(at, kBatch);
@@ -667,6 +685,7 @@ std::uint32_t read_core(int core, std::uint32_t off) {
         return off == 0x340 ? endx & 0xFFFFu : endx >> 16;
     }
     case 0x344:
+        if (kernel::now() < g_input_dma[core].busy_until) return 0x400;
         if (g_statx_settling[core]) {
             --g_statx_settling[core];
             return 0;
@@ -780,6 +799,8 @@ void reset() {
     g_ring_position = 0;
     std::memset(g_output, 0, sizeof g_output);
     g_output_frames = 0;
+    for (auto &dma : g_input_dma) dma = InputDma{};
+    std::memset(g_statx_settling, 0, sizeof g_statx_settling);
 }
 
 void start_clock() { keep_ticking(); }
@@ -821,11 +842,18 @@ void dma(int core, std::uint32_t madr, std::uint32_t words, bool to_spu, int cha
     keep_ticking();
     Core &k = g_cores[core];
     if (to_spu && (k.admas & (1u << core))) {
+        // ADMA blocks smaller than one channel half do not fill input RAM;
+        // their bus transaction still completes after its normal delay.
+        if (words < 0x80) {
+            if (channel >= 0) kernel::schedule(kernel::now() + 48ull * words, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
+            return;
+        }
         k.transfers.push_back(Transfer{madr, words * 4, channel});
         feed_input(core);
         return;
     }
     const std::uint32_t halfwords = words * 2;
+    g_input_dma[core].busy_until = kernel::now() + 48ull * words;
     if (to_spu) check_irq(k.tsa, halfwords);
     for (std::uint32_t i = 0; i < halfwords; ++i) {
         std::uint16_t *spu = &g_ram[(k.tsa + i) & kRamMask];
@@ -834,10 +862,14 @@ void dma(int core, std::uint32_t madr, std::uint32_t words, bool to_spu, int cha
         else std::memcpy(iop, spu, 2);
     }
     k.tsa = (k.tsa + halfwords) & kRamMask;
-    if (channel >= 0) kernel::schedule(kernel::now() + 64 + words / 4, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
+    if (channel >= 0) kernel::schedule(g_input_dma[core].busy_until, kernel::Job{kernel::kJobDmaDone, static_cast<std::uint32_t>(channel)});
 }
 
-void stop_dma(int core) { g_cores[core].transfers.clear(); }
+void stop_dma(int core) {
+    g_cores[core].transfers.clear();
+    g_input_dma[core].transferred = 0;
+    g_input_dma[core].busy_until = 0;
+}
 
 void set_sink(std::function<void(const std::int16_t *, std::size_t)> sink) { g_sink = std::move(sink); }
 
@@ -977,6 +1009,33 @@ void state(ps2::state::Stream &s) {
             g_next_tick = g_next_tick >= 31u * kCyclesPerSample ? g_next_tick - 31u * kCyclesPerSample : 0;
             kernel::schedule(g_next_tick, kernel::Job{kernel::kJobSpuTick});
         } else keep_ticking();
+    }
+    if (s.version() >= 17) {
+        for (auto &dma : g_input_dma) {
+            s.pod(dma.write_position); s.pod(dma.transferred); s.pod(dma.busy_until);
+            if (s.loading() && ((dma.write_position != 0xFFFF && (dma.write_position > 0x180 || (dma.write_position & 0x7F))) || dma.transferred > 0x400))
+                throw std::runtime_error("invalid SPU2 input-DMA state");
+        }
+        s.pod(g_statx_settling);
+        if (s.loading() && (g_statx_settling[0] > 16 || g_statx_settling[1] > 16))
+            throw std::runtime_error("invalid SPU2 status settling state");
+    } else if (s.loading()) {
+        // Old states contain a private input FIFO rather than clocked input
+        // RAM. Seed the unplayed window; subsequent refills use hardware halves.
+        for (unsigned core = 0; core < 2; ++core) {
+            auto &k = g_cores[core];
+            g_input_dma[core] = InputDma{};
+            g_input_dma[core].write_position = 0xFFFF;
+            for (unsigned n = 0; n < kInputFrames; ++n) {
+                const unsigned pos = (g_ring_position + n) & (kRingWords - 1);
+                const unsigned source = (k.input_read + n) % kInputFrames;
+                g_ram[kInputBase[core] + pos] = n < k.input_count ? static_cast<std::uint16_t>(k.input[source][0]) : 0;
+                g_ram[kInputBase[core] + 0x200 + pos] = n < k.input_count ? static_cast<std::uint16_t>(k.input[source][1]) : 0;
+            }
+            k.input_count = k.input_read = 0;
+            std::memset(k.input, 0, sizeof k.input);
+        }
+        std::memset(g_statx_settling, 0, sizeof g_statx_settling);
     }
     if (s.loading() && std::getenv("PS2_TRACE_SPU2"))
         for (int c = 0; c < 2; ++c) {

@@ -6,7 +6,72 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
-## Sample-clock audio integrated
+## Clocked audio DMA and full game-audio replay
+
+The format-17 runtime fixes ordinary SPU2 DMA timing/status, streamed-audio half
+buffers and PS2 input-RAM addressing. Ordinary DMA now takes **48 IOP cycles per
+32-bit word**. AutoDMA fills requested 256-sample channel halves and playback
+follows the global 512-word cursor, including repeated RAM when no refill arrives.
+The PS2 mixer no longer overwrites the PS1 CD capture areas, which had corrupted
+dormant voice address reads.
+
+A new cold-game bus trace improves from **336,817/960,959 exact stereo frames**
+to **960,959/960,959**, with zero sample error against pinned PCSX2 v2.8.2. The
+trace covers about **20.02 seconds**, 1,713 DMAs and 322,080 MMIO reads after the
+fix. All voice next-address reads now match; reference DMA overlaps fall from
+43 to zero. **Sixteen startup STATX reads still differ**. The 19 original source
+inputs match the pinned archive; a private DAC hook bypasses host filtering.
+This qualifies the recorded raw audio sequence, not whole-game or console audio.
+
+All **71 CTest groups pass**. Eighteen new ROM-free independent cases cover both
+ADMA cores at nine cursor phases, comparing 1,024 stereo frames and 20 KiB of
+input/capture RAM per case. The original 39 timed-voice fixtures and reverb golden
+outputs remain unchanged. Reverb tests now seed controlled input RAM directly,
+so their input waveforms do not depend on ADMA startup latency. Short/incomplete
+DMA lengths are bounded separately. Format **17** adds 36 bytes for channel-half
+position, transfer progress, ordinary-DMA deadline and startup status. Malformed
+state values are rejected. Older FIFO saves seed their pending audible window
+and then resynchronize; their missing historical ADMA phase is not recoverable.
+
+The strict 1,200-field gameplay/photo-input route completes without EE misses.
+All four images and **960,960 stereo frames** match the interpreter-only control.
+A fresh checkpoint reproduces field 87421 and **6,400 subsequent audio frames**
+exactly. Isolated memory cards remain unchanged; the route reaches photo-save
+confirmation. Ordinary native execution matches all 44 current capture images
+and their PCM, checking that capture instrumentation preserves production output.
+
+Five saved-view GS streams remain byte-exact, retaining 35 reference samples at
+**99.0472–99.9993%** agreement within two RGB levels. A fresh cold GS replay yields
+**100%, 99.95536%, 99.92955%, 99.92955%** at the four fixed sample fields. These
+remain sampled emulator comparisons, including native initial VRAM in saved views.
+An isolated GPU-fenced ABBA series measures **9.00238 ms/field before** and
+**9.00231 after**; this shows no meaningful performance change and excludes live
+window/audio-device presentation. The most recent UI observation was locked.
+
+The current unpublished ISO-only launcher is
+`build/deploy-ncaa11-input-dma/public`, archived as
+`build/ncaa11-launcher-input-dma.tar.gz` (17,156,824 bytes; SHA-256
+`df84b6b2af62279264589dd956430e92461c9b440683b244f29a09a94970fedf`). Its 161-byte
+preload, manifest/gzip bytes, exact archive set, isolation headers, MIME types and
+game-file 404 checks pass. Built HTML accepts format 17 and legacy 16, and rejects
+future format 18. Low disk space interrupted earlier links and save-writing tests;
+verified archive preservation and transparent build/evidence compression preceded
+the clean build and 71-group pass.
+
+Reproduce the independent checks with
+`scripts/spu2_adma_reference.py` and `scripts/spu2_game_audio_audit.py`; the latter
+requires local game files and writes private audio/DMA evidence under its output
+directory. See [recorded audio audit](../tests/fixtures/spu2-game-audio-audit.json),
+[ADMA fixtures](../tests/fixtures/spu2-adma-reference.json) and the private detailed
+report `games/ncaa11/spu2-game-trace-audit.json`.
+
+The goal remains active: expand real-game audio and rendering coverage, resolve
+startup status differences, and qualify live native/browser speed and output.
+HD work remains behind those gates and verified asset decoding/mapping. The next
+art pilot is faithful original menu upscaling to **1280×720**, followed by school,
+uniform and conference replacements through validated optional-pack hooks.
+
+## Previous sample-clock baseline (format 16)
 
 SPU2 now advances one hardware sample every **768 IOP cycles**, starting at IOP
 reset. Register/DMA accesses render due samples before applying the access;
@@ -146,7 +211,7 @@ and the broader [implementation status](ncaa-football-11-status.md).
 | --- | --- | --- |
 | Native execution and speed | Apple M1 and Web/Wasm builds succeed; six shared generated readers search EE RAM with retained instruction proof and four observed placements; strict EE boot, stadium, reload and additional saved routes pass | Broader strict EE coverage, VU/IOP fallback audit, unlocked interactive speed/input/save verification and a distributable native launch flow |
 | Rendering ≥99% | Four independent cold-boot samples reach 99.930% or better; 35 independent snapshot-initialized stadium/replay/photo samples reach 99.047–99.999%; twelve internal stadium comparisons reach 99.978% | Isolate residual errors, expand scenes and qualify console captures; whole-game target remains unmet |
-| Audio accuracy | Exponential envelopes and four-tap Gaussian interpolation corrected; 28 envelope, 12 gain, 18 interpolation/state, 58 routing, 96 sweep, 1,526 FIFO, 2,258 reverb and 2,820 noise/modulation cases pass | Hardware PCM/timing qualification, mute/SPDIF and independent PCM/timing references |
+| Audio accuracy | Cold-game raw DAC: 960,959/960,959 stereo frames exact against pinned PCSX2; 39 timed-voice and 18 ADMA phase/core cases; legacy DSP and save fixtures pass | Broader gameplay/audio modes, 16 startup STATX discrepancies, DMA abort/readback behavior, device/console output and mute/SPDIF |
 | Modern art and 720p menus | Physical inventory and HD work/source trackers exist | Decode and identify child assets, implement validated replacement hooks, then produce and review the art |
 
 Current reference calibration uses distinct colors at successive VSyncs:

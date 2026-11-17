@@ -1,4 +1,5 @@
 work_id,phase,scope,status,depends_on,acceptance
+HD-000,0,Stock native rendering and audio fidelity gate,in_progress,,Broader scene and mode references plus live speed and output qualification; current cold audio and sampled rendering evidence linked in fidelity report
 HD-001,0,Read-only physical inventory,complete,,81 files and 30044 bounded TERF slots fingerprinted; 74 QKL references
 HD-002,0,Compression methods 1 and 5,not_started,HD-001,Round-trip or independently verified decoded samples for both methods
 HD-003,0,MMAP images palettes mips alpha,not_started,HD-001,RGBA exports with validated dimensions palette and alpha metadata
@@ -14,3 +15,4 @@ HD-012,3,Bulk faithful original upscales,not_started,HD-003,Per-asset outputs ha
 HD-013,5,Matched stock HD performance,not_started,HD-007,Fields GPU time memory loading and audio gap comparison on target hardware
 HD-014,5,Offline modes cards snapshots and created content,not_started,HD-011,All mode and save paths validated with HD and stock fallback
 HD-015,5,Versioned HD static pack and launcher choice,not_started,HD-013,Clean ISO-only launch; cached lazy assets; incomplete-download recovery
+HD-016,3,Faithful original menu upscale pilot at 720p,not_started,HD-000;HD-003;HD-007,One mapped original menu upscale for1280x720 with correct asset rectangle alpha UVs font edges widescreen placement and stock fallback

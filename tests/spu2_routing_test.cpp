@@ -118,6 +118,9 @@ int main() {
         write(0x76C + core * 0x28, 0x4000); write(0x76E + core * 0x28, 0xC000);
         write(base + 0x198, 0x80); // dry input left
         spu2::dma(core, 0x10000, 256, true, -1);
+        // The first burst fills the upper half. Playback follows the chip's
+        // global cursor, reaching that half at output256 rather than DMA issue.
+        if (!stereo(capture(256), 0, 0, "unfilled initial input half")) return 1;
         if (!stereo(capture(), dac(core, gain(12000, 16384)), 0, "DMA left gate and BVOL")) return 1;
         write(base + 0x198, 0x40);
         if (!stereo(capture(), 0, dac(core, gain(-9000, -16384)), "DMA right gate and BVOL")) return 1;
@@ -125,8 +128,23 @@ int main() {
         if (!stereo(capture(), 0, 0, "DMA dry disabled")) return 1;
         if (!stereo(capture(), 0, 0, "DMA disabled while draining")) return 1;
         write(base + 0x198, 0xC0);
-        if (!stereo(capture(), 0, 0, "DMA was consumed while gated off")) return 1;
-        cases += 5;
+        if (!stereo(capture(), 0, 0, "unfilled lower half")) return 1;
+        capture(192);
+        if (!stereo(capture(), dac(core, gain(12000, 16384)), dac(core, gain(-9000, -16384)), "input RAM repeats until replaced")) return 1;
+        cases += 7;
+    }
+    for (unsigned words : {0u, 1u, 127u, 129u}) {
+        reset(); connect_spu_test_mixer();
+        std::fill_n(ram_ptr(0x10000), 1024, 0x5A);
+        std::fill_n(spu2::ram()+0x2000, 0x400, 0x1234);
+        write(0x1B0, 1);
+        spu2::dma(0, 0x10000, words, true, -1);
+        capture(32);
+        const auto *input = spu2::ram()+0x2000;
+        if (input[0] != 0x1234) return 1;
+        if (words < 128 && (input[0x100] != 0x1234 || input[0x300] != 0x1234)) return 1;
+        if (words == 129 && (input[0x100] != 0x5A5A || input[0x300] != 0x5A5A || input[0x301] != 0x5A5A || input[0x302] != 0x1234 || input[0x200] != 0x1234)) return 1;
+        ++cases;
     }
     start(0, 0);
     write(0x598, 8); write(0x790, 0x4000);

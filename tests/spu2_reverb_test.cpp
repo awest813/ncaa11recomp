@@ -54,6 +54,14 @@ unsigned gate_mask(unsigned gates, unsigned left, unsigned right, unsigned dry) 
     if (gates == 2) return right;
     return gates == 4 ? left | right | dry : 0;
 }
+void input_window(const ReverbCase &test, unsigned first) {
+    if (test.source == 1 || test.source == 3) return;
+    const unsigned source_core = test.source >= 2 ? 0 : test.core;
+    for (unsigned core = 0; core < 2; ++core) if (core == source_core || test.source == 4)
+        for (unsigned side = 0; side < 2; ++side) for (unsigned n = 0; n < 512; ++n)
+            ps2::iop::spu2::ram()[0x2000 + core * 0x400 + side * 0x200 + n] =
+                static_cast<std::uint16_t>(signal(first + n, side, core, test.profile));
+}
 void setup(const ReverbCase &test) {
     using namespace ps2::iop;
     reset(); connect_spu_test_mixer();
@@ -71,14 +79,9 @@ void setup(const ReverbCase &test) {
         write(base + 6, 0x00FF); write(base + 8, 0x1FC0);
         pair(source_core, 0x1C0, 0x4000); write(base + 0x1A0, 1);
     } else {
-        for (unsigned core = 0; core < 2; ++core) if (core == source_core || test.source == 4) {
-            const unsigned address = 0x10000 + core * 0x4000;
-            auto *ram = reinterpret_cast<std::int16_t *>(ram_ptr(address));
-            for (unsigned chunk = 0; chunk < 4; ++chunk) for (unsigned i = 0; i < 256; ++i) for (unsigned side = 0; side < 2; ++side)
-                ram[chunk * 512 + side * 256 + i] = signal(chunk * 256 + i, side, core, test.profile);
-            write(core * 0x400 + 0x1B0, 1u << core);
-            spu2::dma(core, address, 1024, true, -1);
-        }
+        // These independent fixtures control the DSP input starting at sample0.
+        // Seed clocked input RAM directly; ADMA phase is tested separately.
+        input_window(test, 0);
     }
     if (test.source < 2) write(test.core * 0x400 + 0x198, voice ? gate_mask(test.gates, 0x200, 0x100, 0xC00) : gate_mask(test.gates, 0x20, 0x10, 0xC0));
     else {
@@ -98,6 +101,7 @@ int main() {
         write(test.core * 0x400 + 0x33E, 0);
         if (read(test.core * 0x400 + 0x33E) != 0xFFFF) return 1;
         auto pcm = capture(512);
+        input_window(test, 512);
         if (test.enabled >= 2) {
             write(test.core * 0x400 + 0x19A, test.enabled == 2 ? 0x80 : 0);
             if (test.source == 4) write(0x19A, test.enabled == 2 ? 0x80 : 0);

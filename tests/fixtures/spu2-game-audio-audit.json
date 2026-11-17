@@ -1,0 +1,336 @@
+{
+  "production_fix_applied": true,
+  "snapshot_version": 17,
+  "source_hashes": {
+    "runtime/src/iop/spu2.cpp": "0fb7131b9c12fdc0aa67f8d4cc472d054a5c7c1098f0d752f071697f65ae6bc0",
+    "runtime/include/ps2/state_file.hpp": "afcf88f12e991eba1c21d96ea797ff0a5f8143f5827b7dd7369452e45951765c",
+    "CMakeLists.txt": "58c2f3c8e19ac59659e9cdd45874701fce4cc0b00d771e4b7b81e9301a813362",
+    "web/shell.html": "7ec3d275d2e0cf78f6faa52e16c7b04ffd807339194e1e43f9d650a8e3d93f70",
+    "scripts/test_web_state.mjs": "60026e029d2d7c501334f6dc6837ecf97492fd2c6ad74f40fd5f18a7a31723a2",
+    "scripts/spu2_adma_reference.py": "889f39f18828e620844ce99cae77be06e62d0727a4ee8b74699bbb8888ba7f87",
+    "scripts/spu2_game_audio_audit.py": "d5e06e68bec8e91aa7a1b484e71326694133141ab219069237fea081e1828d5c",
+    "tests/reference/spu2_game_capture.inc": "52a95821d7e6e1dc377a3e9abdbe7f57e65759d0e3d0e51e4d281517d359bb52",
+    "tests/reference/spu2_game_replay.inc": "7bf0e9c7f9240e1ae66e224e6e106cd6c1af7cd6a1eb6f7af705856084be2a8a",
+    "tests/reference/spu2_adma_capture.inc": "1050064f491fc058656412f85ae755a9e9464ac8b1cd324ac9593504adeea462",
+    "tests/reference/spu2_adma_native.cpp": "b0f012d36b32253eb114807897f7a57d408c4e49c0e2d1ca5031e441e4e0abe0",
+    "tests/spu2_adma_reference_test.py": "82493631a7c8e22f9354780d6851e2d33aa67c93c865544cfb8ad9cef1689d25",
+    "tests/spu2_sample_state_test.cpp": "fb843f083bacfbf7f0ef2ff9e6ac214e3ad4d82c39bb7db8f0f5b3be9774243f",
+    "tests/spu2_routing_test.cpp": "f2e066a45c6c1c3c03d65bf5dde849c30a58c3c26139ccb07e69368317dd2c00",
+    "tests/spu2_reverb_test.cpp": "d8891fe2505b6c399d6af0d77c34f8be25efba8dd5ca873b3af35f44d22de919"
+  },
+  "findings": [
+    "Ordinary SPU2 DMA used64+words/4 cycles instead of48 IOP cycles per32bit word, and STATX did not reflect transfer busy time.",
+    "AutoDMA input used an immediate private FIFO instead of global512-word cursor and requested256-sample channel halves; premature completion allowed reference DMA overlaps.",
+    "PS2 mixer wrote the PS1 CD input-capture areas at0x000/0x200, corrupting dormant voice reads and NAX."
+  ],
+  "reference": {
+    "classification": "Pinned independent emulator proxy, not console hardware; same cold game bus trace, independent DSP/MMIO/DMA execution.",
+    "source_archive_sha256": "50d0fd3731abdaa2559577814cd59e2f596892fe1492c295c386e38f17f1cba1",
+    "source_files": {
+      "pcsx2/SPU2/ADSR.cpp": "faea787bf4f132aeb111ac646b0ae4da898e160b602c3e3ae0e9f779d1b86ef9",
+      "pcsx2/SPU2/Debug.cpp": "d4e5a3ac0e3be73611f6d8f93a74dd32f209025ff00f7533f227696181ae0bad",
+      "pcsx2/SPU2/Debug.h": "de7d6c30c92e0639a492af1cd965f5d8696e4bdcab524222679a00701f41ed3c",
+      "pcsx2/SPU2/Dma.cpp": "322cd94a54e292a883ce378e147631759e19b0ca6011cf3b065d7420cf9472dc",
+      "pcsx2/SPU2/Dma.h": "275343e44e4c2846606dd3628b4ecf4536f648cdac99824edc75257d4adbba59",
+      "pcsx2/SPU2/Mixer.cpp": "94a43b48c65cd724661ffa29668428d00041bc7e55fd81934315a9dd82220791",
+      "pcsx2/SPU2/ReadInput.cpp": "72adb34a7f789df24576851f5df45a379a03c2f4fed74c08aafce959c81da4cf",
+      "pcsx2/SPU2/RegTable.cpp": "0fcfd9a2ca7be91023beb74940914e3f304535d640438dbaa65927b1fa1054b0",
+      "pcsx2/SPU2/Reverb.cpp": "8dbb9d294ea58660f5d69c7bbddb947540f0acdabf7dd92bf74fe494242296ee",
+      "pcsx2/SPU2/ReverbResample.cpp": "a10c04edc1f590fe3da1d8d4574d8e89a06b5bcb5fbd356c17886b124d56e872",
+      "pcsx2/SPU2/Wavedump_wav.cpp": "c24c119ab62ccf959b4b02e0aa6c0adc554ad424ad5fcc35227dd4f07701acf0",
+      "pcsx2/SPU2/defs.h": "c99bb3de5ed27243abdaf18384f2d3cf6ce7578fb01fd2b6616da2d99c418960",
+      "pcsx2/SPU2/interpolate_table.h": "3c2f96bdb8aee61a6f988ed508d45811ea8f5bd1f8dac8825c59552bbd2c865a",
+      "pcsx2/SPU2/regs.h": "6ca0eac65b3b3bbbaeff9e1a0b5035a7d2a2649be907494d7f0ed1bc468d36e2",
+      "pcsx2/SPU2/spdif.h": "96c75190f4422672c58132751ee85feddc391307c4a398e91f2bec638759b711",
+      "pcsx2/SPU2/spu2.cpp": "bd288bb73ccaa0b369a42c6fcf1e603650cee6e1ae864376d4346a4056f3de09",
+      "pcsx2/SPU2/spu2.h": "8669becfef8f6749ed186aab15a7db37699cd9f84b55daf11df605d89b763f56",
+      "pcsx2/SPU2/spu2freeze.cpp": "69e194af5aae90bd8639751729ca70d07cb37461cfc928cbdbe562041f7ee492",
+      "pcsx2/SPU2/spu2sys.cpp": "f6b3a5d337e9df0e251c4f0da90770e9d7521fc8c3ef364106c0ac8b26b8292f"
+    },
+    "before": {
+      "events": 1285824,
+      "stereo_samples": 960959,
+      "exact_sample_frames": 336817,
+      "first_differing_sample": 176769,
+      "max_channel_error": 31528,
+      "squared_channel_error_sum": 11425627040214,
+      "read_events": 321888,
+      "read_mismatches": 1927,
+      "dma_events": 1713,
+      "overlapping_reference_dmas": 43,
+      "last_clock": 738017280,
+      "mismatches_by_register": {
+        "0x1C8": 362,
+        "0x1CA": 362,
+        "0x1D4": 572,
+        "0x1D6": 570,
+        "0x344": 1,
+        "0x744": 60
+      }
+    },
+    "after": {
+      "events": 1286016,
+      "stereo_samples": 960959,
+      "exact_sample_frames": 960959,
+      "first_differing_sample": -1,
+      "max_channel_error": 0,
+      "squared_channel_error_sum": 0,
+      "read_events": 322080,
+      "read_mismatches": 16,
+      "dma_events": 1713,
+      "overlapping_reference_dmas": 0,
+      "last_clock": 738017280,
+      "mismatches_by_register": {
+        "0x344": 1,
+        "0x744": 15
+      }
+    },
+    "before_scope": "Accepted4d51c11 format16 runtime captured from reset through1200 fields; same unmodified reference core; same clocked replay methodology.",
+    "after_scope": "Current production format17, fresh cold reset through1200 NTSC fields, no input actions. Different native bus stream after corrected DMA/CPU timing.",
+    "nonzero_stereo_frames": 621940,
+    "channel_rms": 3473.6573291018112,
+    "dma_source_mutation_events": 0,
+    "dma_stop_events": 0,
+    "raw_pcm_sha256": "c66687df24dad9534d4e88741f9289f249945665579a2043634fa438b5537333",
+    "host_frames": 960928,
+    "pending_raw_frames": 31,
+    "read_difference_limit": "16 startup STATX reads remain different:0x344 once and0x744 fifteen times. All NAX reads match; do not treat raw PCM equality as MMIO/hardware qualification.",
+    "capture_hashes": {
+      "spu2.trace.gz": "7ef0706f7a19b510fb958632fead7928a9937098177effebb89a98f2dad6e67a",
+      "native-raw.pcm": "c66687df24dad9534d4e88741f9289f249945665579a2043634fa438b5537333",
+      "reference-raw.pcm": "c66687df24dad9534d4e88741f9289f249945665579a2043634fa438b5537333"
+    }
+  },
+  "regressions": {
+    "ctest_groups": 71,
+    "ctest_seconds": 62.54,
+    "all_pass": true,
+    "independent_timed_voice_cases": 39,
+    "independent_adma_cases": 18,
+    "independent_adma_scope": "Two nonconstant stereo channel bursts, both cores, nine global cursor phases,1024 frames and0x2800 words of input/capture RAM. PS1 CD areas seeded with sentinels. Independent emulator proxy, not hardware.",
+    "snapshot_extensions_bytes": 36,
+    "active_adma_and_ordinary_dma_checkpoint": true,
+    "malformed_dma_cursor_transfer_status_rejected": true,
+    "short_partial_dma_bounded": true,
+    "old_8_9_10_13_audio_fixtures_pass": true,
+    "reverb_reference_outputs_unchanged": true
+  },
+  "compatibility": "Format17 retains channel-half position, bus-transfer byte progress, ordinary-DMA deadline and startup status count. Older FIFO states seed their pending audible window in input RAM and then resynchronize to clocked halves; unavailable historical ADMA phase cannot be recovered losslessly.",
+  "timing": {
+    "scope": "Sequential ABBA headless EE/VU/render worker runs; GPU completion fences at warmup and end; no window, readback, audio device or pacing",
+    "warmup_fields": 60,
+    "harness_sha256": "97f2d6ffeb262a69ace4fbac7104fcb3eb382e9db52d50f6fcf0ca9f7c997cd3",
+    "state_sha256": "59647c9eb2aadce60bd4780541800c473eb7e2df527ee3ed6e0c18393d0ab34f",
+    "card_before_after_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+    "trials": [
+      {
+        "stage": "before",
+        "runner_sha256": "6f994664b02d3b667d3f57d19af8876b7d205c490b9b0ab9242f2e5970a04bfe",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 9.001359,
+        "log": "build/input-dma-isolated-timing-0-before.log"
+      },
+      {
+        "stage": "after",
+        "runner_sha256": "41300631ef80937fa8af02edc8a5ec17cc48982292117388a118afefcc9a3830",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 8.998056,
+        "log": "build/input-dma-isolated-timing-1-after.log"
+      },
+      {
+        "stage": "after",
+        "runner_sha256": "41300631ef80937fa8af02edc8a5ec17cc48982292117388a118afefcc9a3830",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 9.006572,
+        "log": "build/input-dma-isolated-timing-2-after.log"
+      },
+      {
+        "stage": "before",
+        "runner_sha256": "6f994664b02d3b667d3f57d19af8876b7d205c490b9b0ab9242f2e5970a04bfe",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 9.003399,
+        "log": "build/input-dma-isolated-timing-3-before.log"
+      }
+    ],
+    "before_mean_ms_per_field": 9.002379000000001,
+    "after_mean_ms_per_field": 9.002314,
+    "interactive_speed_proven": false
+  },
+  "release": {
+    "url": "http://127.0.0.1:57317/",
+    "assets": {
+      "index.html": {
+        "type": "text/html",
+        "bytes": 69843
+      },
+      "ps2web.js": {
+        "type": "text/javascript",
+        "bytes": 154000
+      },
+      "ps2web.wasm": {
+        "type": "application/wasm",
+        "bytes": 33724451
+      },
+      "ps2web.data": {
+        "type": "application/octet-stream",
+        "bytes": 161
+      }
+    },
+    "passed": true,
+    "manifest_hashes_verified": true,
+    "gzip_contents_verified": true,
+    "archive": "build/ncaa11-launcher-input-dma.tar.gz",
+    "archive_bytes": 17156824,
+    "archive_sha256": "df84b6b2af62279264589dd956430e92461c9b440683b244f29a09a94970fedf",
+    "archive_contents_verified": true,
+    "wasm_sha256": "4e9e1ae49e7ca4913922560d876b0d90b0c416f29af3624857a5e6bdc0351909",
+    "preloaded_bytes": 161,
+    "published": false,
+    "interactive_browser_qualified": false
+  },
+  "reproduction": [
+    "python3 scripts/spu2_adma_reference.py --out build/spu2-adma-new-audit",
+    "python3 scripts/spu2_game_audio_audit.py --out build/spu2-game-new-audit --clock-library build/disc-boot-fixed-clock.dylib --require-match",
+    "ctest --test-dir build/audit-tests --output-on-failure"
+  ],
+  "limitations": [
+    "Cold game audio trace covers about20.02 seconds, not all gameplay or audio modes.",
+    "Reference replayer rejects DMA stops, readback transfers, mutated ADMA source payloads and clocks beyond32bit; current capture has none.",
+    "Raw DAC equality excludes host DC filtering, browser resampling, live device output, mute/SPDIF and console qualification.",
+    "Sampled GS agreement is not99% whole-game console rendering accuracy.",
+    "Most recent desktop UI observation was locked; live native/browser speed and gamepad checks remain open.",
+    "HD asset decoding, semantic logo/uniform mapping and replacement hooks remain unimplemented."
+  ],
+  "rendering": {
+    "saved_input_streams_exact": 5,
+    "saved_images_unchanged": 40,
+    "saved_reference_samples_retained": 35,
+    "saved_reference_range_percent": [
+      99.0472,
+      99.9993
+    ],
+    "cold_aligned_agreement_percent": [
+      100.0,
+      99.95535714285714,
+      99.92954799107143,
+      99.92954799107143
+    ]
+  },
+  "gameplay": {
+    "checkpoint_continuity": {
+      "runs": [
+        {
+          "name": "prefix",
+          "command": [
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+            "--ntsc",
+            "--widescreen",
+            "--load-state",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+            "--frames",
+            "1140",
+            "--memcard",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/prefix/card.ps2",
+            "--frames-dir",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/prefix/frames",
+            "--frame-every",
+            "87421",
+            "--misses",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/prefix/misses.txt",
+            "--press",
+            "60:cross",
+            "--press",
+            "240:cross",
+            "--press",
+            "420:l3",
+            "--axis",
+            "300:rx:255:60"
+          ],
+          "returncode": 0,
+          "final_field": 87420,
+          "pcm_stereo_frames": 912928,
+          "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+        },
+        {
+          "name": "uninterrupted",
+          "command": [
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+            "--ntsc",
+            "--widescreen",
+            "--load-state",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+            "--frames",
+            "1141",
+            "--memcard",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/uninterrupted/card.ps2",
+            "--frames-dir",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/uninterrupted/frames",
+            "--frame-every",
+            "87421",
+            "--misses",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/uninterrupted/misses.txt",
+            "--press",
+            "60:cross",
+            "--press",
+            "240:cross",
+            "--press",
+            "420:l3",
+            "--axis",
+            "300:rx:255:60"
+          ],
+          "returncode": 0,
+          "final_field": 87421,
+          "pcm_stereo_frames": 913728,
+          "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+        },
+        {
+          "name": "reload",
+          "command": [
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+            "--ntsc",
+            "--widescreen",
+            "--load-state",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-strict/photo.state",
+            "--frames",
+            "8",
+            "--memcard",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/reload/card.ps2",
+            "--frames-dir",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/reload/frames",
+            "--frame-every",
+            "87421",
+            "--misses",
+            "/Users/allenwest/Downloads/ps2-web-recomp-main/build/input-dma-photo-continuity/reload/misses.txt"
+          ],
+          "returncode": 0,
+          "final_field": 87428,
+          "pcm_stereo_frames": 6400,
+          "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+        }
+      ],
+      "checkpoint_sha256": "cf1f208814d015526fc94254186ff590196924f5a3c636ac36c5479cff6e5907",
+      "checkpoint_version": 17,
+      "cut_stereo_frame": 912928,
+      "cut_method": "Exact PCM prefix from an independent run stopping at checkpoint field87420; uninterrupted1141 and full1200 streams share that whole prefix. No similarity search or alignment.",
+      "reloaded_pcm_frames_exact": 6400,
+      "first_post_checkpoint_field": 87421,
+      "image_sha256": "a9669afe01b3790cdef9367efec82c13952f05fd8effe49cbfbcee9c5a4514c1",
+      "image_exact": true
+    },
+    "scope": "Offline replay/photo confirmation route. No photo-save confirmation committed; isolated cards unchanged.",
+    "strict_field_route_completed": true,
+    "interpreter_pcm_frames_exact": 960960,
+    "interpreter_images_exact": 4
+  }
+}

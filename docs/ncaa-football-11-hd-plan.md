@@ -18,6 +18,23 @@ needs league, schedule, division and save-migration work. Keep this decision
 explicit in the tracker. Current uniform patches and the game's conference
 branding must use the same chosen policy.
 
+## Stock fidelity gate and 720p menu pilot
+
+Stock fidelity remains in progress. The current cold-game audio trace is exact
+for 960,959 raw stereo frames against the pinned independent core; this does not
+qualify every mode or live output. Rendering reference samples exceed 99%, with
+broader scene and hardware qualification still open. Keep the stock test corpus
+and optional-pack fallback intact while preparing the asset path. See the
+[current fidelity evidence](ncaa-football-11-fidelity.md).
+
+After verified MMAP decoding and source-to-screen mapping, choose one original
+menu background as the 720p pilot. Export its palette/mips/alpha, retain source
+identity and composition, and create a faithful upscale for a **1280×720** canvas.
+Record the actual required pixel size for that asset's screen rectangle; a small
+icon or atlas tile does not become a full-screen texture. Validate native menu
+layout, font edges, transparency, UVs and widescreen placement before bulk work.
+School, uniform and conference marks use the separate verified entity/slot map.
+
 ## Initial audit: what is actually indexed
 
 The read-only audit fingerprints the entire ISO and each file/record's stored
