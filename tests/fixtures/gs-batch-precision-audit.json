@@ -1,0 +1,260 @@
+{
+  "classification": "ROM-free proxy ambiguity reproducer. The same two flat-depth primitives select different texels in the reference when an unused scissor edge splits its batch. CPU/GPU retain per-primitive behavior. Console correctness is not established.",
+  "native_ee_mode": "Interpreter executes the diagnostic ELF; this is not a compiled-game execution or speed test.",
+  "is_accuracy_oracle": false,
+  "hardware_accuracy_proven": false,
+  "production_renderer_changed": false,
+  "source_files_verified": 176,
+  "source_fixture_sha256": "b5f180293f374c18f8f53ede2d04b962794eb1e5a1fb2a92c545cfb63696dd8c",
+  "script_sha256": "d122d3a144b355f348e5a25389f1b288521b874e24a03b1aac7df154e3524718",
+  "reference_runner_sha256": "742547acb5d635a5a3b3fe35007e7df5c1f82aa5ec72a91b59ac15a49cd35a5f",
+  "native_runner_sha256": "e8d237f9c2e6170e5361e4b5ab4167378b4e7823bd8c04471f2f26c611992972",
+  "dump_sha256": "98b343f3270ea84c1e29f31fcdc56a44f727e6099e15bf55ebaaffd5dc95d579",
+  "elf_sha256": "c36a545e5e353deee30a7517510112e80eadf5bd6a5081f977d56d2db440eed7",
+  "gif_sha256": "9bfa37fa4b08084eace68340335e9852b4d6806ba6c8d850dbf5f52a5b1d05cd",
+  "gif_bytes": 3136,
+  "reference_frames": [
+    {
+      "frame": "batch_frame00001.png",
+      "sha256": "98cc3ac1816f07a8aa315a15699e95ceb7876b45bab2de5faee55f9d5c35cfbd",
+      "mixed_pair_patches_equal": false
+    },
+    {
+      "frame": "batch_frame00002.png",
+      "sha256": "98cc3ac1816f07a8aa315a15699e95ceb7876b45bab2de5faee55f9d5c35cfbd",
+      "mixed_pair_patches_equal": false
+    },
+    {
+      "frame": "batch_frame00003.png",
+      "sha256": "98cc3ac1816f07a8aa315a15699e95ceb7876b45bab2de5faee55f9d5c35cfbd",
+      "mixed_pair_patches_equal": false
+    }
+  ],
+  "reference_anchors": [
+    {
+      "name": "mixed-unsplit",
+      "pair": 0,
+      "x": 2,
+      "y": 2,
+      "rgb": "102030"
+    },
+    {
+      "name": "mixed-unsplit",
+      "pair": 1,
+      "x": 10,
+      "y": 2,
+      "rgb": "102030"
+    },
+    {
+      "name": "mixed-split",
+      "pair": 0,
+      "x": 2,
+      "y": 10,
+      "rgb": "405060"
+    },
+    {
+      "name": "mixed-split",
+      "pair": 1,
+      "x": 10,
+      "y": 10,
+      "rgb": "405060"
+    },
+    {
+      "name": "same-depth",
+      "pair": 0,
+      "x": 2,
+      "y": 18,
+      "rgb": "405060"
+    },
+    {
+      "name": "same-depth",
+      "pair": 1,
+      "x": 10,
+      "y": 18,
+      "rgb": "405060"
+    },
+    {
+      "name": "varying-depth",
+      "pair": 0,
+      "x": 2,
+      "y": 26,
+      "rgb": "102030"
+    },
+    {
+      "name": "varying-depth",
+      "pair": 1,
+      "x": 10,
+      "y": 26,
+      "rgb": "102030"
+    },
+    {
+      "name": "fixed-uv",
+      "pair": 0,
+      "x": 2,
+      "y": 34,
+      "rgb": "102030"
+    },
+    {
+      "name": "fixed-uv",
+      "pair": 1,
+      "x": 10,
+      "y": 34,
+      "rgb": "102030"
+    },
+    {
+      "name": "sprite",
+      "pair": 0,
+      "x": 2,
+      "y": 42,
+      "rgb": "405060"
+    },
+    {
+      "name": "sprite",
+      "pair": 1,
+      "x": 10,
+      "y": 42,
+      "rgb": "405060"
+    }
+  ],
+  "native_frames": [
+    {
+      "backend": "cpu",
+      "frame": "frame_00001.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    },
+    {
+      "backend": "cpu",
+      "frame": "frame_00002.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    },
+    {
+      "backend": "cpu",
+      "frame": "frame_00003.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    },
+    {
+      "backend": "cpu",
+      "frame": "frame_00004.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    },
+    {
+      "backend": "gpu",
+      "frame": "frame_00001.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    },
+    {
+      "backend": "gpu",
+      "frame": "frame_00002.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    },
+    {
+      "backend": "gpu",
+      "frame": "frame_00003.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    },
+    {
+      "backend": "gpu",
+      "frame": "frame_00004.ppm",
+      "sha256": "7f516fed7a6f588ffb9151ba3ea2070f8696b053434182293e1227039124f14b",
+      "mixed_pair_patches_equal": true
+    }
+  ],
+  "native_anchors": [
+    {
+      "name": "mixed-unsplit",
+      "pair": 0,
+      "x": 2,
+      "y": 2,
+      "rgb": "405060"
+    },
+    {
+      "name": "mixed-unsplit",
+      "pair": 1,
+      "x": 10,
+      "y": 2,
+      "rgb": "405060"
+    },
+    {
+      "name": "mixed-split",
+      "pair": 0,
+      "x": 2,
+      "y": 10,
+      "rgb": "405060"
+    },
+    {
+      "name": "mixed-split",
+      "pair": 1,
+      "x": 10,
+      "y": 10,
+      "rgb": "405060"
+    },
+    {
+      "name": "same-depth",
+      "pair": 0,
+      "x": 2,
+      "y": 18,
+      "rgb": "405060"
+    },
+    {
+      "name": "same-depth",
+      "pair": 1,
+      "x": 10,
+      "y": 18,
+      "rgb": "405060"
+    },
+    {
+      "name": "varying-depth",
+      "pair": 0,
+      "x": 2,
+      "y": 26,
+      "rgb": "102030"
+    },
+    {
+      "name": "varying-depth",
+      "pair": 1,
+      "x": 10,
+      "y": 26,
+      "rgb": "102030"
+    },
+    {
+      "name": "fixed-uv",
+      "pair": 0,
+      "x": 2,
+      "y": 34,
+      "rgb": "102030"
+    },
+    {
+      "name": "fixed-uv",
+      "pair": 1,
+      "x": 10,
+      "y": 34,
+      "rgb": "102030"
+    },
+    {
+      "name": "sprite",
+      "pair": 0,
+      "x": 2,
+      "y": 42,
+      "rgb": "405060"
+    },
+    {
+      "name": "sprite",
+      "pair": 1,
+      "x": 10,
+      "y": 42,
+      "rgb": "405060"
+    }
+  ],
+  "native_anchor_observations": 96,
+  "reference_anchor_observations": 36,
+  "private_report": "build/gs-batch-invariance-final/report.json",
+  "private_report_sha256": "e26c3d91e550babd861916da298f0c395f85d449047b54bb75bf052528bc01be",
+  "limitation": "The reference applies STQ truncation according to all vertices in its batch. Moving an unused scissor edge from 63 to 62 splits that batch without clipping any test vertex, yet changes both anchor colors. Native per-primitive behavior is invariant. Neither policy is console-qualified by this test."
+}

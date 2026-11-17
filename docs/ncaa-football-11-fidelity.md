@@ -6,6 +6,60 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## Isolated text-precision ambiguity and bounded audio replay
+
+The small-text investigation now has a **ROM-free reproducer** using the actual
+GIF-DMA path. Two triangles each have flat depth, but use different depths from
+one another. Q is just above one, straddling a known precision/texel boundary.
+Moving a scissor edge from 63 to 62 between the triangles clips neither shape.
+The pinned reference nevertheless changes both sampled colors from RGB
+`(16,32,48)` to `(64,80,96)`: that write splits its mixed-depth batch and changes
+its STQ truncation eligibility. Equal-depth, varying-depth, fixed-UV and sprite
+controls behave as expected for the pinned source.
+
+The runtime's CPU and GPU preserve all **96 native anchor observations** over
+four fields each. Both mixed-depth image patches remain identical with and
+without the unused scissor change. The reference repeats that result over three
+fields with **36 anchor observations**. There is no native VRAM import;
+both start from zero GS memory and use the same generated GIF payload. The ELF
+uses interpreted EE instructions only to submit that payload, so it is not a
+compiled-game or native-speed test. GPU submissions are verified from the log.
+No production renderer change was made. Fixture and provenance:
+`tests/fixtures/gs-batch-precision-audit.json`.
+
+This establishes a batch-dependent limitation in the comparison, **not** console
+correctness of either policy. Keep the two below-target full-game samples and
+the original 99% gate intact. Do not remove the existing precision correction
+just to agree with this proxy behavior. Actual console output is still needed
+to arbitrate the precision policy. Live window/audio access was checked again;
+the Mac remains locked.
+
+Reproduce the diagnostic with the existing reference and native builds:
+
+```sh
+python3 scripts/gs_batch_precision_audit.py \
+  --reference build/pcsx2-gsrunner-reference/pcsx2-gsrunner/pcsx2-gsrunner \
+  --native build/native-ncaa11/ps2run --out build/gs-batch-precision-new
+```
+
+The independent audio adapter now retains only the current DMA source for each
+core, keeping its previous allocation alive through replacement submission.
+The core's original DMA/DSP implementations are untouched. Replaying the same
+9,000-field trace preserves **all 7,207,199 stereo frames, 2,681,625 reads and
+14,422 transfers** exactly against the accepted report. Retained source payloads
+previously grew to **30,618,944 bytes**; the new maximum simultaneous payload
+allocation is **10,240 bytes** on this trace. Reference-process peak RSS was
+63,029,248 bytes before and 32,714,752 after in one measured pair. This is audit
+capacity evidence, not a game-performance improvement.
+
+The 64-bit boundary test still matches all 5,592,408 samples and six reads.
+Four malformed DMA requests are rejected before allocation/indexing, including
+a word count that previously overflowed a 32-bit byte-count expression. No old
+allocator OOM control was run. Evidence:
+`tests/fixtures/spu2-bounded-dma-audit.json`. Production runtime, snapshot format
+18 and the verified final-field-save web package are unchanged; the existing
+74-test native result remains the current production regression result.
+
 ## Reset to exhibition: broader evidence and remaining rendering errors
 
 The current audit runs **9,000 NTSC fields / 150.15 seconds** from reset through

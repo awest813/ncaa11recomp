@@ -1,0 +1,118 @@
+{
+  "scope": "Independent audio reference host adapter only; no production runtime or DSP change.",
+  "bridge_sha256": "0ed47c70c22b441454c53c99792d52e3421cae73ef6fd960a4f685c66041c51e",
+  "reference_source_files_verified": 19,
+  "allocation_policy": "Each core owns its current DMA source. Previous ownership survives TimeUpdate and replacement submission; it is then released after the core points at the new allocation.",
+  "payload_accounting": {
+    "dmas": 14422,
+    "old_retained_payload_bytes": 30618944,
+    "new_max_simultaneous_payload_bytes": 10240,
+    "final_owned_payload_bytes": [
+      2048,
+      1024
+    ],
+    "scope": "Source-payload accounting from retained trace. Excludes container metadata, temporary trace record and other reference memory."
+  },
+  "replays": [
+    {
+      "mode": "before",
+      "returncode": 0,
+      "reference": {
+        "events": 9913215,
+        "stereo_samples": 7207199,
+        "exact_sample_frames": 7207199,
+        "first_differing_sample": -1,
+        "max_channel_error": 0,
+        "squared_channel_error_sum": 0,
+        "read_events": 2681625,
+        "read_mismatches": 0,
+        "dma_events": 14422,
+        "overlapping_reference_dmas": 0,
+        "last_clock": 5535129600,
+        "mismatches_by_register": {}
+      },
+      "max_rss_bytes": 63029248,
+      "runner_sha256": "19ab04ac7ffa6afbe7c3113b7da2b4a7c60999f1aeb8bb75b083c6bb9af6f08c"
+    },
+    {
+      "mode": "after",
+      "returncode": 0,
+      "reference": {
+        "events": 9913215,
+        "stereo_samples": 7207199,
+        "exact_sample_frames": 7207199,
+        "first_differing_sample": -1,
+        "max_channel_error": 0,
+        "squared_channel_error_sum": 0,
+        "read_events": 2681625,
+        "read_mismatches": 0,
+        "dma_events": 14422,
+        "overlapping_reference_dmas": 0,
+        "last_clock": 5535129600,
+        "mismatches_by_register": {},
+        "peak_dma_storage_bytes": 10240
+      },
+      "max_rss_bytes": 32714752,
+      "runner_sha256": "bdb5e6d8015a65f88b467272073fba542d8a2193d7d2be15a01cd7b097bd1d9c"
+    }
+  ],
+  "clock_boundary": {
+    "samples": 5592408,
+    "last_clock": 4294969345,
+    "crosses_uint32": true,
+    "returncode": 0,
+    "reference": {
+      "events": 5592424,
+      "stereo_samples": 5592408,
+      "exact_sample_frames": 5592408,
+      "first_differing_sample": -1,
+      "max_channel_error": 0,
+      "squared_channel_error_sum": 0,
+      "read_events": 6,
+      "read_mismatches": 0,
+      "dma_events": 2,
+      "overlapping_reference_dmas": 0,
+      "last_clock": 4294969345,
+      "mismatches_by_register": {},
+      "peak_dma_storage_bytes": 128
+    },
+    "trace_sha256": "66d5f62099320374b0d776565b3b7ab4627b641361724284a228133167d6f8ac",
+    "input_scope": "Complete silent reset history with two ordinary DMA deadlines straddling 2^32. Six status reads independently exercise both sides of each deadline."
+  },
+  "malformed_requests": {
+    "cases": [
+      {
+        "case": "word-multiply-wrap",
+        "returncode": 32,
+        "trace_sha256": "e36a8e4264e52925c8c6d4260750bca1179a4452135075af755db5e8a319f921"
+      },
+      {
+        "case": "short-payload",
+        "returncode": 32,
+        "trace_sha256": "6ba9646aaef0abde9d70b00b5b57d83446c857eb1bd9e3a2f925f13178a73574"
+      },
+      {
+        "case": "invalid-core",
+        "returncode": 32,
+        "trace_sha256": "2864b1a18f6644f09326fabe50024d5eb5feba5d5d59b42bb8d14a6b04b6da0e"
+      },
+      {
+        "case": "nonword-payload",
+        "returncode": 32,
+        "trace_sha256": "5881eded271255a65ce91afcc48283bbb9fc64a396fb539b9748a36566feb738"
+      }
+    ],
+    "runner_sha256": "bdb5e6d8015a65f88b467272073fba542d8a2193d7d2be15a01cd7b097bd1d9c",
+    "scope": "Malformed DMA payloads are rejected before allocation/indexing. The 32-bit multiplication-wrap case was not run against the old unbounded allocator."
+  },
+  "private_reports": {
+    "build/spu2-bounded-dma-reference/build.json": "782dd82af4dc5956ebdaa6ad1d9889fa92d38edbcb089a0da483451af96a32e9",
+    "build/spu2-bounded-dma-check/report.json": "cb88aa9a5d2cfb84332a1faebc7656d8c1fc1e7fa0d0eacab539484d7836a21a",
+    "build/spu2-bounded-dma-check/payload-accounting.json": "23fcb1c3a84ae3570ea0e7ddc2c7ad1b0836e44942be05e64185aa2cafeca4ea",
+    "build/spu2-bounded-dma-clock/report.json": "0d7022026ec292355f19c680eb4f9cab6d55e62309e5b990d9266a56212523db",
+    "build/spu2-bounded-dma-errors/report.json": "8cc770d853828be823851899bc0aa81a8421047ba11f61d287c41de8f7193e30"
+  },
+  "memory_measurement_limit": "One before/after /usr/bin/time -l observation. RSS includes the reference process, not native game performance. Exact source-payload accounting is separate.",
+  "snapshot_version": 18,
+  "web_rebuild_required": false
+}

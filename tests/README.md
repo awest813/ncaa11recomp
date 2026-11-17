@@ -101,6 +101,14 @@ unchanged shared input vertices. The old GS input path fails both backends.
 `scripts/gs_stq_reference.py --runner <gsrunner> --workdir <new-directory>`
 checks the same 24 texel-boundary anchors in three independently rendered frames.
 See `fixtures/gs-stq-reference.json` for provenance and coverage limits.
+`scripts/gs_batch_precision_audit.py --reference <gsrunner> --native <ps2run>
+--out <new-directory>` diagnoses a limitation of that proxy: an unused scissor
+change splits mixed-depth batches and changes its texture samples. The same
+ROM-free GIF payload reaches the runtime through an EE ELF and actual GIF DMA.
+CPU/GPU preserve 96 anchors and identical split/unsplit patches; the reference
+repeats its different behavior across three frames. This external audit is not
+a CTest group, compiled-game test or console oracle. Evidence:
+`fixtures/gs-batch-precision-audit.json`.
 `spu2_mix_test` drives actual ADPCM voices,
 scheduled SPU ticks and stereo output through quiet/loud mixes, positive/negative
 samples and signed master gains. It catches master-volume overflow before
