@@ -1,0 +1,104 @@
+{
+  "scope": "NTSC60000/1001 and PAL50 interlaced fields; absolute scheduled video deadlines and audio production, not console or live device qualification.",
+  "source_hashes": {
+    "runtime/include/ps2/timing.hpp": "607acb7516d4acded804fc221d4e9bcd03af7d818e45e4877988d998753fd9fd",
+    "runtime/include/ps2/state_file.hpp": "e697a54f38bf7f725dc73bb09375e44432f7d448877a4185ffefbe8574f1a263",
+    "runtime/src/system.cpp": "8b46cd5d7f295b21337ae7651dceb568f97c665c62a9cde8052502a6a349b5cc",
+    "runtime/src/hw.cpp": "8f7631eac21a1a6b57ecef535bf0a42016abb12d6afa902787929c0c1c298e23",
+    "runtime/src/hw.hpp": "07b2f3da5809e4e1664271ee54d4e8c1c40a38cedf4516df1a72b1992ffeec5b",
+    "host/window.cpp": "b058ce654af0e966fffb1b07100f75868145e33516c3442504610ddf6e3e4740",
+    "host/web.cpp": "2996bbfd5f2847e78fff4988bb3d321b39e68d32db18ac9de9f999f4c6edc5a3",
+    "web/shell.html": "b5bf222a3f8a4b51627e8e2d2f91b734804ed7098c466329b0c2f5dde159d75c",
+    "tests/video_cadence_test.cpp": "0cfcb1d3a599a89cd490f18e4a7b7a3a334ff41bd42ad492f298884aaa015789",
+    "tests/video_cadence_reload.py": "221afcc9b8f2dede8538437332ee57f60a7f78d99d059363e747b0dc632ad7ad",
+    "scripts/test_web_state.mjs": "8021a7fa49b6fa0051309c499ddc33accdb5b32b62447267567b64cfa09096fb"
+  },
+  "snapshot_version": 15,
+  "layout_note": "Semantic timer migration marker, no new fixed serialized fields. Existing event vector remains variable length.",
+  "tests": {
+    "ctest_groups": 67,
+    "all_passed": true,
+    "ntsc_fields": 600,
+    "ntsc_emitted_stereo_frames": 480448,
+    "ntsc_pending_stereo_frames": 32,
+    "ntsc_duration_seconds": 10.01,
+    "pal_fields": 600,
+    "pal_emitted_stereo_frames": 575968,
+    "pal_pending_stereo_frames": 32,
+    "pal_duration_seconds": 12,
+    "callback_delay_ee_cycles": 37,
+    "checkpoint_field": 223,
+    "checks": [
+      "Long-run fractional host-clock integer anchors",
+      "EE and IOP blank-end deadlines",
+      "No accumulated callback lateness",
+      "Audible ADPCM PCM exact after NTSC/PAL reload",
+      "Old HBlank count and fractional phase migration",
+      "Retain saved next VBlank deadline",
+      "Do not create an absent timer IRQ",
+      "Recompute an existing timer IRQ",
+      "Built HTML imports15 and legacy14; rejects16"
+    ]
+  },
+  "legacy_fixtures": [
+    {
+      "path": "tests/fixtures/video-cadence-v14-ntsc.state.gz",
+      "sha256": "9d7f3459d81f61d520e088bb34e76af4e8f53b5a2cd5118494c2e7a8b5d61cd8",
+      "raw_sha256": "95b202bf958104bf0addd529c6ed5a54ee19636527dfec980fa404ede687ad63",
+      "raw_bytes": 42030708,
+      "producer": "Actual pre-fix system.cpp object from commit81bc8b2; synthetic ROM-free machine, writer14; current test sets synthetic ADPCM voice.",
+      "field": 223,
+      "restored_hblank_timer3_count": 58539,
+      "pending_compare_event": false,
+      "expected_pending_deadline": null
+    },
+    {
+      "path": "tests/fixtures/video-cadence-v14-ntsc-compare.state.gz",
+      "sha256": "a8d3f6b4b3a35b7cc67f430c20e87215f006cb96c6839414a19a66c30d61e214",
+      "raw_sha256": "a386b3922f733b46b1e16408861166ff38be001035d0ebffbf128f6523981e9b",
+      "raw_bytes": 42030720,
+      "producer": "Actual pre-fix system.cpp object from commit81bc8b2; synthetic ROM-free machine, writer14; current test sets synthetic ADPCM voice.",
+      "field": 223,
+      "restored_hblank_timer3_count": 58539,
+      "pending_compare_event": true,
+      "expected_pending_deadline": 1227228994
+    }
+  ],
+  "negative_controls": {
+    "old_system": [
+      {
+        "mode": "ntsc",
+        "returncode": 1,
+        "diagnostic": "cadence NTSC initial 0 fields 600 audio 480000 expected 480448 bad_field 1 bad_time 4915200 tail_frames 301600 tail_hash 9088983617534210519"
+      },
+      {
+        "mode": "pal",
+        "returncode": 1,
+        "diagnostic": "cadence PAL initial 0 fields 600 audio 576000 expected 575968 bad_field 2 bad_time 11796517 tail_frames 361920 tail_hash 1952811789755630880"
+      }
+    ],
+    "disabled_migration": {
+      "scope": "Current runtime with legacy HBlank timer migration disabled only",
+      "returncode": 9,
+      "rejected_at": "Expected restored timer3 count guard; count58539 must survive the changed divider",
+      "command": [
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-migration-negative/video_cadence_test",
+        "--load",
+        "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-old-control/ntsc.state",
+        "--expect-timer3",
+        "58539",
+        "--expect-timer3-at",
+        "1227228994"
+      ],
+      "runner_sha256": "631bbb5bb9283b0b14d0f51b8f21517ba669570c32f9c4e8b3398a980e0fdbf4"
+    }
+  },
+  "reference_version": "PCSX2 v2.8.2",
+  "reference_primary_sources": {
+    "tools/pcsx2-reference/source/pcsx2/Counters.cpp": "f77f569ee7f8e2cadbd1b4c6ea96837ffdf9506ef26e65a1fa1d507e4e62ee37",
+    "tools/pcsx2-reference/source/pcsx2/Config.h": "e2cda66f55be4108b8a26000e5653622da7880642fbc1384f348269dd4521f0b"
+  },
+  "report": "games/ncaa11/cadence-audit.json",
+  "hardware_audio_accuracy_proven": false,
+  "interactive_speed_proven": false
+}

@@ -2,6 +2,7 @@
 #include "window_input.hpp"
 
 #include "ps2/system.hpp"
+#include "ps2/timing.hpp"
 
 #include <SDL.h>
 #include <SDL_syswm.h>
@@ -210,7 +211,7 @@ void pace() {
         return;
     }
     const std::uint64_t frequency = SDL_GetPerformanceFrequency();
-    const std::uint64_t period = frequency / (ps2::g_options.pal ? 50 : 60);
+    const std::uint64_t period = ps2::timing::field_ticks(frequency, ps2::g_options.pal, ps2::frame_count());
     const std::uint64_t now = SDL_GetPerformanceCounter();
     if (g_last && now - g_last < period) {
         SDL_Delay(static_cast<Uint32>((period - (now - g_last)) * 1000 / frequency));

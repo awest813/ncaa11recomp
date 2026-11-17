@@ -130,10 +130,12 @@ void reset() {
     g_timers[3].mode = 0x183u;
 }
 
-void vblank_start() {
+void vblank_start() { vblank_start(now()); }
+
+void vblank_start(std::uint64_t deadline) {
     intc_raise(2);
     gs::vblank(true);
-    schedule(kEventVblankEnd, now() + hblank_cycles() * 22u, [] { intc_raise(3); });
+    schedule(kEventVblankEnd, deadline + hblank_cycles() * 22u, [] { intc_raise(3); });
 }
 
 std::uint32_t intc_pending() { return g_intc_stat & g_intc_mask; }
@@ -309,6 +311,21 @@ void state(ps2::state::Stream &s) {
     s.map(g_regs);
     s.pod(g_crt);
     s.pod(g_timers);
+    if (s.loading() && s.version() < 15 && !g_options.pal) {
+        const auto old_divider = (kEeClock / 60u) * 2u / 525u;
+        for (int n = 0; n < 4; ++n) {
+            auto &t = g_timers[n];
+            if ((t.mode & 0x83u) != 0x83u) continue;
+            const auto divider = timer_divider(t), elapsed = now() - t.base;
+            const auto count = (elapsed / old_divider) & 0xFFFFu;
+            const auto fraction = (elapsed % old_divider) * divider / old_divider;
+            // Only the current 16-bit count is observable. Rebase its phase
+            // without retaining potentially overflowing historical wrap counts.
+            t.base = now() - count * divider - fraction;
+            // Restoring a counter must not create a previously absent IRQ.
+            if (scheduled_at(kEventTimer0 + n) != UINT64_MAX) timer_schedule(n);
+        }
+    }
 }
 
 }

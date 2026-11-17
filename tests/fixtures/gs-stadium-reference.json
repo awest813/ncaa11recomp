@@ -1129,6 +1129,7 @@
   "before_mipmap_minimum_percent": 84.96512276785715,
   "before_mipmap_maximum_percent": 85.24135044642858,
   "whole_game_target_met": false,
-  "current_runtime_revalidation": "games/ncaa11/gs-address-correction.json",
-  "current_runtime_reference_input_bytes_exact": true
+  "current_runtime_revalidation": "games/ncaa11/cadence-audit.json",
+  "current_runtime_reference_input_bytes_exact": true,
+  "cadence_revalidation": "Fresh new-clock independent replay followed by exact final-runtime incoming stream, native image and PCM comparison. Fixed calibrated frame mapping, no best-neighbor selection."
 }

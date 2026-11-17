@@ -36,6 +36,7 @@ enum Event {
 };
 
 void vblank_start();
+void vblank_start(std::uint64_t deadline);
 std::uint32_t intc_pending();
 void intc_raise(unsigned cause);
 void intc_ack(unsigned cause);

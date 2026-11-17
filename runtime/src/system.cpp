@@ -19,6 +19,7 @@
 #include "ps2/file.hpp"
 #include "ps2/state_request.hpp"
 #include "ps2/system.hpp"
+#include "ps2/timing.hpp"
 #include "ps2/video.hpp"
 
 #ifdef __EMSCRIPTEN__
@@ -97,7 +98,7 @@ void refill(Cpu &c) {
     set_budget(c, slice);
 }
 
-std::uint64_t frame_cycles() { return kEeClock / (g_options.pal ? 50u : 60u); }
+std::uint64_t frame_cycles() { return timing::field_ticks(kEeClock, g_options.pal, g_frames); }
 
 void dump_frame() {
     std::vector<std::uint32_t> rgba;
@@ -174,7 +175,7 @@ void apply_patches(bool boot) {
     }
 }
 
-void vblank() {
+void vblank(std::uint64_t deadline) {
     ++g_frames;
     g_observed_frames.store(g_frames, std::memory_order_relaxed);
     time_frames();
@@ -184,13 +185,14 @@ void vblank() {
     iop::sio2::flush_cards();
     if (g_options.trace_iop_modules && g_frames % 25 == 0) std::fprintf(stderr, "[frame] %llu prims %llu\n", static_cast<unsigned long long>(g_frames), static_cast<unsigned long long>(gs::primitives_drawn()));
     if (!g_options.frames_dir.empty() && g_options.frame_every && g_frames % g_options.frame_every == 0) dump_frame();
-    hw::vblank_start();
+    hw::vblank_start(deadline);
     iop::vblank(true);
-    schedule(hw::kEventVblankEnd + 100, now() + hblank_cycles() * 22u, [] { iop::vblank(false); });
+    schedule(hw::kEventVblankEnd + 100, deadline + hblank_cycles() * 22u, [] { iop::vblank(false); });
     kernel::on_vblank_start();
     if (g_options.max_frames && g_frames >= g_options.max_frames) halt("frame limit reached");
     if (g_options.save_state_frame && g_frames == g_options.save_state_frame) g_state_request = true;
-    schedule(hw::kEventVblank, now() + frame_cycles(), vblank);
+    const auto next = deadline + frame_cycles();
+    schedule(hw::kEventVblank, next, [next] { vblank(next); });
 }
 
 void idle(Cpu &c) {
@@ -287,7 +289,7 @@ constexpr char kStateMagic[8] = {'P', 'S', '2', 'S', 'T', 'A', 'T', 'E'};
 constexpr std::uint32_t kStateVersion = state::kFileVersion;
 
 std::function<void()> event_action(int id, std::uint64_t at) {
-    if (id == hw::kEventVblank) return vblank;
+    if (id == hw::kEventVblank) return [at] { vblank(at); };
     if (id == hw::kEventVblankEnd + 100) return [] { iop::vblank(false); };
     if (id >= hw::kEventCount) return kernel::alarm_action(id - hw::kEventCount);
     return hw::event_action(id, at);
@@ -500,7 +502,8 @@ void boot(std::uint32_t entry, const std::vector<std::string> &args) {
     store<std::uint32_t>(g_ram + argv + 4 * guest_args.size(), 0);
     kernel::start_main_thread(entry, 0, static_cast<std::uint32_t>(guest_args.size()), argv);
     apply_patches(true);
-    schedule(hw::kEventVblank, frame_cycles(), vblank);
+    const auto first = frame_cycles();
+    schedule(hw::kEventVblank, first, [first] { vblank(first); });
 }
 
 int run() {

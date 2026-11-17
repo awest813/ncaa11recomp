@@ -1,5 +1,5 @@
 {
-  "finding": "NTSC emulated video cadence and native pacing use60Hz while browser pacing uses59.94Hz",
+  "finding": "NTSC emulated fields and desktop fallback pacing previously used60Hz; browser fallback used59.94Hz. Active audio-queue pacing bypasses those frontend wall-clock fallbacks.",
   "source_hashes": {
     "runtime/src/system.cpp": "05ddbb2cff2ec774e8b5d00c71edb03661030e12565a80a7413d2aa352782881",
     "host/window.cpp": "73be3a01c3819a5f9643bc361f8bcf27bf9ce30f2fb3135d8566fb0a329d4adc",
@@ -23,7 +23,9 @@
   "inferred_shortfall_before_any_frontend_compensation": 48.0,
   "actual_audio_device_underrun_measured": false,
   "hardware_accuracy_proven": false,
-  "production_fix_applied": false,
+  "production_fix_applied": true,
   "report": "games/ncaa11/reader-search-audit.json",
-  "next_work": "Reconcile emulated video, desktop and browser cadence against the original interlaced NTSC timing, including fractional scheduling, audio production, legacy checkpoints and fresh rendering references."
+  "next_work": "Independent device/console timing and PCM, interactive sustained speed, broader rendering coverage.",
+  "inference_scope": "The48-frame/s estimate describes uncompensated wall-clock pacing only; no device underrun was measured, and both active audio queue paths provided frontend compensation.",
+  "resolution": "tests/fixtures/video-cadence-reference.json"
 }

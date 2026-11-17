@@ -238,12 +238,12 @@
   },
   "sources": {
     "runtime/src/iop/spu2.cpp": "558e5c7c8a9e69cbd75728cc589101b3a25a9645c3195ebd1a04296d3d1ed747",
-    "host/window.cpp": "73be3a01c3819a5f9643bc361f8bcf27bf9ce30f2fb3135d8566fb0a329d4adc",
+    "host/window.cpp": "b058ce654af0e966fffb1b07100f75868145e33516c3442504610ddf6e3e4740",
     "runtime/src/iop/spu2_reverb.hpp": "3124e85b02e2527feca93f54cd261e200bb16dc09f8201481cd8ef59d2b4e83e",
     "host/window_input.hpp": "612339c0840fc83be87a180de8875ccb5208893889c2961d6011ea1300f9204d",
     "host/main.cpp": "a1931ea0ef631bcf96cf3b7ae8f29f4b5dd00fec9ff93e3c43f3f481b9f96360",
-    "runtime/include/ps2/state_file.hpp": "055e5c25d69399a48b71f8381f49b5ca465da81b467158d92c60dbc292cdc0bc",
-    "web/shell.html": "7835a3b0c5d9f4ed84a8ec3c7f43075d91915c10febbb7d5e1dd01ac1e8e9bea",
+    "runtime/include/ps2/state_file.hpp": "e697a54f38bf7f725dc73bb09375e44432f7d448877a4185ffefbe8574f1a263",
+    "web/shell.html": "b5bf222a3f8a4b51627e8e2d2f91b734804ed7098c466329b0c2f5dde159d75c",
     "runtime/src/gs/raster.cpp": "f25e565d0334fe2d9fa88660514a9a1c7456d448b110fa991deee75bce299e43",
     "runtime/src/gs/gpu/gs.wgsl": "96e8f215456f5f4f638d1a5399c441c66616e04b29f624649a12e6ec40207519",
     "runtime/src/gs/mipmap.hpp": "a6874114ea599bd8bcd1a806001cf1909bc0efc0a5918f7840eae7b0ed7403b2",
@@ -263,7 +263,15 @@
     "games/ncaa11/reader-templates.json": "58f3b9ce5838cddbdb2179bbc3ea95dff24fb1990e5e39f3a805c0477952eabe",
     "tests/template_search.py": "5b3fc83c2f69a271130c1352cd61af63b8795e4a1b1e21a2c4d52cfdfbf98013",
     "tests/code_templates_test.cpp": "c4df702a10ebf28b7360c94c5916a3cbd5b25e9a0ecff6368aa7ccddb7a21235",
-    "tests/ncaa_reader_templates_test.py": "88563dc34c3b586cccfef0b4a4e03aa01225172c68201fb5c5108b0a945aa8ac"
+    "tests/ncaa_reader_templates_test.py": "88563dc34c3b586cccfef0b4a4e03aa01225172c68201fb5c5108b0a945aa8ac",
+    "runtime/include/ps2/timing.hpp": "607acb7516d4acded804fc221d4e9bcd03af7d818e45e4877988d998753fd9fd",
+    "runtime/src/system.cpp": "8b46cd5d7f295b21337ae7651dceb568f97c665c62a9cde8052502a6a349b5cc",
+    "runtime/src/hw.cpp": "8f7631eac21a1a6b57ecef535bf0a42016abb12d6afa902787929c0c1c298e23",
+    "runtime/src/hw.hpp": "07b2f3da5809e4e1664271ee54d4e8c1c40a38cedf4516df1a72b1992ffeec5b",
+    "host/web.cpp": "2996bbfd5f2847e78fff4988bb3d321b39e68d32db18ac9de9f999f4c6edc5a3",
+    "tests/video_cadence_test.cpp": "0cfcb1d3a599a89cd490f18e4a7b7a3a334ff41bd42ad492f298884aaa015789",
+    "tests/video_cadence_reload.py": "221afcc9b8f2dede8538437332ee57f60a7f78d99d059363e747b0dc632ad7ad",
+    "scripts/test_web_state.mjs": "8021a7fa49b6fa0051309c499ddc33accdb5b32b62447267567b64cfa09096fb"
   },
   "pending": [
     "Reconcile emulated video, desktop and browser cadence against the original interlaced NTSC timing, including fractional scheduling, audio production, legacy checkpoints and fresh rendering references.",
@@ -277,8 +285,8 @@
     "720p menu asset production after fidelity gates",
     "CLI fatal-halt exit status: currently0 even when execution stops before the requested field"
   ],
-  "native_runner_sha256": "c3274aa42fec6bfcfe2ee284903c664eaba473c2c09627ac58da7f3445d53fbe",
-  "web_wasm_sha256": "787a29f745be6433234479e9e404e828e1c6fbfaff0f2064050c2638ae0d7b67",
+  "native_runner_sha256": "91d306b28de202026fe011242135cc7bfa1ce38a461050100c59ae2dce0cc7c3",
+  "web_wasm_sha256": "cd3a72ce7ac03dbd0b80014e0c911cc763ad2597179ca62de265fd0ded2a9f8f",
   "headless_diagnostic": {
     "report": "games/ncaa11/reader-template-headless-timing.json",
     "after_mean_ms_per_field": 9.455,
@@ -439,19 +447,19 @@
     "arbitrary_scanline_stepping_qualified": false
   },
   "release_candidate": {
-    "archive": "build/ncaa11-launcher-reader-search.tar.gz",
-    "archive_bytes": 17154038,
-    "archive_sha256": "2e7555335a8a7ab843a8a5ef925728a78e2c16dec64bde2953c26caacf0ca1aa",
-    "public_directory": "build/deploy-ncaa11-reader-search/public",
+    "archive": "build/ncaa11-launcher-cadence.tar.gz",
+    "archive_bytes": 17155682,
+    "archive_sha256": "d16b4950752debedc50979c737c7dff3ee7f190a4155e68bae77f09722fde216",
+    "public_directory": "build/deploy-ncaa11-cadence/public",
     "iso_only": true,
     "preloaded_bytes": 161,
-    "snapshot_version": 14,
+    "snapshot_version": 15,
     "static_http_and_manifest_checks_passed": true,
     "archive_file_set_exact": true,
     "interactive_browser_qualified": false,
     "published": false,
-    "validation_report": "games/ncaa11/reader-search-audit.json",
-    "wasm_sha256": "787a29f745be6433234479e9e404e828e1c6fbfaff0f2064050c2638ae0d7b67"
+    "validation_report": "games/ncaa11/cadence-audit.json",
+    "wasm_sha256": "cd3a72ce7ac03dbd0b80014e0c911cc763ad2597179ca62de265fd0ded2a9f8f"
   },
   "coordinates_reference": {
     "manifest": "tests/fixtures/gs-coordinates-reference.json",
@@ -774,43 +782,43 @@
     "trials": [
       {
         "stage": "before",
-        "runner_sha256": "72106e273f535443e54c22a4904383257d018507461d73cde8b6153262a0e3f1",
+        "runner_sha256": "decdeb46631fa45a4cb862c6776feeff5da79b9c3e314ac27b422115ea560be9",
         "initial_field": 19320,
         "final_field": 19980,
         "timed_fields": 600,
-        "ms_per_field": 8.959925,
-        "log": "build/reader-search-timing-0-before.log"
+        "ms_per_field": 9.000559,
+        "log": "build/cadence-timing-0-before.log"
       },
       {
         "stage": "after",
-        "runner_sha256": "fb1920833b1270ffc82dc0273e478192464b279852d6d4974901da37be1fbbf3",
+        "runner_sha256": "40873c51a368dacff95865d1100d8ace9e59a181f5be776ce3b91460aff48d01",
         "initial_field": 19320,
         "final_field": 19980,
         "timed_fields": 600,
-        "ms_per_field": 8.972541,
-        "log": "build/reader-search-timing-1-after.log"
+        "ms_per_field": 8.977028,
+        "log": "build/cadence-timing-1-after.log"
       },
       {
         "stage": "after",
-        "runner_sha256": "fb1920833b1270ffc82dc0273e478192464b279852d6d4974901da37be1fbbf3",
+        "runner_sha256": "40873c51a368dacff95865d1100d8ace9e59a181f5be776ce3b91460aff48d01",
         "initial_field": 19320,
         "final_field": 19980,
         "timed_fields": 600,
-        "ms_per_field": 8.975464,
-        "log": "build/reader-search-timing-2-after.log"
+        "ms_per_field": 8.988716,
+        "log": "build/cadence-timing-2-after.log"
       },
       {
         "stage": "before",
-        "runner_sha256": "72106e273f535443e54c22a4904383257d018507461d73cde8b6153262a0e3f1",
+        "runner_sha256": "decdeb46631fa45a4cb862c6776feeff5da79b9c3e314ac27b422115ea560be9",
         "initial_field": 19320,
         "final_field": 19980,
         "timed_fields": 600,
-        "ms_per_field": 8.990964,
-        "log": "build/reader-search-timing-3-before.log"
+        "ms_per_field": 8.985503,
+        "log": "build/cadence-timing-3-before.log"
       }
     ],
-    "before_mean_ms_per_field": 8.9754445,
-    "after_mean_ms_per_field": 8.974002500000001,
+    "before_mean_ms_per_field": 8.993031,
+    "after_mean_ms_per_field": 8.982872,
     "interactive_speed_proven": false
   },
   "older_staging_archive_record": "build/archived-release-staging.json",
@@ -3725,5 +3733,207 @@
     "validation_report": "games/ncaa11/gs-address-correction.json",
     "wasm_sha256": "80dd246942a8c10590e43e544943870d49a86a79fa45c7009bb640d83c4ed371"
   },
-  "field_cadence_audit": "tests/fixtures/ncaa-field-cadence-audit.json"
+  "field_cadence_audit": "tests/fixtures/ncaa-field-cadence-audit.json",
+  "sources_before_cadence": {
+    "runtime/src/iop/spu2.cpp": "558e5c7c8a9e69cbd75728cc589101b3a25a9645c3195ebd1a04296d3d1ed747",
+    "host/window.cpp": "73be3a01c3819a5f9643bc361f8bcf27bf9ce30f2fb3135d8566fb0a329d4adc",
+    "runtime/src/iop/spu2_reverb.hpp": "3124e85b02e2527feca93f54cd261e200bb16dc09f8201481cd8ef59d2b4e83e",
+    "host/window_input.hpp": "612339c0840fc83be87a180de8875ccb5208893889c2961d6011ea1300f9204d",
+    "host/main.cpp": "a1931ea0ef631bcf96cf3b7ae8f29f4b5dd00fec9ff93e3c43f3f481b9f96360",
+    "runtime/include/ps2/state_file.hpp": "055e5c25d69399a48b71f8381f49b5ca465da81b467158d92c60dbc292cdc0bc",
+    "web/shell.html": "7835a3b0c5d9f4ed84a8ec3c7f43075d91915c10febbb7d5e1dd01ac1e8e9bea",
+    "runtime/src/gs/raster.cpp": "f25e565d0334fe2d9fa88660514a9a1c7456d448b110fa991deee75bce299e43",
+    "runtime/src/gs/gpu/gs.wgsl": "96e8f215456f5f4f638d1a5399c441c66616e04b29f624649a12e6ec40207519",
+    "runtime/src/gs/mipmap.hpp": "a6874114ea599bd8bcd1a806001cf1909bc0efc0a5918f7840eae7b0ed7403b2",
+    "runtime/src/gs/gs.cpp": "6b15b5048eae641da2f5f38fb263c04b4c2ffcc0ff95c210b2fdfbd64c4f04e7",
+    "runtime/src/gs/gpu/gpu.cpp": "2903fe374e782c4938b00e42927d84a1759fa8b22fbd7677c99ffb0d1503ef2a",
+    "scripts/gs_mipmap_reference.py": "91f7332dd0c03ed83410be3b5d24383747241f047035dc46060451029b4fb36f",
+    "scripts/gs_texfunc_reference.py": "537eda363ba1d68ef82d91e5c221016e8eca5dcd9c8dd317970a25502d0d92b6",
+    "tests/gs_mipmap_test.cpp": "081341d9e8663230ede35edd7064d644a67b9bdfa7b3de6353c910ced23c4aaf",
+    "tests/gs_mipmap_golden.hpp": "c9b1a9da14880ff98d3d1e70c0e60443ca1d7d4fa87f62d985fe5bde176b4e3d",
+    "tests/gs_texfunc_test.cpp": "80e79f651c19a795dbaa37271c74d1afc262f0c0bc8877ac5361187114541640",
+    "tests/gs_texfunc_golden.hpp": "9668ee87f3fa4114a000521069574eb945b80dbda96d6b3d1563289fe19e2663",
+    "tests/gs_address_test.cpp": "e235e39e316e35d1746a40c68a9da6e39b1974c30dba86d54ee78c4c3be85177",
+    "tests/gs_address_golden.hpp": "7e1a058097281c4c9a1e0f6d0c2c55517ff0ed3baa159ec8964173b4bd099c48",
+    "tests/reference/gs_address_oracle.cpp": "9a9cd84c7a54c70ecbb8892f3b867f061bf282fbda959d2c96b4acfce940305c",
+    "recomp/main.cpp": "d4709fd13aab0c0f941cc1c30c857e35a68af4512ff7be94b9fa0da4295acf7c",
+    "scripts/ncaa_reader_templates.py": "e429cd17ab754f0c65e7cd7a2d91e48ad3a596c77c48a63e73cb35a7986aae9d",
+    "games/ncaa11/reader-templates.json": "58f3b9ce5838cddbdb2179bbc3ea95dff24fb1990e5e39f3a805c0477952eabe",
+    "tests/template_search.py": "5b3fc83c2f69a271130c1352cd61af63b8795e4a1b1e21a2c4d52cfdfbf98013",
+    "tests/code_templates_test.cpp": "c4df702a10ebf28b7360c94c5916a3cbd5b25e9a0ecff6368aa7ccddb7a21235",
+    "tests/ncaa_reader_templates_test.py": "88563dc34c3b586cccfef0b4a4e03aa01225172c68201fb5c5108b0a945aa8ac"
+  },
+  "release_candidate_before_cadence": {
+    "archive": "build/ncaa11-launcher-reader-search.tar.gz",
+    "archive_bytes": 17154038,
+    "archive_sha256": "2e7555335a8a7ab843a8a5ef925728a78e2c16dec64bde2953c26caacf0ca1aa",
+    "public_directory": "build/deploy-ncaa11-reader-search/public",
+    "iso_only": true,
+    "preloaded_bytes": 161,
+    "snapshot_version": 14,
+    "static_http_and_manifest_checks_passed": true,
+    "archive_file_set_exact": true,
+    "interactive_browser_qualified": false,
+    "published": false,
+    "validation_report": "games/ncaa11/reader-search-audit.json",
+    "wasm_sha256": "787a29f745be6433234479e9e404e828e1c6fbfaff0f2064050c2638ae0d7b67"
+  },
+  "cadence_correction": "tests/fixtures/video-cadence-reference.json",
+  "cadence_checkpoint_continuity": {
+    "runs": [
+      {
+        "name": "prefix",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--ntsc",
+          "--widescreen",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+          "--frames",
+          "1140",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/prefix/card.ps2",
+          "--frames-dir",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/prefix/frames",
+          "--frame-every",
+          "87421",
+          "--misses",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/prefix/misses.txt",
+          "--press",
+          "60:cross",
+          "--press",
+          "240:cross",
+          "--press",
+          "420:l3",
+          "--axis",
+          "300:rx:255:60"
+        ],
+        "returncode": 0,
+        "final_field": 87420,
+        "pcm_stereo_frames": 912928,
+        "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+      },
+      {
+        "name": "uninterrupted",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--ntsc",
+          "--widescreen",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/replay-fidelity-probe/input.state",
+          "--frames",
+          "1141",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/uninterrupted/card.ps2",
+          "--frames-dir",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/uninterrupted/frames",
+          "--frame-every",
+          "87421",
+          "--misses",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/uninterrupted/misses.txt",
+          "--press",
+          "60:cross",
+          "--press",
+          "240:cross",
+          "--press",
+          "420:l3",
+          "--axis",
+          "300:rx:255:60"
+        ],
+        "returncode": 0,
+        "final_field": 87421,
+        "pcm_stereo_frames": 913728,
+        "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+      },
+      {
+        "name": "reload",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--ntsc",
+          "--widescreen",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-final-photo-strict/photo.state",
+          "--frames",
+          "8",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/reload/card.ps2",
+          "--frames-dir",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/reload/frames",
+          "--frame-every",
+          "87421",
+          "--misses",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/cadence-photo-continuity/reload/misses.txt"
+        ],
+        "returncode": 0,
+        "final_field": 87428,
+        "pcm_stereo_frames": 6400,
+        "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3"
+      }
+    ],
+    "checkpoint_sha256": "af5a4e7356fe23e26faef0906287c8273cf6151bf59aa2f131c37e0af8089a9b",
+    "checkpoint_version": 15,
+    "cut_stereo_frame": 912928,
+    "cut_method": "Exact PCM prefix from an independent run stopping at checkpoint field87420; uninterrupted1141 and full1200 streams share that whole prefix. No similarity search or alignment.",
+    "reloaded_pcm_frames_exact": 6400,
+    "first_post_checkpoint_field": 87421,
+    "image_sha256": "a9669afe01b3790cdef9367efec82c13952f05fd8effe49cbfbcee9c5a4514c1",
+    "image_exact": true
+  },
+  "cadence_scripted_audio": {
+    "stereo_frames": 960960,
+    "compiled_interpreter_exact": true,
+    "independent_backend": false,
+    "hardware_accuracy_proven": false
+  },
+  "threaded_headless_before_cadence": {
+    "scope": "Sequential ABBA headless EE/VU/render worker runs; GPU completion fences at warmup and end; no window, readback, audio device or pacing",
+    "warmup_fields": 60,
+    "harness_sha256": "97f2d6ffeb262a69ace4fbac7104fcb3eb382e9db52d50f6fcf0ca9f7c997cd3",
+    "state_sha256": "59647c9eb2aadce60bd4780541800c473eb7e2df527ee3ed6e0c18393d0ab34f",
+    "card_before_after_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+    "trials": [
+      {
+        "stage": "before",
+        "runner_sha256": "72106e273f535443e54c22a4904383257d018507461d73cde8b6153262a0e3f1",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 8.959925,
+        "log": "build/reader-search-timing-0-before.log"
+      },
+      {
+        "stage": "after",
+        "runner_sha256": "fb1920833b1270ffc82dc0273e478192464b279852d6d4974901da37be1fbbf3",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 8.972541,
+        "log": "build/reader-search-timing-1-after.log"
+      },
+      {
+        "stage": "after",
+        "runner_sha256": "fb1920833b1270ffc82dc0273e478192464b279852d6d4974901da37be1fbbf3",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 8.975464,
+        "log": "build/reader-search-timing-2-after.log"
+      },
+      {
+        "stage": "before",
+        "runner_sha256": "72106e273f535443e54c22a4904383257d018507461d73cde8b6153262a0e3f1",
+        "initial_field": 19320,
+        "final_field": 19980,
+        "timed_fields": 600,
+        "ms_per_field": 8.990964,
+        "log": "build/reader-search-timing-3-before.log"
+      }
+    ],
+    "before_mean_ms_per_field": 8.9754445,
+    "after_mean_ms_per_field": 8.974002500000001,
+    "interactive_speed_proven": false
+  }
 }

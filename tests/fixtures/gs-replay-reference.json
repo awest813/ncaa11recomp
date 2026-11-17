@@ -916,5 +916,8 @@
   "first_aligned_replay_sample_retained": true,
   "maximum_channel_error": 255,
   "whole_game_accuracy_proven": false,
-  "hardware_accuracy_proven": false
+  "hardware_accuracy_proven": false,
+  "current_runtime_revalidation": "games/ncaa11/cadence-audit.json",
+  "current_runtime_reference_input_bytes_exact": true,
+  "cadence_revalidation": "Fresh new-clock independent replay followed by exact final-runtime incoming stream, native image and PCM comparison. Fixed calibrated frame mapping, no best-neighbor selection."
 }

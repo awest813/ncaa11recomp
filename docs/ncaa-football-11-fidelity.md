@@ -6,6 +6,58 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## Fractional NTSC cadence and save compatibility
+
+Native and Web now share NTSC **60000/1001 fields/s** and PAL **50 fields/s**.
+Video callbacks schedule from the previous deadline, so callback lateness no
+longer accumulates into game-clock drift. Desktop and browser wall-clock
+fallback pacing use the same cadence. Their active audio-queue paths already
+compensated frontend throughput; the earlier inferred 48-sample/s deficit was
+not a measured device underrun.
+
+All **67 CTest groups** pass. A ROM-free audible ADPCM test injects 37 EE cycles
+of lateness per field and checks 600 fields, both blank-end deadlines, long-run
+host clock arithmetic and exact NTSC/PAL checkpoint PCM continuation. Original
+runtime controls fail both the NTSC rate and PAL drift checks. Snapshot format
+**15** preserves older HBlank counter counts/phases and pending timer interrupts;
+loading an older state does not invent an absent interrupt. Two actual synthetic
+version 14 saves cover both cases. Browser import accepts format 15 and legacy
+14 and rejects future format 16.
+
+Fresh independent reference replays retain four cold samples at **99.9295–100%**
+and 35 snapshot-initialized stadium/replay/photo samples at **99.0472–99.9993%**
+within two RGB levels. The final build preserves their complete incoming GS
+streams exactly. Ordinary native execution also matches all 44 captured images
+and PCM, checking the private capture bridge. Saved initial VRAM still comes
+from native; this does not establish independent prior history or whole-game
+console accuracy.
+
+The strict-EE 1,200-field replay/photo-input route completes with an unchanged
+isolated card. All four sampled images and **960,960 stereo PCM frames** match
+an interpreter-only control. Its new checkpoint preserves the first following
+image at field 87421 and 6,400 PCM frames against uninterrupted play. Audio is
+cut at the independently measured checkpoint prefix, without similarity-based
+alignment. The route reaches photo-save confirmation; it does not save a photo.
+These controls share the audio backend and cannot qualify independent audio
+accuracy.
+
+Four isolated, GPU-fenced ABBA trials measure **8.9930 ms/field before** and
+**8.9829 after**. The control overrides only the original system object. The new
+600-field interval advances 0.1% more virtual time. These headless measurements
+exclude window presentation, audio playback and pacing; live speed remains
+unqualified while the Mac is locked.
+
+The current unpublished ISO-only launcher is
+`build/deploy-ncaa11-cadence/public`, archived as
+`build/ncaa11-launcher-cadence.tar.gz` (17,155,682 bytes; SHA-256
+`d16b4950752debedc50979c737c7dff3ee7f190a4155e68bae77f09722fde216`).
+The 161-byte preload, manifest hashes, gzip bytes, archive contents, isolation
+headers, MIME types and game-file 404 checks pass. Interactive browser play and
+the overall native/rendering/audio gates remain open. Logo/uniform replacement
+and 720p menu production remain behind asset identification and those fidelity
+gates. See [cadence evidence](../tests/fixtures/video-cadence-reference.json)
+and the private `games/ncaa11/cadence-audit.json` report.
+
 ## Current evidence and gates
 
 See the machine-readable [baseline](ncaa-football-11-fidelity-baseline.json)
