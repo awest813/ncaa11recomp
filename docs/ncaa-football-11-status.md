@@ -9,6 +9,14 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 
 ## Current GPU coordinate correction
 
+A saved-view controller-screen study now compares the same original packets
+through both GS models. After redraw, the second model agrees with native at
+99.79–99.81%; clearing both initial color framebuffers produces identical full
+model VRAM by the second VSync. This supports the precision/batching
+investigation without replacing the original reference or the reset-started
+99% gate. It adds no runtime/release change. Details and limitations:
+`tests/fixtures/gs-controller-model-study.json`.
+
 Constant S/T/Q GPU triangles now preserve their exact coordinate values. The
 old GPU selected a neighboring texel when float interpolation erased the last
 Q bit; CPU and independent PCSX2 agreed on the original texel. The expanded

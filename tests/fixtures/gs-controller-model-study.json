@@ -1,0 +1,422 @@
+{
+  "classification": "Private snapshot-initialized controller-screen model study; not zero-start/game99%/hardware qualification.",
+  "model_commit": "89c9c4d5dccf90d890ed26d635c4b70e2b60014a",
+  "model_runner_sha256": "f5351da4e4ffa2a4230a44c1bcd68388d5236bcd5e7129d5ae7dcf4bd2a32056",
+  "capture": {
+    "command": [
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/ps2run-gs-capture",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+      "--ntsc",
+      "--widescreen",
+      "--load-state",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-input/controller.state",
+      "--frames",
+      "4",
+      "--memcard",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-input/card.ps2",
+      "--frames-dir",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-input/frames",
+      "--frame-every",
+      "1",
+      "--misses",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-input/misses.txt"
+    ],
+    "returncode": 0,
+    "raw_bytes": 4595990,
+    "raw_sha256": "100843f862a788246b1393d083e838a0f19de2c5c8f6945ee4fc94fc386c1ebb",
+    "xz_sha256": "291a6e238f64ac3aa49aa0aadb00c1732b6bbf05ed9e5280cea42b1dd4ada39f",
+    "state_sha256": "cfc2ba90e09217ab0b45b12abf05bcfd201a7e7526121336c163507df5254d8a",
+    "card_before_after_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+    "images": {
+      "frame_03601.ppm": "9c6b1db6783966f5d3d5c3611656d73b12bdfa759f23b8677d294b14b5771c27",
+      "frame_03603.ppm": "9c6b1db6783966f5d3d5c3611656d73b12bdfa759f23b8677d294b14b5771c27",
+      "frame_03602.ppm": "35b751aead184895b545777d233d80090360698af1b552d70ba472175767797a",
+      "frame_03604.ppm": "35b751aead184895b545777d233d80090360698af1b552d70ba472175767797a"
+    },
+    "scope": "Private saved-view diagnostic only: captures the original GS freeze and every subsequent packet, no stream transforms; initial VRAM is native snapshot data, not independent zero-start qualification."
+  },
+  "model": {
+    "command": [
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/libgpu2-macos-verified/gsreplay",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-replay",
+      "-s",
+      "vsync"
+    ],
+    "input_sha256": "100843f862a788246b1393d083e838a0f19de2c5c8f6945ee4fc94fc386c1ebb",
+    "freeze_import_registers": [
+      [
+        0,
+        6
+      ],
+      [
+        26,
+        1
+      ],
+      [
+        28,
+        0
+      ],
+      [
+        34,
+        0
+      ],
+      [
+        59,
+        128
+      ],
+      [
+        61,
+        0
+      ],
+      [
+        68,
+        366026811337175651
+      ],
+      [
+        69,
+        0
+      ],
+      [
+        70,
+        1
+      ],
+      [
+        73,
+        0
+      ],
+      [
+        24,
+        133075266726912
+      ],
+      [
+        6,
+        9224544278942915186
+      ],
+      [
+        20,
+        32
+      ],
+      [
+        8,
+        5
+      ],
+      [
+        52,
+        0
+      ],
+      [
+        54,
+        0
+      ],
+      [
+        64,
+        62768919848353792
+      ],
+      [
+        66,
+        68
+      ],
+      [
+        71,
+        196608
+      ],
+      [
+        74,
+        0
+      ],
+      [
+        76,
+        655430
+      ],
+      [
+        78,
+        167772300
+      ],
+      [
+        25,
+        133075266726912
+      ],
+      [
+        7,
+        0
+      ],
+      [
+        21,
+        0
+      ],
+      [
+        9,
+        0
+      ],
+      [
+        53,
+        0
+      ],
+      [
+        55,
+        0
+      ],
+      [
+        65,
+        62768919848353792
+      ],
+      [
+        67,
+        0
+      ],
+      [
+        72,
+        327680
+      ],
+      [
+        75,
+        0
+      ],
+      [
+        77,
+        655430
+      ],
+      [
+        79,
+        167772300
+      ],
+      [
+        1,
+        4575657221408423936
+      ],
+      [
+        2,
+        4188082496036270165
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        10,
+        0
+      ]
+    ],
+    "events": {
+      "0": 1102,
+      "3": 4,
+      "1": 4
+    },
+    "vsyncs": [
+      {
+        "field": 1,
+        "registers": {
+          "0x0": 102,
+          "0x20": 3,
+          "0x70": 0,
+          "0x80": 0,
+          "0x90": 5120,
+          "0xa0": 7874698008535676,
+          "0xe0": 0
+        }
+      },
+      {
+        "field": 0,
+        "registers": {
+          "0x0": 102,
+          "0x20": 3,
+          "0x70": 0,
+          "0x80": 0,
+          "0x90": 5190,
+          "0xa0": 7874698008535676,
+          "0xe0": 0
+        }
+      },
+      {
+        "field": 1,
+        "registers": {
+          "0x0": 102,
+          "0x20": 3,
+          "0x70": 0,
+          "0x80": 0,
+          "0x90": 5120,
+          "0xa0": 7874698008535676,
+          "0xe0": 0
+        }
+      },
+      {
+        "field": 0,
+        "registers": {
+          "0x0": 102,
+          "0x20": 3,
+          "0x70": 0,
+          "0x80": 0,
+          "0x90": 5190,
+          "0xa0": 7874698008535676,
+          "0xe0": 0
+        }
+      }
+    ],
+    "model_log": "replaying 1111 records (395888 bytes)\nsnap /Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-replay/snap000_vsync.bin xfer=275 reg=5386 prim=196 draw=1590 vsync=1\nsnap /Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-replay/snap001_vsync.bin xfer=551 reg=10756 prim=392 draw=3182 vsync=2\nsnap /Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-replay/snap002_vsync.bin xfer=827 reg=16126 prim=588 draw=4774 vsync=3\nsnap /Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-replay/snap003_vsync.bin xfer=1103 reg=21496 prim=784 draw=6366 vsync=4\ndone: xfer=1103 reg=21496 prim=784 draw=6366 vsync=4 skipped-regs=0 mtba-cleared=0 dialect-dropped=0\n",
+    "snapshots": {
+      "snap001_vsync.bin": "f66664ef09177137fccbb9d710ed329a6384229663ff4edb88bd6937f0c1a6ea",
+      "snap000_vsync.bin": "3ab1f24f36d3eee02f878b1050af7c6462c8c1b8c9bc4910b18a6edd9a3dbe69",
+      "snap003_vsync.bin": "f66664ef09177137fccbb9d710ed329a6384229663ff4edb88bd6937f0c1a6ea",
+      "snap002_vsync.bin": "f66664ef09177137fccbb9d710ed329a6384229663ff4edb88bd6937f0c1a6ea"
+    },
+    "scope": "Saved-view research only. Native VRAM seed and host freeze-render-register import, not independent zero-start/game99% qualification. Original model replay compatibility filters retained and reported."
+  },
+  "comparison": {
+    "samples": [
+      {
+        "model_vsync": 1,
+        "display_fbp": 0,
+        "comparisons": {
+          "native": {
+            "pixels": 286720,
+            "pixels_over_tolerance2": 0,
+            "agreement_percent": 100.0,
+            "worst_channel_error": 0,
+            "exact_pixels": 286720
+          }
+        }
+      },
+      {
+        "model_vsync": 2,
+        "display_fbp": 70,
+        "comparisons": {
+          "native": {
+            "pixels": 286720,
+            "pixels_over_tolerance2": 536,
+            "agreement_percent": 99.81305803571429,
+            "worst_channel_error": 12,
+            "exact_pixels": 273134
+          },
+          "pcsx2": {
+            "pixels": 286720,
+            "pixels_over_tolerance2": 3570,
+            "agreement_percent": 98.7548828125,
+            "worst_channel_error": 16,
+            "exact_pixels": 269096
+          }
+        }
+      },
+      {
+        "model_vsync": 3,
+        "display_fbp": 0,
+        "comparisons": {
+          "native": {
+            "pixels": 286720,
+            "pixels_over_tolerance2": 598,
+            "agreement_percent": 99.79143415178572,
+            "worst_channel_error": 12,
+            "exact_pixels": 275234
+          },
+          "pcsx2": {
+            "pixels": 286720,
+            "pixels_over_tolerance2": 3450,
+            "agreement_percent": 98.79673549107143,
+            "worst_channel_error": 16,
+            "exact_pixels": 271086
+          }
+        }
+      },
+      {
+        "model_vsync": 4,
+        "display_fbp": 70,
+        "comparisons": {
+          "native": {
+            "pixels": 286720,
+            "pixels_over_tolerance2": 536,
+            "agreement_percent": 99.81305803571429,
+            "worst_channel_error": 12,
+            "exact_pixels": 273134
+          },
+          "pcsx2": {
+            "pixels": 286720,
+            "pixels_over_tolerance2": 3570,
+            "agreement_percent": 98.7548828125,
+            "worst_channel_error": 16,
+            "exact_pixels": 269096
+          }
+        }
+      }
+    ],
+    "scope": "Saved-view model diagnostic. Scanout uses recorded EN2, PSMCT32, BW10, DBX=DBY0, INT/FFMD3 and448 display lines from224 framebuffer lines; rows doubled explicitly. Native rows independently verified identical in pairs. Not zero-start/game99% or console qualification."
+  },
+  "canonical": {
+    "raw_sha256": "100843f862a788246b1393d083e838a0f19de2c5c8f6945ee4fc94fc386c1ebb",
+    "normalized_sha256": "1fe24e67bbca397f204cf6f452affd636357c1bbf879994cc7e1c60ab4bd7980",
+    "records": {
+      "transfers": 1102,
+      "vsyncs": 4,
+      "reads": 0,
+      "registers": 4
+    },
+    "runner_sha256": "425d1b9796112c52133ea2aa801222eee8f85d636704247cc18d7268a277e4f9",
+    "initial_vram": {
+      "version": 8,
+      "bytes": 4194304,
+      "sha256": "35fa56d2333d8c57eab5e52dbe34167156ae70c518f482ed30de26963951a186",
+      "all_zero": false
+    }
+  },
+  "target_clear_control": {
+    "command": [
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/libgpu2-macos-verified/gsreplay",
+      "/Users/allenwest/Downloads/ps2-web-recomp-main/build/model-controller-cleared-targets",
+      "-s",
+      "vsync"
+    ],
+    "initial_color_framebuffer_pages_cleared": [
+      0,
+      139
+    ],
+    "cleared_bytes": 1146880,
+    "source_textures_preserved": true,
+    "records_unchanged": true,
+    "samples": [
+      {
+        "vsync": 1,
+        "full_vram_exact_to_original_seed": false,
+        "sha256": "5d43324a04238ea7158eae6aef140b49d92f24bc6cb16f520b45275eb5559666",
+        "different_bytes": 572775
+      },
+      {
+        "vsync": 2,
+        "full_vram_exact_to_original_seed": true,
+        "sha256": "f66664ef09177137fccbb9d710ed329a6384229663ff4edb88bd6937f0c1a6ea",
+        "different_bytes": 0
+      },
+      {
+        "vsync": 3,
+        "full_vram_exact_to_original_seed": true,
+        "sha256": "f66664ef09177137fccbb9d710ed329a6384229663ff4edb88bd6937f0c1a6ea",
+        "different_bytes": 0
+      },
+      {
+        "vsync": 4,
+        "full_vram_exact_to_original_seed": true,
+        "sha256": "f66664ef09177137fccbb9d710ed329a6384229663ff4edb88bd6937f0c1a6ea",
+        "different_bytes": 0
+      }
+    ],
+    "scope": "Native-seed dependence diagnostic only. Both color framebuffer regions cleared before replay; complete model VRAM becomes identical by vsync3. Not zero-start/hardware qualification."
+  },
+  "private_script_sha256": {
+    "build/capture-model-controller-view.py": "4ccf1716c58c601a5282a0398a293d6beba2b8c3f5aa679cbcb492b19c337120",
+    "build/replay-model-controller-view.py": "009be3b403a029b3fd9544e97ea9a88d90bc0c36c105a1e56c63a6f2f1d6c3e0",
+    "build/compare-model-controller-view.py": "e5c61ccfacda79ad2db2f1e3c675d5b966aa5ffbd7994aa39ed6c85792366677",
+    "build/control-model-controller-seed.py": "79a6771674ab4ef6395978e5dc9bde96236cbdde3120fd5b3047dea855764db2"
+  },
+  "first_model_vsync_inherits_display_seed": true,
+  "later_fields_independently_redrawn": true,
+  "native_field_mapping": "Model vsync N compared with native frame3600+N. PCSX2 screenshot ordinalN-1 corresponds to model vsyncN forN>=2. No adjacent-frame selection.",
+  "scanout_scope": "Restricted EN2-only, INT/FFMD3, PSMCT32, FBW10, DBX=DBY0, MAGH4/MAGV1,640x448 display from224 framebuffer lines. Explicit row doubling; native row pairs checked equal.",
+  "initial_state_scope": "Host imports38 rendering registers from native freezev8. No in-flight transfer/primitive at capture start. Completed-transfer registers not rewritten, so no DMA is restarted. This is a limited saved-view adapter, not a general console freeze importer.",
+  "no_runtime_or_release_change": true,
+  "original_99_gate_passed": false,
+  "hardware_accuracy_proven": false,
+  "private_reports": [
+    "build/model-controller-input/report.json",
+    "build/model-controller-replay/report.json",
+    "build/model-controller-replay/comparison.json",
+    "build/model-controller-cleared-targets/report.json"
+  ],
+  "runtime_tree_unchanged_from_commit": "3b7a18e"
+}

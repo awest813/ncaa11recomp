@@ -6,6 +6,41 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## Controller-screen cross-model study
+
+A new private saved-view capture retains the controller screen's original GS
+freeze and all four following fields: **4,595,990 raw bytes**, 1,102 GIF
+transfers, four VSyncs and no readbacks. Its native even-field image is exactly
+the reset audit's failing field-3600 image. Both external models receive those
+same original packets. The second model uses a limited host import of 38
+rendering registers from the freeze, while the original replay harness retains
+its math and compatibility policy (zero skipped/modified registers here).
+
+After independent redraw, model/native RGB agreement within tolerance 2 is
+**99.81306%, 99.79143%, 99.81306%** for VSyncs 2–4. Model/PCSX2 agreement is
+**98.75488%, 98.79674%, 98.75488%**. Maximum native/model channel error is 12.
+Each VSync uses its recorded display-buffer address and its corresponding
+native field; no adjacent image is selected. Scanout is explicitly restricted
+to this capture's EN2-only PSMCT32, BW10, zero display-buffer offsets and 448
+interlaced display lines from 224 framebuffer lines. Native row pairs are
+independently verified equal before applying that row expansion to model VRAM.
+
+The first VSync inherits the native display seed and is **not** evidence of
+independent rendering. A control clears both initial color framebuffers
+(pages 0–139, **1,146,880 bytes**) while retaining source textures and the exact
+same packet stream. By VSync 2, its **complete 4 MiB model VRAM is bit-identical**
+to the ordinary-seed run, and remains identical through VSyncs 3 and 4. The
+later agreements therefore do not depend on pre-rendered seeded color buffers.
+This is still a snapshot-initialized model study, not a zero-start capture,
+general-purpose freeze importer or console result. The adapters are private
+research prototypes with source hashes recorded in
+`tests/fixtures/gs-controller-model-study.json`.
+
+This strengthens the case for investigating reference batching/input precision
+before removing the runtime's per-primitive correction. It does **not** replace
+the original comparison, erase either below-target reset sample or close the
+99% gate. No runtime or release changes result from this study.
+
 ## Constant-STQ GPU interpolation correction
 
 The broader Q-boundary study found a concrete native CPU/GPU mismatch: with
