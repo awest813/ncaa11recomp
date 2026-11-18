@@ -118,7 +118,11 @@ texel. The corrected shader preserves constant S/T/Q exactly. The independent
 --model-build <pinned-libgpu2-build> --out <new-directory>` repeats 32 Q-boundary
 anchors through actual GIF DMA and both external models. The models still
 disagree on other boundaries; this does not establish hardware precision.
-Evidence and incomplete qualification: `fixtures/gs-constant-stq-correction.json`.
+Correction evidence: `fixtures/gs-constant-stq-correction.json`. Fresh
+`fixtures/gs-constant-stq-requalification.json` records all 74 CTest groups
+passing, the unchanged full 9,000-field GS stream, exact independent audio,
+ABBA completed-GPU worker timings and the rebuilt ISO-only package. The two
+below-99% exhibition samples and live/hardware qualification remain open.
 
 `scripts/build_libgpu2_reference.py --source <clean-pinned-libgpu2-checkout>
 --out <new-build>` builds a separate macOS headless research model, retaining

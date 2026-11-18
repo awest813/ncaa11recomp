@@ -5750,5 +5750,24 @@
     "anchors": 36,
     "hardware_accuracy_proven": false,
     "production_changed": false
+  },
+  "current_shader_qualification": {
+    "fixture": "tests/fixtures/gs-constant-stq-requalification.json",
+    "full_ctest_groups_passed": 74,
+    "stq_cases_per_backend": 576,
+    "reset_gs_fields": 9000,
+    "raw_gs_stream_exact_to_before": true,
+    "audio_stereo_frames_exact": 7207199,
+    "audio_register_reads_exact": 2681625,
+    "performance_means_ms_per_field": {
+      "before": 11.820711500000002,
+      "after": 11.833169000000002
+    },
+    "current_iso_only_archive": "build/ncaa11-launcher-constant-stq.tar.gz",
+    "archive_sha256": "fac509d52ba9474a05d8eca333feb3225216eae00e58df3702a4f4aba763b79c",
+    "wasm_sha256": "7604e57b37d4dae95f5c686d9339609dabc056385e4530bfa50518df003dd2cb",
+    "whole_game_99_percent_gate_passed": false,
+    "live_browser_qualified": false,
+    "hardware_accuracy_proven": false
   }
 }

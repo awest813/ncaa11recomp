@@ -1,0 +1,933 @@
+{
+  "scope": "Fresh qualification of the constant-STQ GPU shader correction. Whole-game99%/live/console gates remain open.",
+  "shader_sha256": "980f5c644ba8a2b287b0beb619c521dbb8a1cdba1f4d903d8070526da8a1c896",
+  "native_runner_sha256": "59c3d1e25cc7c4f3ffb929f2dcef5da9dc28cd942d4071bb8c331f79ab357c64",
+  "native_runtime_archive_sha256": "d48acf6c5069d66ae383f4fde75275bf37a93068cd0ca42f2dc3c22b2b102f1b",
+  "native_game_archive_sha256": "674e1cff2bdc3254027574ca3016ca3cd035b1fa732143a7fde438480b986989",
+  "full_suite": {
+    "groups": 74,
+    "passed": true,
+    "log_sha256": "fdd8a80208b9e854180df1e4d7e29df2ca06ea6a6e484912bdfce1fcae6cf8e1",
+    "runtime_archive_sha256": "633115b9d94026002f666cd99c0391f339a35aa6a9178f796e64cd8e773e60dd",
+    "test_time_seconds": 251.53
+  },
+  "gs": {
+    "fields": 9000,
+    "raw_bytes": 23519322893,
+    "raw_sha256": "8604615d0984c25f8e3249287355783c57a388980383f5fe7598db7151bbbc07",
+    "normalized_sha256": "e2ef63b13a0b939056e248b44832c337c91d4e4ac04af53fab26414524940b2d",
+    "records": {
+      "transfers": 13462636,
+      "vsyncs": 8962,
+      "reads": 37,
+      "registers": 8962
+    },
+    "initial_vram": {
+      "version": 8,
+      "bytes": 4194304,
+      "sha256": "bb9f8df61474d25e71fa00722318cd387396ca1736605e1248821cc0de3d3af8",
+      "all_zero": true
+    },
+    "stream_exact_to_before": true,
+    "all_ten_native_images_exact_to_before": true,
+    "samples": [
+      {
+        "field": 900,
+        "ordinal": 861,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 285970,
+        "pixels_over_tolerance": 202,
+        "agreement_percent": 99.92954799107143,
+        "worst_channel_error": 11,
+        "mean_absolute_channel_error": 0.004094587053571429,
+        "error_bounds": [
+          239,
+          14,
+          618,
+          447
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              9,
+              2
+            ],
+            "count": 42
+          },
+          {
+            "tile": [
+              6,
+              1
+            ],
+            "count": 30
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "count": 28
+          },
+          {
+            "tile": [
+              3,
+              4
+            ],
+            "count": 18
+          },
+          {
+            "tile": [
+              9,
+              1
+            ],
+            "count": 10
+          },
+          {
+            "tile": [
+              9,
+              3
+            ],
+            "count": 10
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "count": 10
+          },
+          {
+            "tile": [
+              6,
+              2
+            ],
+            "count": 8
+          }
+        ],
+        "reference_sha256": "7d4a3d9ff2b9a6504c6a72b1f6e18e90520d8f9d2db01be9c473890750366f93"
+      },
+      {
+        "field": 1800,
+        "ordinal": 1761,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 285370,
+        "pixels_over_tolerance": 922,
+        "agreement_percent": 99.67843191964286,
+        "worst_channel_error": 14,
+        "mean_absolute_channel_error": 0.025144159226190475,
+        "error_bounds": [
+          29,
+          396,
+          594,
+          415
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "count": 254
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "count": 252
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "count": 176
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "count": 122
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "count": 98
+          },
+          {
+            "tile": [
+              0,
+              7
+            ],
+            "count": 20
+          }
+        ],
+        "reference_sha256": "184aec03067dbf63ce707311339e7d8147fd7502a62c2fe21d3a29e3c44f9934"
+      },
+      {
+        "field": 2700,
+        "ordinal": 2661,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 283560,
+        "pixels_over_tolerance": 2200,
+        "agreement_percent": 99.23270089285714,
+        "worst_channel_error": 16,
+        "mean_absolute_channel_error": 0.05625465029761905,
+        "error_bounds": [
+          29,
+          38,
+          594,
+          415
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "count": 310
+          },
+          {
+            "tile": [
+              2,
+              0
+            ],
+            "count": 302
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "count": 302
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "count": 288
+          },
+          {
+            "tile": [
+              3,
+              7
+            ],
+            "count": 202
+          },
+          {
+            "tile": [
+              1,
+              0
+            ],
+            "count": 188
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "count": 130
+          },
+          {
+            "tile": [
+              4,
+              7
+            ],
+            "count": 126
+          }
+        ],
+        "reference_sha256": "c1ccf9ff316114b9a0acd7c6b0497fb9ce5dd125bb47a85908a4b27733fe40bd"
+      },
+      {
+        "field": 3600,
+        "ordinal": 3561,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 281854,
+        "pixels_over_tolerance": 3384,
+        "agreement_percent": 98.81975446428571,
+        "worst_channel_error": 16,
+        "mean_absolute_channel_error": 0.08767903645833333,
+        "error_bounds": [
+          29,
+          38,
+          594,
+          415
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "count": 344
+          },
+          {
+            "tile": [
+              3,
+              0
+            ],
+            "count": 334
+          },
+          {
+            "tile": [
+              2,
+              0
+            ],
+            "count": 332
+          },
+          {
+            "tile": [
+              3,
+              7
+            ],
+            "count": 332
+          },
+          {
+            "tile": [
+              6,
+              7
+            ],
+            "count": 304
+          },
+          {
+            "tile": [
+              4,
+              7
+            ],
+            "count": 262
+          },
+          {
+            "tile": [
+              4,
+              1
+            ],
+            "count": 242
+          },
+          {
+            "tile": [
+              5,
+              1
+            ],
+            "count": 240
+          }
+        ],
+        "reference_sha256": "f7ab634508484d3617c66d4588cd001ccd21e279899ed99c4f55970742081dc9"
+      },
+      {
+        "field": 4500,
+        "ordinal": 4461,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 262308,
+        "pixels_over_tolerance": 78,
+        "agreement_percent": 99.97279575892857,
+        "worst_channel_error": 177,
+        "mean_absolute_channel_error": 0.05210890997023809,
+        "error_bounds": [
+          0,
+          18,
+          638,
+          447
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              0,
+              2
+            ],
+            "count": 14
+          },
+          {
+            "tile": [
+              7,
+              1
+            ],
+            "count": 12
+          },
+          {
+            "tile": [
+              7,
+              2
+            ],
+            "count": 12
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "count": 6
+          },
+          {
+            "tile": [
+              7,
+              7
+            ],
+            "count": 6
+          },
+          {
+            "tile": [
+              1,
+              0
+            ],
+            "count": 4
+          },
+          {
+            "tile": [
+              4,
+              1
+            ],
+            "count": 4
+          },
+          {
+            "tile": [
+              6,
+              1
+            ],
+            "count": 4
+          }
+        ],
+        "reference_sha256": "bf583d5f2e90ce4f6f320051ae8bb547a4d55413c388802c97fef198ffebf385"
+      },
+      {
+        "field": 5400,
+        "ordinal": 5361,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 255090,
+        "pixels_over_tolerance": 5540,
+        "agreement_percent": 98.06780133928571,
+        "worst_channel_error": 67,
+        "mean_absolute_channel_error": 0.1547665550595238,
+        "error_bounds": [
+          0,
+          20,
+          638,
+          443
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              4,
+              1
+            ],
+            "count": 556
+          },
+          {
+            "tile": [
+              5,
+              1
+            ],
+            "count": 534
+          },
+          {
+            "tile": [
+              2,
+              3
+            ],
+            "count": 442
+          },
+          {
+            "tile": [
+              6,
+              6
+            ],
+            "count": 416
+          },
+          {
+            "tile": [
+              7,
+              3
+            ],
+            "count": 376
+          },
+          {
+            "tile": [
+              5,
+              0
+            ],
+            "count": 338
+          },
+          {
+            "tile": [
+              7,
+              6
+            ],
+            "count": 326
+          },
+          {
+            "tile": [
+              3,
+              6
+            ],
+            "count": 306
+          }
+        ],
+        "reference_sha256": "54de19822a4284008b5e57a05d90191d751bef068f90f34d1c58f88133b580c0"
+      },
+      {
+        "field": 6300,
+        "ordinal": 6261,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 275392,
+        "pixels_over_tolerance": 1436,
+        "agreement_percent": 99.49916294642858,
+        "worst_channel_error": 49,
+        "mean_absolute_channel_error": 0.04515206473214286,
+        "error_bounds": [
+          0,
+          0,
+          639,
+          429
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              1,
+              7
+            ],
+            "count": 252
+          },
+          {
+            "tile": [
+              2,
+              7
+            ],
+            "count": 186
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "count": 160
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "count": 102
+          },
+          {
+            "tile": [
+              9,
+              3
+            ],
+            "count": 76
+          },
+          {
+            "tile": [
+              0,
+              3
+            ],
+            "count": 60
+          },
+          {
+            "tile": [
+              9,
+              5
+            ],
+            "count": 60
+          },
+          {
+            "tile": [
+              1,
+              1
+            ],
+            "count": 54
+          }
+        ],
+        "reference_sha256": "7af6aadfa244f7e53d78a43bf315387c943dd71f814d96f8c877c31e87a28b02"
+      },
+      {
+        "field": 7200,
+        "ordinal": 7161,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 258856,
+        "pixels_over_tolerance": 2726,
+        "agreement_percent": 99.04924665178572,
+        "worst_channel_error": 12,
+        "mean_absolute_channel_error": 0.07808314732142857,
+        "error_bounds": [
+          0,
+          18,
+          639,
+          443
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              7,
+              0
+            ],
+            "count": 810
+          },
+          {
+            "tile": [
+              8,
+              0
+            ],
+            "count": 614
+          },
+          {
+            "tile": [
+              6,
+              0
+            ],
+            "count": 502
+          },
+          {
+            "tile": [
+              9,
+              0
+            ],
+            "count": 268
+          },
+          {
+            "tile": [
+              4,
+              2
+            ],
+            "count": 130
+          },
+          {
+            "tile": [
+              5,
+              0
+            ],
+            "count": 64
+          },
+          {
+            "tile": [
+              5,
+              2
+            ],
+            "count": 64
+          },
+          {
+            "tile": [
+              4,
+              3
+            ],
+            "count": 64
+          }
+        ],
+        "reference_sha256": "50f21ab9eaaf83a6c6825ed7c04fbd5e70db3bd9854336459ea3b6f163a90933"
+      },
+      {
+        "field": 8100,
+        "ordinal": 8061,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 271414,
+        "pixels_over_tolerance": 1284,
+        "agreement_percent": 99.55217633928571,
+        "worst_channel_error": 13,
+        "mean_absolute_channel_error": 0.05039527529761905,
+        "error_bounds": [
+          54,
+          0,
+          635,
+          447
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              1,
+              7
+            ],
+            "count": 252
+          },
+          {
+            "tile": [
+              2,
+              7
+            ],
+            "count": 182
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "count": 166
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "count": 152
+          },
+          {
+            "tile": [
+              4,
+              7
+            ],
+            "count": 146
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "count": 102
+          },
+          {
+            "tile": [
+              4,
+              5
+            ],
+            "count": 26
+          },
+          {
+            "tile": [
+              2,
+              6
+            ],
+            "count": 22
+          }
+        ],
+        "reference_sha256": "04e1e214a1a97e031e6fc459d7078e213946bb620d7a5f4877275299d061e91d"
+      },
+      {
+        "field": 9000,
+        "ordinal": 8961,
+        "offset": 0,
+        "pixels": 286720,
+        "exact_pixels": 271440,
+        "pixels_over_tolerance": 1286,
+        "agreement_percent": 99.55147879464286,
+        "worst_channel_error": 13,
+        "mean_absolute_channel_error": 0.05045107886904762,
+        "error_bounds": [
+          54,
+          0,
+          635,
+          447
+        ],
+        "worst_tiles": [
+          {
+            "tile": [
+              1,
+              7
+            ],
+            "count": 252
+          },
+          {
+            "tile": [
+              2,
+              7
+            ],
+            "count": 182
+          },
+          {
+            "tile": [
+              8,
+              7
+            ],
+            "count": 166
+          },
+          {
+            "tile": [
+              5,
+              7
+            ],
+            "count": 152
+          },
+          {
+            "tile": [
+              4,
+              7
+            ],
+            "count": 146
+          },
+          {
+            "tile": [
+              9,
+              7
+            ],
+            "count": 102
+          },
+          {
+            "tile": [
+              4,
+              5
+            ],
+            "count": 26
+          },
+          {
+            "tile": [
+              2,
+              6
+            ],
+            "count": 22
+          }
+        ],
+        "reference_sha256": "6e8192524f9659d948feea14ac1c5ba544fedd75c06008c06a07f4493e9b4e02"
+      }
+    ],
+    "all_nominal_reach_99": false,
+    "capture_runner_sha256": "a67723db84e9cbe004d699afcdb01e7eb129c14c473a53d3330b8b1cc003d20e"
+  },
+  "audio": {
+    "fields": 9000,
+    "reference": {
+      "events": 9913215,
+      "stereo_samples": 7207199,
+      "exact_sample_frames": 7207199,
+      "first_differing_sample": -1,
+      "max_channel_error": 0,
+      "squared_channel_error_sum": 0,
+      "read_events": 2681625,
+      "read_mismatches": 0,
+      "dma_events": 14422,
+      "overlapping_reference_dmas": 0,
+      "last_clock": 5535129600,
+      "mismatches_by_register": {},
+      "peak_dma_storage_bytes": 10240
+    },
+    "trace": {
+      "events": 9913215,
+      "event_counts": {
+        "0": 1,
+        "5": 7207199,
+        "1": 9967,
+        "2": 2681625,
+        "3": 14422,
+        "255": 1
+      },
+      "last_clock": 5535129600,
+      "raw_bytes": 250646788,
+      "raw_sha256": "58ee72850a9e6c0917c06d939165139540975c5c9741fa0de3ed98083c781856",
+      "raw_pcm_sha256": "72d8c1675bac30f6c37c642241da3b782f34c7d594e8daf681db5b6c4eb147c6",
+      "max_parser_buffer_bytes": 12276,
+      "calibrated_prefix_bytes": 250646724,
+      "calibrated_prefix_sha256": "cc9b6a29c6d882848c0e0eaf80870234149f2c1d6fe8420a977f65857bf6879a",
+      "full_trace_retained": false
+    },
+    "card_before": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+    "card_after": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+    "source_card_unchanged": true,
+    "host_device_audio_qualified": false,
+    "capture_runner_sha256": "585ff7d40be5201db384e3400948a037baa795abba102e5417689a5a598fb6a8"
+  },
+  "performance": {
+    "order": "ABBA",
+    "warmup_fields": 60,
+    "measured_fields_per_trial": 600,
+    "trials": [
+      {
+        "mode": "before",
+        "ms_per_field": 11.823251,
+        "runner_sha256": "e845471e8352d092af38ce57f0a38e00a1dd61de3c028523941bd146820f2112",
+        "log_sha256": "97e6e24f41dd7a97b21809fecc3af98c96b62078c91030abbd201299a0be76ba",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/before",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/card.ps2",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-live-offense16200-retry/endpoint.state",
+          "660"
+        ]
+      },
+      {
+        "mode": "after",
+        "ms_per_field": 11.843685,
+        "runner_sha256": "da21e50649e92a0afdbf36491f486d887789137f864ecb9307c173b14879ce8c",
+        "log_sha256": "55b83912c308ee0e1725c3f4b6b9b146b6cd7a3647702735df75ff4f2ca03cb0",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/after",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/card.ps2",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-live-offense16200-retry/endpoint.state",
+          "660"
+        ]
+      },
+      {
+        "mode": "after",
+        "ms_per_field": 11.822653,
+        "runner_sha256": "da21e50649e92a0afdbf36491f486d887789137f864ecb9307c173b14879ce8c",
+        "log_sha256": "8f59a7e758ce77faa8709e069b4d30667d9679675bf260c566a91b5710d97741",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/after",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/card.ps2",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-live-offense16200-retry/endpoint.state",
+          "660"
+        ]
+      },
+      {
+        "mode": "before",
+        "ms_per_field": 11.818172,
+        "runner_sha256": "e845471e8352d092af38ce57f0a38e00a1dd61de3c028523941bd146820f2112",
+        "log_sha256": "e0b7c17fec79c172c5d4bf5e62a8763ce55edbaff89312a458b1117ddb6d0148",
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/before",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/constant-stq-correction/performance/card.ps2",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-live-offense16200-retry/endpoint.state",
+          "660"
+        ]
+      }
+    ],
+    "means_ms": {
+      "before": 11.820711500000002,
+      "after": 11.833169000000002
+    },
+    "checkpoint_sha256": "2638bad4a7c979872d26bcc416272dc1bc431a642fc5ae0766731721de49b7eb",
+    "card_sha256": "9bb456c94db092b62141c46cdc712899bf6ed0a6155016a815c22d9548932aa3",
+    "scope": "Strict compiled EE native worker diagnostic. Includes completed GPU work; excludes window/device audio/pacing/readback. Not sustained live/browser qualification."
+  },
+  "package": {
+    "url": "http://127.0.0.1:59674/",
+    "assets": {
+      "index.html": {
+        "type": "text/html",
+        "bytes": 69843
+      },
+      "ps2web.js": {
+        "type": "text/javascript",
+        "bytes": 154000
+      },
+      "ps2web.wasm": {
+        "type": "application/wasm",
+        "bytes": 33725808
+      },
+      "ps2web.data": {
+        "type": "application/octet-stream",
+        "bytes": 161
+      }
+    },
+    "passed": true,
+    "manifest_hashes_verified": true,
+    "gzip_contents_verified": true,
+    "archive": "build/ncaa11-launcher-constant-stq.tar.gz",
+    "archive_bytes": 17157774,
+    "archive_sha256": "fac509d52ba9474a05d8eca333feb3225216eae00e58df3702a4f4aba763b79c",
+    "archive_contents_verified": true,
+    "wasm_sha256": "7604e57b37d4dae95f5c686d9339609dabc056385e4530bfa50518df003dd2cb",
+    "preloaded_bytes": 161,
+    "published": false,
+    "interactive_browser_qualified": false,
+    "corrected_shader_marker_verified": true,
+    "prior_wasm_lacks_marker": true
+  },
+  "hardware_accuracy_proven": false,
+  "live_browser_qualified": false,
+  "art_replacement_enabled": false
+}

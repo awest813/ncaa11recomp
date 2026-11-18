@@ -7,20 +7,28 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
-## Current correction awaiting remaining qualification
+## Current GPU coordinate correction
 
 Constant S/T/Q GPU triangles now preserve their exact coordinate values. The
 old GPU selected a neighboring texel when float interpolation erased the last
 Q bit; CPU and independent PCSX2 agreed on the original texel. The expanded
 576-case regression passes on both corrected backends, and the separate
-32-anchor GIF-DMA atlas now has CPU/GPU parity across four fields. **23 GS
-CTest groups pass**; ENOSPC blocks the remaining three and the fresh real-game,
-speed/audio and web-package checks. The second GS model still disagrees on
-other Q boundaries and cannot establish console correctness. The 99% rendering
-gate remains open. Current native source contains this correction; the intact
-final-field-save deployment package still has the previously qualified shader.
-Live access was rechecked and the Mac is still locked. At least 2 GB of working
-space and an unlocked desktop are needed to finish the remaining validation.
+32-anchor GIF-DMA atlas now has CPU/GPU parity across four fields. **All 74
+CTest groups pass** after additional space resolved the earlier ENOSPC block.
+A fresh 9,000-field capture preserves the complete 23.5 GB GS stream and ten
+images exactly; 7,207,199 stereo frames and 2,681,625 audio reads match the
+independent core. ABBA worker timings average **11.82071 ms/field before** and
+**11.83317 after**, with no meaningful change established. Live speed/audio are
+not qualified by those headless measurements.
+
+The new unpublished ISO-only candidate is
+`build/deploy-ncaa11-constant-stq/public`, archived as
+`build/ncaa11-launcher-constant-stq.tar.gz`. Manifest/gzip/archive bytes, the
+161-byte preload, isolation/MIME headers and game-file 404 checks pass. The
+second GS model still disagrees on other Q boundaries and cannot establish
+console correctness. The **99% rendering gate remains open**: the two failing
+exhibition samples stay at 98.81975% and 98.06780%. Live access was rechecked;
+the Mac is still locked. See `tests/fixtures/gs-constant-stq-requalification.json`.
 
 ## Current offensive-play evidence
 

@@ -1,5 +1,5 @@
 {
-  "url": "http://127.0.0.1:58095/",
+  "url": "http://127.0.0.1:59674/",
   "assets": {
     "index.html": {
       "type": "text/html",
@@ -11,7 +11,7 @@
     },
     "ps2web.wasm": {
       "type": "application/wasm",
-      "bytes": 33725344
+      "bytes": 33725808
     },
     "ps2web.data": {
       "type": "application/octet-stream",
@@ -21,11 +21,11 @@
   "passed": true,
   "manifest_hashes_verified": true,
   "gzip_contents_verified": true,
-  "archive": "build/ncaa11-launcher-final-field-save.tar.gz",
-  "archive_bytes": 17156436,
-  "archive_sha256": "4b4d17f3a7a5e309b0dd5c1135a0b227f371984fa0a518547e96ba34e1b9f5cf",
+  "archive": "build/ncaa11-launcher-constant-stq.tar.gz",
+  "archive_bytes": 17157774,
+  "archive_sha256": "fac509d52ba9474a05d8eca333feb3225216eae00e58df3702a4f4aba763b79c",
   "archive_contents_verified": true,
-  "wasm_sha256": "3f2f7c143993c77f79e54e952a3699b7ced9e8793fa46b5a1360e04ea3596399",
+  "wasm_sha256": "7604e57b37d4dae95f5c686d9339609dabc056385e4530bfa50518df003dd2cb",
   "preloaded_bytes": 161,
   "published": false,
   "interactive_browser_qualified": false

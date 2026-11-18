@@ -25,19 +25,41 @@ native fields and three PCSX2 images; all 32 CPU/GPU anchors now agree. Exactly
 18 GPU pixels change per image. The diagnostic EE remains interpreted and is
 not compiled-game/speed evidence.
 
-The second model still differs from native/PCSX2 at seven other atlas anchors,
+The second model still differs from native/PCSX2 at eight atlas anchors,
 including Q `0x3f800100` and `0x3f8001ff`. Its front end reduces Q differently.
 This confirms that the second model cannot simply replace the existing oracle
 or decide the full-game text policy. The fixed-point/reciprocal investigation
 and two below-99% exhibition samples remain open.
 
-**23 GS CTest groups pass** against the corrected production runtime. The next
-target, `gs_readback_test`, fails to link with ENOSPC; `gs_readback`,
-`gs_rejection` and `gs_texture` have not run on this correction. The native
-player builds, but fresh game-stream/audio/performance qualification and a new
-web build/package are **pending**. The previously verified final-field-save
-deployment package remains intact and contains the older shader. Do not treat
-the older 74-test result as validation of this correction.
+After working space became available, **all 74 CTest groups pass** against the
+corrected production runtime, including the three GS groups previously blocked
+at link time. The fresh 9,000-field reset/exhibition capture preserves the entire
+**23,519,322,893-byte raw GS stream** exactly (SHA-256
+`8604615d0984c25f8e3249287355783c57a388980383f5fe7598db7151bbbc07`).
+Its normalized stream, every packet count and all ten native images also match
+the preceding audit exactly. Fresh independent comparisons retain the same two
+below-target samples: **98.81975%** at field 3600 and **98.06780%** at 5400.
+The correction therefore fixes the synthetic precision defect without closing
+the unchanged full-game 99% gate.
+
+The fresh reset audio run preserves the complete prior 9,000-field trace body
+and matches **7,207,199 stereo frames and 2,681,625 reads** independently, with
+14,422 DMAs, no overlaps and zero channel/read error. Both cards remain unchanged.
+Four completed-GPU worker probes in ABBA order measure **11.82071 ms/field
+before and 11.83317 after**, over 600 measured fields after 60 warm-up fields
+per trial. The small overlapping difference establishes no meaningful performance
+change. These timings exclude live presentation, device audio, pacing and frame
+readback; they do not qualify sustained window/browser speed.
+
+The corrected shader is in the new unpublished ISO-only package:
+`build/deploy-ncaa11-constant-stq/public`, archived as
+`build/ncaa11-launcher-constant-stq.tar.gz` (**17,157,774 bytes**, SHA-256
+`fac509d52ba9474a05d8eca333feb3225216eae00e58df3702a4f4aba763b79c`).
+WASM SHA-256 is `7604e57b37d4dae95f5c686d9339609dabc056385e4530bfa50518df003dd2cb`.
+The 161-byte preload, manifest hashes, gzip contents, exact archive file set,
+required isolation/MIME headers and game-file 404 checks pass. Interactive browser
+and live device-audio validation remain open; the desktop was rechecked and is
+still locked. Fresh evidence: `tests/fixtures/gs-constant-stq-requalification.json`.
 
 ```sh
 python3 scripts/gs_precision_boundary_audit.py \
@@ -52,9 +74,9 @@ recipes. Private raw GS dumps were compacted only after reconstructing their
 **original compressed SHA-256 exactly**, using tiny XOR deltas between decoded
 streams and verified preset-0 XZ recompression. Source dumps that failed that
 round trip remain untouched. Duplicate audit images retain exact bytes/modes/
-timestamps in independent CoW clones. These measures still leave unstable,
-insufficient disk space for the remaining builds. Live access was checked again:
-the Mac is locked. Free at least 2 GB and unlock the Mac to finish qualification.
+timestamps in independent CoW clones. The initial ENOSPC failures remain recorded;
+additional working space allowed the completed requalification above. Unlocking
+the Mac is still necessary for live window/browser/audio validation.
 
 ## Longer offensive-play audio and a second GS model
 
