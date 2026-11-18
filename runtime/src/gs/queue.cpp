@@ -160,9 +160,12 @@ void Ring::wake() {
 }
 
 void Ring::wait_for_work(int timeout_ms) {
-    const std::uint32_t seen = posted_.load();
+    wait_for_work(timeout_ms, wake_epoch());
+}
+
+void Ring::wait_for_work(int timeout_ms, std::uint32_t seen) {
     consumer_waiting_.store(1);
-    if (head_.load() != tail_.load()) {
+    if (head_.load() != tail_.load() || posted_.load(std::memory_order_acquire) != seen) {
         consumer_waiting_.store(0);
         return;
     }

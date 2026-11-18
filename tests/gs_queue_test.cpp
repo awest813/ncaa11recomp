@@ -43,7 +43,29 @@ bool wake_case(bool post_work) {
     return true;
 }
 
-int main() {
+bool earlier_external_wake_case(bool old_caller) {
+    Ring ring; ring.start(256);
+    const auto epoch = ring.wake_epoch();
+    // Reproduce a device request arriving after service_disc checked its work
+    // but before the consumer registered its wait. There is no GS packet.
+    ring.wake();
+    const auto start = std::chrono::steady_clock::now();
+    if (old_caller) ring.wait_for_work(250);
+    else ring.wait_for_work(250, epoch);
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+    Header header{}; const std::uint8_t *payload = nullptr;
+    if (ring.peek(header, payload) || ms >= 100) {
+        std::fprintf(stderr, "external wake before wait: %lld ms (must return without relying on timeout)\n", static_cast<long long>(ms));
+        return false;
+    }
+    return true;
+}
+
+int main(int argc, char **argv) {
+    // The control retains the former caller order: it samples the epoch only
+    // after external work was checked and a standalone wake has already fired.
+    const bool old_caller = argc == 2 && std::strcmp(argv[1], "--lost-wake-control") == 0;
+    if (!earlier_external_wake_case(old_caller)) return 1;
     if (!wake_case(true) || !wake_case(false)) return 1;
     Ring ring; ring.start(256);
     bool correct = true;
@@ -70,5 +92,5 @@ int main() {
     if (!correct || ring.peek(header, payload)) { std::fprintf(stderr, "queue lost/corrupted ordered packets across wrap/backpressure\n"); return 1; }
     ring.wait_for_work(2);
     if (ring.peek(header, payload)) return 1;
-    std::puts("Idle post, explicit wake, empty timeout and 4096 ordered wrap/backpressure packets passed");
+    std::puts("Earlier device wake, idle post, explicit wake, empty timeout and 4096 ordered wrap/backpressure packets passed");
 }

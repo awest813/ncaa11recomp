@@ -1170,9 +1170,18 @@ bool copy_frame(const DisplayRegs &r, std::vector<std::uint32_t> &rgba, std::uin
 }
 
 std::atomic<std::uint32_t> g_presented{0};
+std::atomic<std::uint32_t> g_gpu_fences{0};
 std::uint32_t g_posted_presents = 0;
 
 void flush_and_wait() {
+    // GPU handles belong to the renderer (and to its JS realm on the web).
+    // Route through the usual VU/render ordering before touching the device.
+    if (queue::active() && queue::role() != queue::Role::Render) {
+        const std::uint32_t seen = g_gpu_fences.load();
+        queue::post(queue::kGpuFence, 0, 0, nullptr, 0);
+        while (g_gpu_fences.load() == seen) queue::wait(g_gpu_fences, seen);
+        return;
+    }
 #ifdef PS2_GPU
     if (gpu_on()) gpu::wait_idle();
 #endif
@@ -1213,6 +1222,12 @@ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_prese
             break;
         }
         case queue::kState: serve_state(payload); break;
+        case queue::kGpuFence: {
+            flush_and_wait();
+            g_gpu_fences.fetch_add(1);
+            queue::notify(g_gpu_fences);
+            break;
+        }
         case queue::kDownload: {
             std::uintptr_t target;
             std::memcpy(&target, payload, sizeof target);

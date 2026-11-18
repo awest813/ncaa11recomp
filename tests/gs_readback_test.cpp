@@ -1,7 +1,9 @@
 #include "gs/gs.hpp"
 #include "gs/gif.hpp"
+#include "gs/queue.hpp"
 
 #include <array>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <thread>
@@ -36,6 +38,29 @@ int main() {
     ps2::gs::reset();
     ps2::gif::reset();
     ps2::gs::start_thread();
+    // A device fence requested by emulation must wait for renderer service,
+    // even with the CPU backend. A direct worker GPU call breaks WebGPU's
+    // per-thread handle registry and also fails to drain queued GIF work.
+    std::atomic<bool> fence_returned{false};
+    std::jthread fence([&] {
+        ps2::gs::flush_and_wait();
+        fence_returned.store(true);
+    });
+    ps2::gs::queue::Header header{};
+    const std::uint8_t *payload = nullptr;
+    while (!fence_returned.load() && !ps2::gs::queue::render().peek(header, payload))
+        std::this_thread::yield();
+    const bool returned_without_render = fence_returned.load();
+    while (!fence_returned.load()) {
+        ps2::gs::render_pending([](const auto &) {}, 10);
+        std::this_thread::yield();
+    }
+    fence.join();
+    ps2::gs::queue::role() = ps2::gs::queue::Role::Emulation;
+    if (returned_without_render) {
+        std::fprintf(stderr, "GPU fence returned before renderer service\n");
+        return 1;
+    }
     std::jthread render([](std::stop_token stop) {
         while (!stop.stop_requested()) {
             ps2::gs::render_pending([](const auto &) {}, 10);

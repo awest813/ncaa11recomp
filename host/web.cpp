@@ -521,6 +521,10 @@ int main(int argc, char **argv) {
         g_render_idle.store(g_render_idle.load() + emscripten_get_now() - start);
     };
     for (;;) {
+        // Disc requests wake this thread without posting a GS command. Take
+        // the wake token before checking those requests; a request arriving
+        // between service_disc() and an empty-ring wait must not sleep 50 ms.
+        const std::uint32_t wake_epoch = ps2::render_work_epoch();
         service_disc();
         const ps2::Rendered rendered = ps2::render_pending(surface, g_streaming.load() ? streamed : copy ? blit : none, wait_shown, 6.0);
         if (rendered == ps2::Rendered::presented) ps2web_frame_done();
@@ -528,7 +532,7 @@ int main(int argc, char **argv) {
             ps2::browser_yield();
         } else {
             const double start = emscripten_get_now();
-            ps2::wait_render_work(50);
+            ps2::wait_render_work(50, wake_epoch);
             g_render_idle.store(g_render_idle.load() + emscripten_get_now() - start);
         }
     }

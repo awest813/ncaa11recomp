@@ -648,6 +648,8 @@ Rendered render_pending(bool surface, const std::function<void(const std::uint32
 }
 
 void wait_render_work(int timeout_ms) { gs::queue::render().wait_for_work(timeout_ms); }
+std::uint32_t render_work_epoch() { return gs::queue::render().wake_epoch(); }
+void wait_render_work(int timeout_ms, std::uint32_t observed_epoch) { gs::queue::render().wait_for_work(timeout_ms, observed_epoch); }
 void wake_render_thread() { gs::queue::render().wake(); }
 bool copy_frame(std::vector<std::uint32_t> &rgba, std::uint32_t &width, std::uint32_t &height) { return gs::copy_frame(rgba, width, height); }
 

@@ -11,7 +11,7 @@
 
 namespace ps2::gs::queue {
 
-enum Type : std::uint32_t { kWrap, kGif, kGifReset, kReset, kSoftReset, kVblank, kPresent, kDownload, kVif1, kVif1Write, kVuReset, kState, kVuFence, kPath3Idle };
+enum Type : std::uint32_t { kWrap, kGif, kGifReset, kReset, kSoftReset, kVblank, kPresent, kDownload, kVif1, kVif1Write, kVuReset, kState, kVuFence, kPath3Idle, kGpuFence };
 
 enum class Role { Emulation, Vu, Render };
 
@@ -26,7 +26,11 @@ public:
     void post(Type type, std::uint32_t arg0, std::uint32_t arg1, const void *data, std::uint32_t bytes);
     bool peek(Header &header, const std::uint8_t *&payload);
     void pop(const Header &header);
+    // Capture before checking work outside this ring, so a wake during that
+    // check cannot be lost when the consumer subsequently waits on an empty ring.
+    std::uint32_t wake_epoch() const { return posted_.load(std::memory_order_acquire); }
     void wait_for_work(int timeout_ms);
+    void wait_for_work(int timeout_ms, std::uint32_t observed_epoch);
     void wake();
 
 private:

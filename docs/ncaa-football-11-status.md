@@ -7,6 +7,38 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
+## Native-speed scheduling audit
+
+Two scheduling corrections now pass native regressions and a live browser
+timing-window check. The web render loop
+now captures its wake epoch before checking disc requests, so a request arriving
+between that check and an empty GS queue cannot sleep through the 50 ms timeout.
+The regression returns immediately with the fix; its old-order control waits
+255 ms and fails. GPU-complete timing probes now enqueue their device fence
+through the VU/render path instead of using render-thread WebGPU handles from
+the emulation worker. Its regression passes with the correction and fails when
+linked against the previous runtime. All 74 CTest groups pass (109.73 seconds).
+These changes do not alter guest timing, shaders, quality, audio samples or the
+rendering comparison threshold. Browser speed improvement is not yet qualified.
+
+The Mac was unlocked and the in-app browser successfully loaded the local ISO
+and rendered menus and 3D gameplay. A snapshot-started baseline froze when its
+GPU timing probe reached its start point; removing that probe let the same
+snapshot advance beyond field 18,000. Reported gameplay rates varied, including
+below native speed; builds overlapped part of that diagnostic run, so it is not
+a controlled performance comparison. The rebuilt browser passes both GPU-complete timing boundaries: fields
+4,500–7,200 average **19.28 ms/field**, and the game continues beyond field
+8,000 without a worker error. Menus reach 60 FPS, while the coin-toss sequence
+still falls to roughly 37–42 FPS. This is a single snapshot-started diagnostic,
+not a controlled speed A/B or sustained-native-speed qualification. Details:
+`tests/fixtures/native-speed-scheduling-audit.json`. The qualified constant-STQ
+release package remains unchanged.
+Physical-device audio and sustained native speed remain open. A separate
+one-field GPU profile identifies raster work as the largest cost: 19.92 ms
+out of 22.81 ms in the instrumented submission, with the largest triangle and
+sprite batches accounting for 9.50 and 8.45 ms. Per-command profiling adds
+passes/readback overhead and is not a live speed measurement.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
@@ -35,8 +67,7 @@ The new unpublished ISO-only candidate is
 161-byte preload, isolation/MIME headers and game-file 404 checks pass. The
 second GS model still disagrees on other Q boundaries and cannot establish
 console correctness. The **99% rendering gate remains open**: the two failing
-exhibition samples stay at 98.81975% and 98.06780%. Live access was rechecked;
-the Mac is still locked. See `tests/fixtures/gs-constant-stq-requalification.json`.
+exhibition samples stay at 98.81975% and 98.06780%. Live ISO loading and rendering have since been checked in the in-app browser. See `tests/fixtures/gs-constant-stq-requalification.json`.
 
 ## Current offensive-play evidence
 
