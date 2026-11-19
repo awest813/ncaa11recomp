@@ -52,10 +52,28 @@ still runs around 38 FPS. This is one initial A/B pair, not sustained-speed
 qualification. The production shader and tile bins are restored to their
 original 16×16 values. The unpublished 8×8 browser build remains private research.
 
-This distinguishes the headless gain from the actual browser objective. The
-next diagnostic separates render-loop work, presentation waits and browser
-yields. Evidence: `tests/fixtures/native-speed-tile-audit.json`. The native-speed
+This distinguishes the headless gain from the actual browser objective. Evidence: `tests/fixtures/native-speed-tile-audit.json`. The native-speed
 goal and original 99% rendering gate remain open.
+
+## Browser render-loop wall-time accounting
+
+The opt-in `PS2_WEB_LOOP_PROFILE=1` diagnostic now separates disc servicing,
+render work, presentation waits, UI notification, browser yields and empty-queue
+waits. A live snapshot-started run preserves the original 16×16 renderer and
+pacing. Its 194 recorded windows account for elapsed time within 7.42 ms per
+window; no worker error occurs. Fields 4,500–7,200 average 20.00 ms/field in this
+instrumented run, which is not a speed A/B.
+
+Across coin-toss windows at fields 5,750–6,150, render work uses about 64.0% of
+wall time and presentation waits 35.0%; browser yields use 1.0%. During the
+field-8,100–8,500 gameplay windows, render work uses 45.9%, presentation waits
+53.3% and yields 0.7%, at about 35.4 presents/second. This is wall time rather
+than CPU utilization: render work includes driver calls and any nested GPU
+waits. Disc service and UI notification are negligible in these windows. This
+rules out changing the ordinary MessageChannel yield budget as the primary
+fix. Next, test presentation scheduling with bounded GPU work in flight while
+preserving every rendered field, guest timing and audio. Evidence:
+`tests/fixtures/web-render-loop-audit.json`. Default playback is unchanged.
 
 ## Current GPU coordinate correction
 

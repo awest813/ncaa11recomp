@@ -520,20 +520,59 @@ int main(int argc, char **argv) {
         ps2web_wait_shown();
         g_render_idle.store(g_render_idle.load() + emscripten_get_now() - start);
     };
+    // Opt-in wall-time accounting: yields and presentation waits are not CPU
+    // work. Keep their cost separate before tuning the render budget.
+    const bool profile_loop = std::getenv("PS2_WEB_LOOP_PROFILE") != nullptr;
+    double profile_start = profile_loop ? emscripten_get_now() : 0.0;
+    double disc_ms = 0.0, render_ms = 0.0, shown_ms = 0.0, notify_ms = 0.0, yield_ms = 0.0, empty_ms = 0.0;
+    unsigned presents = 0, slices = 0;
     for (;;) {
         // Disc requests wake this thread without posting a GS command. Take
         // the wake token before checking those requests; a request arriving
         // between service_disc() and an empty-ring wait must not sleep 50 ms.
         const std::uint32_t wake_epoch = ps2::render_work_epoch();
+        double phase_start = profile_loop ? emscripten_get_now() : 0.0;
         service_disc();
+        if (profile_loop) {
+            const double now = emscripten_get_now();
+            disc_ms += now - phase_start;
+            phase_start = now;
+        }
+        const double idle_before = profile_loop ? g_render_idle.load() : 0.0;
         const ps2::Rendered rendered = ps2::render_pending(surface, g_streaming.load() ? streamed : copy ? blit : none, wait_shown, 6.0);
+        if (profile_loop) {
+            const double now = emscripten_get_now(), shown = g_render_idle.load() - idle_before;
+            shown_ms += shown;
+            render_ms += now - phase_start - shown;
+            phase_start = now;
+            if (rendered == ps2::Rendered::presented) ++presents;
+            if (rendered == ps2::Rendered::busy) ++slices;
+        }
         if (rendered == ps2::Rendered::presented) ps2web_frame_done();
+        if (profile_loop) {
+            const double now = emscripten_get_now();
+            notify_ms += now - phase_start;
+            phase_start = now;
+        }
         if (rendered != ps2::Rendered::idle) {
             ps2::browser_yield();
+            if (profile_loop) yield_ms += emscripten_get_now() - phase_start;
         } else {
             const double start = emscripten_get_now();
             ps2::wait_render_work(50, wake_epoch);
             g_render_idle.store(g_render_idle.load() + emscripten_get_now() - start);
+            if (profile_loop) empty_ms += emscripten_get_now() - phase_start;
+        }
+        if (profile_loop) {
+            const double now = emscripten_get_now();
+            if (now - profile_start >= 1000.0) {
+                std::fprintf(stderr, "[web-loop] field %llu span %.2f ms disc %.2f render %.2f shown %.2f notify %.2f yield %.2f empty %.2f presents %u slices %u\n",
+                             static_cast<unsigned long long>(ps2::frames_run()), now - profile_start,
+                             disc_ms, render_ms, shown_ms, notify_ms, yield_ms, empty_ms, presents, slices);
+                profile_start = now;
+                disc_ms = render_ms = shown_ms = notify_ms = yield_ms = empty_ms = 0.0;
+                presents = slices = 0;
+            }
         }
     }
 }
