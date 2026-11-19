@@ -1,0 +1,263 @@
+{
+  "status": "Not promoted: headless improvement did not improve measured live browser speed.",
+  "change": "Reduce raster workgroups and matching CPU primitive bins from 16x16 to 8x8. Preserve per-pixel primitive order, raster arithmetic, texture filtering, quality, field clock and audio.",
+  "native_timing": {
+    "order": "ABBA",
+    "scope": "Headless native; GPU-complete field boundaries, no screenshots during timing. Not live browser FPS.",
+    "timed_fields": [
+      5600,
+      6200
+    ],
+    "trials": [
+      {
+        "mode": "before",
+        "ms_per_field": 18.47,
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "--disc",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-fps-raster/audit.ps2",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-route4/route.state",
+          "--frames",
+          "2000",
+          "--widescreen",
+          "--press",
+          "1320:cross",
+          "--press",
+          "1500:cross",
+          "--press",
+          "1680:cross",
+          "--press",
+          "1920:cross"
+        ],
+        "exit_code": 0,
+        "wall_seconds": 24.97448420524597,
+        "log": "build/native-fps-raster/abba-0-before.log"
+      },
+      {
+        "mode": "tile8",
+        "ms_per_field": 17.43,
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-fps-raster/tile8",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "--disc",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-fps-raster/audit.ps2",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-route4/route.state",
+          "--frames",
+          "2000",
+          "--widescreen",
+          "--press",
+          "1320:cross",
+          "--press",
+          "1500:cross",
+          "--press",
+          "1680:cross",
+          "--press",
+          "1920:cross"
+        ],
+        "exit_code": 0,
+        "wall_seconds": 24.63687300682068,
+        "log": "build/native-fps-raster/abba-1-tile8.log"
+      },
+      {
+        "mode": "tile8",
+        "ms_per_field": 17.48,
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-fps-raster/tile8",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "--disc",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-fps-raster/audit.ps2",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-route4/route.state",
+          "--frames",
+          "2000",
+          "--widescreen",
+          "--press",
+          "1320:cross",
+          "--press",
+          "1500:cross",
+          "--press",
+          "1680:cross",
+          "--press",
+          "1920:cross"
+        ],
+        "exit_code": 0,
+        "wall_seconds": 24.30989909172058,
+        "log": "build/native-fps-raster/abba-2-tile8.log"
+      },
+      {
+        "mode": "before",
+        "ms_per_field": 18.48,
+        "command": [
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-ncaa11/ps2run",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc/SLUS_219.32",
+          "--disc",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/games/ncaa11/disc.iso",
+          "--memcard",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/native-fps-raster/audit.ps2",
+          "--load-state",
+          "/Users/allenwest/Downloads/ps2-web-recomp-main/build/exhibition-reset-route4/route.state",
+          "--frames",
+          "2000",
+          "--widescreen",
+          "--press",
+          "1320:cross",
+          "--press",
+          "1500:cross",
+          "--press",
+          "1680:cross",
+          "--press",
+          "1920:cross"
+        ],
+        "exit_code": 0,
+        "wall_seconds": 24.88902497291565,
+        "log": "build/native-fps-raster/abba-3-before.log"
+      }
+    ],
+    "means_ms": {
+      "before": 18.475,
+      "tile8": 17.455
+    },
+    "percent_faster": 5.520974289580527
+  },
+  "accuracy": {
+    "all_images_exact": true,
+    "image_count": 10,
+    "baseline_images": {
+      "frame_04600.ppm": "967bc03108263c46bb4dc2cc5a7c75be4577d69056788ef68e63707bb4751fab",
+      "frame_06200.ppm": "da96ccc68897f79cf2a04404856dd2365e308e10af0a02b3bc94f23e0270ca74",
+      "frame_06000.ppm": "cbbf54aae4af0a93268a94c4dc7596aefbe88fa1b6a7aaa8d5d5fbb60ca7fedc",
+      "frame_04400.ppm": "71e95a0e51ced754d35514a7a32de0a75039f9a3ea81524122d87ba22f4924fd",
+      "frame_05800.ppm": "9a24075fc313f1a0af5f9d111dd73a289018fca1f56fce3dd3c9a6c88682428b",
+      "frame_05400.ppm": "7ff2447850dea8845ad3b95436ec5d71be6be0a57fdfc767de42456023219272",
+      "frame_05600.ppm": "4095616bbd1a17fe34b0a4b2f9de6ffe59eb6938f7f0e652a24e34b3060b2677",
+      "frame_05200.ppm": "1d2fc919922c5b17b17976f33c35f4d00509c798ae46fbcce116229f41afaa1a",
+      "frame_05000.ppm": "4e202ee765d085af406ee34d698a924b8d6b02998fe4d74a336c76e9950d86a7",
+      "frame_04800.ppm": "58b8c15c264aadb5b0e4c4172aed542431f86a43dac49857eab736332318157f"
+    },
+    "candidate_images": {
+      "frame_04600.ppm": "967bc03108263c46bb4dc2cc5a7c75be4577d69056788ef68e63707bb4751fab",
+      "frame_06200.ppm": "da96ccc68897f79cf2a04404856dd2365e308e10af0a02b3bc94f23e0270ca74",
+      "frame_06000.ppm": "cbbf54aae4af0a93268a94c4dc7596aefbe88fa1b6a7aaa8d5d5fbb60ca7fedc",
+      "frame_04400.ppm": "71e95a0e51ced754d35514a7a32de0a75039f9a3ea81524122d87ba22f4924fd",
+      "frame_05800.ppm": "9a24075fc313f1a0af5f9d111dd73a289018fca1f56fce3dd3c9a6c88682428b",
+      "frame_05400.ppm": "7ff2447850dea8845ad3b95436ec5d71be6be0a57fdfc767de42456023219272",
+      "frame_05600.ppm": "4095616bbd1a17fe34b0a4b2f9de6ffe59eb6938f7f0e652a24e34b3060b2677",
+      "frame_05200.ppm": "1d2fc919922c5b17b17976f33c35f4d00509c798ae46fbcce116229f41afaa1a",
+      "frame_05000.ppm": "4e202ee765d085af406ee34d698a924b8d6b02998fe4d74a336c76e9950d86a7",
+      "frame_04800.ppm": "58b8c15c264aadb5b0e4c4172aed542431f86a43dac49857eab736332318157f"
+    },
+    "gpu_errors": [],
+    "snapshot_field": 4200,
+    "final_field": 6200,
+    "gpu_conformance_passed": 15,
+    "gpu_conformance_report": "build/native-fps-raster/tile8-conformance.json",
+    "ctest_passed": 74,
+    "ctest_failed": 0,
+    "ctest_seconds": 81.53,
+    "ctest_log": "build/native-fps-raster/full-ctest.log"
+  },
+  "limits": [
+    "Native timings exclude browser rendering/presentation, device audio and pacing. They cannot qualify live FPS.",
+    "Ten screenshot matches and synthetic conformance do not prove all gameplay rendering correct. Original 99% reset rendering gate remains open.",
+    "Separate per-command GPU profiles add passes and synchronization; their timings differ from normal submission throughput.",
+    "No public/deployed release updated."
+  ],
+  "other_private_experiments": {
+    "defer_setup_load": {
+      "images_exact": true,
+      "capture_ms_per_field": 18.72,
+      "baseline_capture_ms_per_field": 18.76,
+      "decision": "Not promoted; no established gain."
+    },
+    "decode_mip_levels": {
+      "images_exact": true,
+      "capture_ms_per_field": 18.58,
+      "instrumented_gpu_ms": 21.09,
+      "baseline_instrumented_gpu_ms": 19.9,
+      "decision": "Not promoted; GPU diagnostic regressed."
+    }
+  },
+  "browser": {
+    "status": "completed initial A/B; no useful speed gain established",
+    "scope": "Visible Mac in-app browser; sequential runs; same snapshot, scripted input, native 1x, widescreen and 80 ms buffering; no builds running. Single pair, not sustained-speed qualification.",
+    "before_wasm_sha256": "5f6fc2b58e0a104fcd2c1eb140f6c973f4d7a6b57e51201a83346aae8e43bed1",
+    "after_wasm_sha256": "6e6edf29662e74f7657ebeeeb12f25a561e1b9f69d998561ee520c24b785ac90",
+    "trials": [
+      {
+        "mode": "tile16",
+        "ms_per_field": 19.23,
+        "timing_fields": [
+          4500,
+          7200
+        ],
+        "coin_toss_fps_samples": [
+          41.9,
+          37.0,
+          37.5,
+          38.9,
+          39.5,
+          37.6,
+          38.7,
+          38.6,
+          38.9,
+          36.3,
+          38.2,
+          38.1,
+          38.4
+        ],
+        "coin_toss_fps_mean": 38.43076923076923,
+        "canvas": [
+          "1230",
+          "1308"
+        ],
+        "errors": [],
+        "raw_log": "build/native-fps-raster/browser-0-tile16.json",
+        "log_sha256": "93a5c854306fd1c5f1c22ead68756d8bed166cd8182a3ea67993c0b64e88e485"
+      },
+      {
+        "mode": "tile8",
+        "ms_per_field": 19.35,
+        "timing_fields": [
+          4500,
+          7200
+        ],
+        "coin_toss_fps_samples": [
+          44.1,
+          37.2,
+          39.5,
+          39.7,
+          41.2,
+          38.2,
+          39.9,
+          39.0,
+          38.6,
+          36.9,
+          38.4,
+          38.8
+        ],
+        "coin_toss_fps_mean": 39.291666666666664,
+        "canvas": [
+          "1230",
+          "1308"
+        ],
+        "errors": [],
+        "raw_log": "build/native-fps-raster/browser-1-tile8.json",
+        "log_sha256": "7efedc38952e141f5cd1f0866b22f03966bf3fea62b6a849418d31bf39016bdf"
+      }
+    ],
+    "decision": "Restore original 16x16 production default. Preserve the private candidate for research."
+  },
+  "experimental_source_sha256": {
+    "runtime/src/gs/gpu/gpu.cpp": "e364a1f7ba4551ed651238fd5f9f9bd5ebc0f2c9aa9cd3770e54ac3c8fa4902c",
+    "runtime/src/gs/gpu/gs.wgsl": "b48f97bbe8e88ecb4f4b50c7cc47b7738ae4178785d942949872b11b91c04d4c"
+  }
+}

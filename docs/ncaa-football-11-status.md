@@ -39,6 +39,24 @@ out of 22.81 ms in the instrumented submission, with the largest triangle and
 sprite batches accounting for 9.50 and 8.45 ms. Per-command profiling adds
 passes/readback overhead and is not a live speed measurement.
 
+## Raster tile experiment: original default retained
+
+An 8×8 raster workgroup and matching CPU bin grid passed all 74 CTest groups
+(81.53 seconds), all 15 GPU conformance checks and ten exact gameplay-image
+comparisons. A native headless ABBA test improved from 18.475 to 17.455 ms/field
+(5.52%), but the live browser comparison did not improve: **19.23 ms/field
+with 16×16 versus 19.35 with 8×8** over fields 4,500–7,200. Both runs use the
+same snapshot, scripted input, native 1×, widescreen and 80 ms audio buffering;
+the physical canvas is identical and no build runs concurrently. The coin toss
+still runs around 38 FPS. This is one initial A/B pair, not sustained-speed
+qualification. The production shader and tile bins are restored to their
+original 16×16 values. The unpublished 8×8 browser build remains private research.
+
+This distinguishes the headless gain from the actual browser objective. The
+next diagnostic separates render-loop work, presentation waits and browser
+yields. Evidence: `tests/fixtures/native-speed-tile-audit.json`. The native-speed
+goal and original 99% rendering gate remain open.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
