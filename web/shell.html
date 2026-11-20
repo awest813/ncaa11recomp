@@ -17,6 +17,8 @@
   body.guest:not(.frames) #canvas, body.guest #bar .host-only, body.guest #menu .host-only, body.guest #panel .host-only { display: none; }
   #bar { display: flex; flex-wrap: nowrap; gap: 8px 16px; align-items: center; padding: 6px 12px; background: #141418; border-top: 1px solid #222; }
   #bar > button { flex: none; }
+  #bar:has(#reload-player:not([hidden])) { flex-wrap: wrap; }
+  #bar:has(#reload-player:not([hidden])) #status { flex-basis: 100%; }
   #status { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #stats { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; color: #9ad; }
   select { background: #2a3a55; color: #fff; border: 0; padding: 5px 8px; border-radius: 4px; }
@@ -159,6 +161,7 @@
   </div>
 </div>
 <div id="bar"><span id="status">Loading…</span><span id="stats"></span>
+  <button id="reload-player" type="button" hidden>Reload player</button>
   <button id="report" type="button" hidden title="Copy what the game printed when it stopped, to paste into an issue">Copy report</button>
   <button id="invite" class="host-only" type="button" disabled title="Make a room and copy a link that lets a friend watch and play as player 2">Invite</button>
   <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">Menu ▴</button>
@@ -255,6 +258,8 @@ function keepLog(text) {
   logTail.push(text);
   if (logTail.length > LOG_TAIL) logTail.shift();
 }
+const reloadPlayerButton = document.getElementById('reload-player');
+reloadPlayerButton.addEventListener('click', () => location.reload());
 const reportButton = document.getElementById('report');
 reportButton.addEventListener('click', async () => {
   const report = ['PS2 Web Recomp report', 'halted: ' + haltReason, 'page: ' + location.pathname + location.search,
@@ -449,6 +454,7 @@ function bootId(text) { return text.match(/(?:BOOT2\s*=\s*)?cdrom\d*:[\\/]([^;\s
 function updateLaunchState() {
   if (guestRoom) return;
   const start = document.getElementById('start');
+  if (!start) return; // The launch panel is removed once play starts.
   if (launcherFailure) {
     start.disabled = true; start.textContent = 'Player unavailable';
     document.getElementById('launch-progress').textContent = 'Player could not start';
@@ -825,7 +831,7 @@ function requestState(loading) {
 function setStateBusy(busy) {
   stateBusy = busy;
   saveStateButton.disabled = loadStateButton.disabled = busy || !Module.running;
-  document.getElementById('import-state').disabled = busy;
+  document.getElementById('import-state').disabled = busy || launcherFailure;
 }
 
 async function saveState() {
@@ -1107,7 +1113,8 @@ const keyMap = { ArrowUp: 4, ArrowRight: 5, ArrowDown: 6, ArrowLeft: 7, KeyZ: 14
 const stickKeys = new Set(['KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyT', 'KeyG', 'KeyR', 'KeyY',
                            'Numpad8', 'Numpad2', 'Numpad4', 'Numpad6']);
 window.addEventListener('keydown', (e) => {
-  if (inputFocused && menu.hidden && (e.code in keyMap || stickKeys.has(e.code))) {
+  const control = e.target?.closest?.('button, input, select, textarea, a[href], [contenteditable]:not([contenteditable="false"]), [role="button"]');
+  if (inputReady && inputFocused && menu.hidden && !control && (e.code in keyMap || stickKeys.has(e.code))) {
     keys.add(e.code); e.preventDefault(); publishInput();
   }
 });
@@ -1615,6 +1622,7 @@ const countShown = () => {
 requestAnimationFrame(countShown);
 var Module = {
   canvas,
+  hasFrame: false,
   arguments: ['/game/core.elf'].concat(params.has('arg') ? ['--arg', params.get('arg')] : [], aspect === '16:9' ? ['--widescreen'] : [], params.getAll('press').flatMap((p) => p.split(',').flatMap((x) => ['--press', x]))),
   discUrl: params.get('disc') || 'disc.iso',
   readDiscChunk: (offset, size) => readDiscBytes(Module.discFile, Module.discUrl, offset, size),
@@ -1629,7 +1637,14 @@ var Module = {
     }
     clearTimeout(noteTimer);
     noteTimer = 0;
+    if (Module.running) reloadPlayerButton.hidden = false;
     Module.running = false;
+    inputReady = false;
+    releaseInput();
+    fresh = false;
+    frames = shown = 0;
+    statsEl.textContent = '';
+    statsEl.hidden = true;
     setStateBusy(false);
     inviteButton.disabled = true;
     statusEl.textContent = 'Halted: ' + reason;
@@ -1638,19 +1653,23 @@ var Module = {
     reportButton.hidden = false;
   },
   onAbort: reason => {
+    if (launcherFailure) return;
+    const played = Module.hasFrame;
     launcherFailure = true;
     launcherRuntimeReady = false;
-    Module.onHalt('Player initialization failed: ' + reason);
+    Module.onHalt((played ? 'Player stopped unexpectedly: ' : 'Player initialization failed: ') + reason);
     const help = document.getElementById('help');
     if (help) {
-      help.textContent = 'The player could not start. Reload to retry. Your saved memory card is kept in this browser.';
+      help.textContent = (played ? 'The player stopped. ' : 'The player could not start. ') + 'Reload to retry. Your saved memory card and quick save stay in this browser.';
       help.hidden = false;
-      document.getElementById('start').disabled = true;
-      document.getElementById('start').textContent = 'Player unavailable';
-      document.getElementById('launch-progress').textContent = 'Player could not start';
-      document.getElementById('launch-retry').hidden = false;
-      for (const id of ['export-state', 'import-state', 'export-card', 'import-card']) document.getElementById(id).disabled = true;
     }
+    const start = document.getElementById('start');
+    if (start) { start.disabled = true; start.textContent = 'Player unavailable'; }
+    const progress = document.getElementById('launch-progress');
+    if (progress) progress.textContent = played ? 'Player stopped' : 'Player could not start';
+    const retry = document.getElementById('launch-retry');
+    if (retry) retry.hidden = false;
+    for (const id of ['export-state', 'import-state', 'export-card', 'import-card']) document.getElementById(id).disabled = true;
   },
   onQuickState: (loading, success) => {
     if (!statePending || statePending.loading !== loading) return;
@@ -1724,6 +1743,8 @@ var Module = {
   audioQueuedMs: () => Module._ps2web_audio_queued_ms(),
   ps2CardSaved: () => storeCard(),
   onFrame: () => {
+    if (!Module.running) return;
+    Module.hasFrame = true;
     if (!inputReady) { inputReady = true; publishInput(); }
     ++frames;
     fresh = true;
@@ -1751,6 +1772,23 @@ var Module = {
   },
   noInitialRun: true,
 };
+
+// Emscripten forwards fatal pthread failures through the engine script. Keep
+// their console diagnostics, but stop stale stats/input without treating an
+// unrelated page or resource error as a game crash.
+function onRuntimeError(event) {
+  if (!Module.running) return;
+  const engines = ['ps2web.js', 'ps2web.wasm'].map(file => new URL(file, location.href));
+  const fromEngine = [event.filename, event.error?.filename].some(filename => {
+    if (!filename) return false;
+    try {
+      const source = new URL(filename, location.href);
+      return engines.some(engine => source.origin === engine.origin && source.pathname === engine.pathname);
+    } catch { return false; }
+  });
+  if (fromEngine) Module.onAbort(event.error?.message || event.message || 'The game worker stopped.');
+}
+window.addEventListener('error', onRuntimeError);
 
 updateControls();
 if (missing.length) {
@@ -1795,11 +1833,27 @@ document.getElementById('start').addEventListener('click', async () => {
     Module.running = true;
     setStateBusy(false);
     inviteButton.disabled = false;
-    Module.callMain(Module.arguments);
+    const launch = Module.callMain(Module.arguments);
+    if (launch && typeof launch.catch === 'function') launch.catch(error => {
+      if (!launcherFailure) {
+        console.error('Player runtime failed:', error);
+        Module.onAbort(error?.message || String(error));
+      }
+    });
   } catch (error) {
-    Module.launchError = true;
-    statusEl.textContent = error.message;
-    const help = document.getElementById('help'); help.textContent = error.message; help.hidden = false;
+    if (!launcherFailure) {
+      const message = error?.message || String(error);
+      if (Module.running) {
+        console.error('Player runtime failed:', error);
+        Module.onAbort(message);
+      }
+      else {
+        Module.launchError = true;
+        statusEl.textContent = message;
+        const help = document.getElementById('help');
+        if (help) { help.textContent = message; help.hidden = false; }
+      }
+    }
   } finally { launcherStarting = false; if (!Module.running) updateLaunchState(); }
 });
 

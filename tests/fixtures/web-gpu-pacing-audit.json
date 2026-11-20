@@ -1,0 +1,561 @@
+{
+  "status": "Rejected; original presentation policy restored. Native speed remains unmet.",
+  "scope": "Initial same-binary browser A/B; not a broad speed or accuracy qualification. Original shaders, all rendered fields, guest clock and audio pacing preserved. Candidate gated two submitted presents using GPU completion callbacks.",
+  "wasm_sha256": "c7f9e62c10323a583511b2f552e6b19aad79afd9675c34e2c7e3e887d6196a3b",
+  "checkpoint": {
+    "field": 18000,
+    "sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+    "capture": "build/native-fps-raster/slow-gameplay-capture.json"
+  },
+  "timing_fields": [
+    18060,
+    18660
+  ],
+  "trials": [
+    {
+      "mode": "raf",
+      "ms_per_field": 22.99,
+      "canvas": [
+        "1230",
+        "1308"
+      ],
+      "errors": [],
+      "raw_log": "build/native-fps-raster/slow-control.json",
+      "log_sha256": "73e7501a93f39c8077aca095c4ab469e7426a115280fd51f0c478f7ce3338884",
+      "stats": [
+        {
+          "field": 18080.0,
+          "fps": 46.8,
+          "shown_fps": 47.0,
+          "audio_queue_ms": 77.0
+        },
+        {
+          "field": 18140.0,
+          "fps": 58.8,
+          "shown_fps": 59.0,
+          "audio_queue_ms": 76.0
+        },
+        {
+          "field": 18201.0,
+          "fps": 60.1,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 81.0
+        },
+        {
+          "field": 18237.0,
+          "fps": 35.0,
+          "shown_fps": 25.0,
+          "audio_queue_ms": 13.0
+        },
+        {
+          "field": 18264.0,
+          "fps": 25.9,
+          "shown_fps": 12.0,
+          "audio_queue_ms": 8.0
+        },
+        {
+          "field": 18289.0,
+          "fps": 24.2,
+          "shown_fps": 12.0,
+          "audio_queue_ms": 33.0
+        },
+        {
+          "field": 18311.0,
+          "fps": 21.4,
+          "shown_fps": 10.0,
+          "audio_queue_ms": 17.0
+        },
+        {
+          "field": 18336.0,
+          "fps": 24.7,
+          "shown_fps": 23.0,
+          "audio_queue_ms": 46.0
+        },
+        {
+          "field": 18362.0,
+          "fps": 25.9,
+          "shown_fps": 26.0,
+          "audio_queue_ms": 17.0
+        },
+        {
+          "field": 18401.0,
+          "fps": 38.8,
+          "shown_fps": 39.0,
+          "audio_queue_ms": 45.0
+        },
+        {
+          "field": 18463.0,
+          "fps": 64.0,
+          "shown_fps": 59.0,
+          "audio_queue_ms": 76.0
+        },
+        {
+          "field": 18523.0,
+          "fps": 59.8,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 89.0
+        },
+        {
+          "field": 18584.0,
+          "fps": 60.2,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 79.0
+        },
+        {
+          "field": 18645.0,
+          "fps": 60.0,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 78.0
+        }
+      ],
+      "loop_windows": [
+        {
+          "field": 18075.0,
+          "span_ms": 1006.35,
+          "disc_ms": 7.83,
+          "render_ms": 421.41,
+          "shown_ms": 60.16,
+          "notify_ms": 2.24,
+          "yield_ms": 22.75,
+          "empty_ms": 488.33,
+          "presents": 46.0,
+          "slices": 19.0
+        },
+        {
+          "field": 18135.0,
+          "span_ms": 1004.75,
+          "disc_ms": 0.07,
+          "render_ms": 289.62,
+          "shown_ms": 711.2,
+          "notify_ms": 0.46,
+          "yield_ms": 3.19,
+          "empty_ms": 0.0,
+          "presents": 59.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18196.0,
+          "span_ms": 1011.48,
+          "disc_ms": 0.24,
+          "render_ms": 229.64,
+          "shown_ms": 778.07,
+          "notify_ms": 0.39,
+          "yield_ms": 2.88,
+          "empty_ms": 0.0,
+          "presents": 61.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18235.0,
+          "span_ms": 1030.47,
+          "disc_ms": 0.55,
+          "render_ms": 355.47,
+          "shown_ms": 669.64,
+          "notify_ms": 0.33,
+          "yield_ms": 4.18,
+          "empty_ms": 0.0,
+          "presents": 39.0,
+          "slices": 32.0
+        },
+        {
+          "field": 18262.0,
+          "span_ms": 1039.82,
+          "disc_ms": 0.11,
+          "render_ms": 336.28,
+          "shown_ms": 699.23,
+          "notify_ms": 0.38,
+          "yield_ms": 3.57,
+          "empty_ms": 0.0,
+          "presents": 27.0,
+          "slices": 38.0
+        },
+        {
+          "field": 18287.0,
+          "span_ms": 1032.29,
+          "disc_ms": 0.13,
+          "render_ms": 322.43,
+          "shown_ms": 705.95,
+          "notify_ms": 0.35,
+          "yield_ms": 3.2,
+          "empty_ms": 0.0,
+          "presents": 25.0,
+          "slices": 37.0
+        },
+        {
+          "field": 18311.0,
+          "span_ms": 1110.54,
+          "disc_ms": 0.09,
+          "render_ms": 430.98,
+          "shown_ms": 674.58,
+          "notify_ms": 0.52,
+          "yield_ms": 4.18,
+          "empty_ms": 0.0,
+          "presents": 24.0,
+          "slices": 31.0
+        },
+        {
+          "field": 18336.0,
+          "span_ms": 1011.24,
+          "disc_ms": 0.12,
+          "render_ms": 532.97,
+          "shown_ms": 471.42,
+          "notify_ms": 0.43,
+          "yield_ms": 6.09,
+          "empty_ms": 0.0,
+          "presents": 25.0,
+          "slices": 27.0
+        },
+        {
+          "field": 18362.0,
+          "span_ms": 1002.49,
+          "disc_ms": 0.1,
+          "render_ms": 270.67,
+          "shown_ms": 727.39,
+          "notify_ms": 0.36,
+          "yield_ms": 3.81,
+          "empty_ms": 0.0,
+          "presents": 26.0,
+          "slices": 26.0
+        },
+        {
+          "field": 18401.0,
+          "span_ms": 1006.22,
+          "disc_ms": 0.84,
+          "render_ms": 167.19,
+          "shown_ms": 834.38,
+          "notify_ms": 0.45,
+          "yield_ms": 3.2,
+          "empty_ms": 0.0,
+          "presents": 39.0,
+          "slices": 13.0
+        },
+        {
+          "field": 18463.0,
+          "span_ms": 1000.55,
+          "disc_ms": 0.98,
+          "render_ms": 167.18,
+          "shown_ms": 712.24,
+          "notify_ms": 0.48,
+          "yield_ms": 3.1,
+          "empty_ms": 116.16,
+          "presents": 64.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18523.0,
+          "span_ms": 1003.72,
+          "disc_ms": 1.69,
+          "render_ms": 161.93,
+          "shown_ms": 680.52,
+          "notify_ms": 0.98,
+          "yield_ms": 4.01,
+          "empty_ms": 153.75,
+          "presents": 60.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18584.0,
+          "span_ms": 1002.1,
+          "disc_ms": 2.69,
+          "render_ms": 165.7,
+          "shown_ms": 625.38,
+          "notify_ms": 0.85,
+          "yield_ms": 3.86,
+          "empty_ms": 202.36,
+          "presents": 60.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18644.0,
+          "span_ms": 1002.31,
+          "disc_ms": 4.1,
+          "render_ms": 163.51,
+          "shown_ms": 565.22,
+          "notify_ms": 1.07,
+          "yield_ms": 4.17,
+          "empty_ms": 262.52,
+          "presents": 60.0,
+          "slices": 0.0
+        }
+      ]
+    },
+    {
+      "mode": "gpu",
+      "ms_per_field": 23.49,
+      "canvas": [
+        "1230",
+        "1308"
+      ],
+      "errors": [],
+      "raw_log": "build/native-fps-raster/slow-gpu.json",
+      "log_sha256": "1f9405c4e8ff27db54946cfb674cba17b90187f0abe39574be237c50ef19fab4",
+      "stats": [
+        {
+          "field": 18082.0,
+          "fps": 46.4,
+          "shown_fps": 45.0,
+          "audio_queue_ms": 65.0
+        },
+        {
+          "field": 18141.0,
+          "fps": 58.4,
+          "shown_fps": 58.0,
+          "audio_queue_ms": 36.0
+        },
+        {
+          "field": 18204.0,
+          "fps": 65.0,
+          "shown_fps": 42.0,
+          "audio_queue_ms": 85.0
+        },
+        {
+          "field": 18232.0,
+          "fps": 25.3,
+          "shown_fps": 25.0,
+          "audio_queue_ms": 0.0
+        },
+        {
+          "field": 18255.0,
+          "fps": 22.8,
+          "shown_fps": 23.0,
+          "audio_queue_ms": 17.0
+        },
+        {
+          "field": 18278.0,
+          "fps": 22.8,
+          "shown_fps": 23.0,
+          "audio_queue_ms": 45.0
+        },
+        {
+          "field": 18301.0,
+          "fps": 22.8,
+          "shown_fps": 22.0,
+          "audio_queue_ms": 50.0
+        },
+        {
+          "field": 18326.0,
+          "fps": 24.7,
+          "shown_fps": 24.0,
+          "audio_queue_ms": 35.0
+        },
+        {
+          "field": 18353.0,
+          "fps": 26.1,
+          "shown_fps": 26.0,
+          "audio_queue_ms": 17.0
+        },
+        {
+          "field": 18385.0,
+          "fps": 33.7,
+          "shown_fps": 30.0,
+          "audio_queue_ms": 86.0
+        },
+        {
+          "field": 18446.0,
+          "fps": 60.3,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 91.0
+        },
+        {
+          "field": 18506.0,
+          "fps": 59.8,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 89.0
+        },
+        {
+          "field": 18566.0,
+          "fps": 59.9,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 87.0
+        },
+        {
+          "field": 18627.0,
+          "fps": 60.2,
+          "shown_fps": 60.0,
+          "audio_queue_ms": 91.0
+        }
+      ],
+      "loop_windows": [
+        {
+          "field": 18079.0,
+          "span_ms": 1006.56,
+          "disc_ms": 11.97,
+          "render_ms": 361.6,
+          "shown_ms": 0.0,
+          "notify_ms": 3.08,
+          "yield_ms": 6.32,
+          "empty_ms": 618.2,
+          "presents": 47.0,
+          "slices": 4.0
+        },
+        {
+          "field": 18139.0,
+          "span_ms": 1007.79,
+          "disc_ms": 0.12,
+          "render_ms": 1004.14,
+          "shown_ms": 0.0,
+          "notify_ms": 0.68,
+          "yield_ms": 2.64,
+          "empty_ms": 0.0,
+          "presents": 59.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18202.0,
+          "span_ms": 1006.12,
+          "disc_ms": 2.66,
+          "render_ms": 803.62,
+          "shown_ms": 0.0,
+          "notify_ms": 1.07,
+          "yield_ms": 3.37,
+          "empty_ms": 194.13,
+          "presents": 64.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18231.0,
+          "span_ms": 1014.32,
+          "disc_ms": 1.64,
+          "render_ms": 893.57,
+          "shown_ms": 0.0,
+          "notify_ms": 0.5,
+          "yield_ms": 18.04,
+          "empty_ms": 99.94,
+          "presents": 28.0,
+          "slices": 22.0
+        },
+        {
+          "field": 18254.0,
+          "span_ms": 1009.41,
+          "disc_ms": 0.1,
+          "render_ms": 999.5,
+          "shown_ms": 0.0,
+          "notify_ms": 0.35,
+          "yield_ms": 9.17,
+          "empty_ms": 0.0,
+          "presents": 23.0,
+          "slices": 23.0
+        },
+        {
+          "field": 18277.0,
+          "span_ms": 1005.21,
+          "disc_ms": 0.08,
+          "render_ms": 992.82,
+          "shown_ms": 0.0,
+          "notify_ms": 0.46,
+          "yield_ms": 11.66,
+          "empty_ms": 0.0,
+          "presents": 23.0,
+          "slices": 23.0
+        },
+        {
+          "field": 18300.0,
+          "span_ms": 1003.9,
+          "disc_ms": 0.12,
+          "render_ms": 994.2,
+          "shown_ms": 0.0,
+          "notify_ms": 0.41,
+          "yield_ms": 8.9,
+          "empty_ms": 0.0,
+          "presents": 23.0,
+          "slices": 23.0
+        },
+        {
+          "field": 18325.0,
+          "span_ms": 1019.61,
+          "disc_ms": 0.06,
+          "render_ms": 1011.89,
+          "shown_ms": 0.0,
+          "notify_ms": 0.37,
+          "yield_ms": 7.05,
+          "empty_ms": 0.0,
+          "presents": 25.0,
+          "slices": 25.0
+        },
+        {
+          "field": 18351.0,
+          "span_ms": 1001.96,
+          "disc_ms": 0.07,
+          "render_ms": 992.94,
+          "shown_ms": 0.0,
+          "notify_ms": 0.42,
+          "yield_ms": 8.32,
+          "empty_ms": 0.0,
+          "presents": 26.0,
+          "slices": 26.0
+        },
+        {
+          "field": 18377.0,
+          "span_ms": 1000.37,
+          "disc_ms": 0.1,
+          "render_ms": 985.63,
+          "shown_ms": 0.0,
+          "notify_ms": 0.4,
+          "yield_ms": 14.03,
+          "empty_ms": 0.0,
+          "presents": 26.0,
+          "slices": 24.0
+        },
+        {
+          "field": 18440.0,
+          "span_ms": 1004.31,
+          "disc_ms": 7.97,
+          "render_ms": 151.74,
+          "shown_ms": 0.0,
+          "notify_ms": 1.9,
+          "yield_ms": 1.85,
+          "empty_ms": 838.4,
+          "presents": 65.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18500.0,
+          "span_ms": 1000.33,
+          "disc_ms": 6.81,
+          "render_ms": 169.3,
+          "shown_ms": 0.0,
+          "notify_ms": 1.91,
+          "yield_ms": 1.53,
+          "empty_ms": 817.82,
+          "presents": 60.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18560.0,
+          "span_ms": 1000.43,
+          "disc_ms": 6.17,
+          "render_ms": 164.6,
+          "shown_ms": 0.0,
+          "notify_ms": 1.82,
+          "yield_ms": 1.55,
+          "empty_ms": 823.66,
+          "presents": 60.0,
+          "slices": 0.0
+        },
+        {
+          "field": 18620.0,
+          "span_ms": 1001.67,
+          "disc_ms": 6.06,
+          "render_ms": 166.56,
+          "shown_ms": 0.0,
+          "notify_ms": 1.55,
+          "yield_ms": 1.5,
+          "empty_ms": 823.28,
+          "presents": 60.0,
+          "slices": 0.0
+        }
+      ]
+    }
+  ],
+  "candidate_sources": [
+    "build/native-fps-raster/gpu-pacing-web.cpp",
+    "build/native-fps-raster/gpu-pacing-gpu.cpp"
+  ],
+  "candidate_build": "build/native-fps-raster/web-gpu-pacing",
+  "decision": "Do not replace original pacing: no useful browser gain; waiting shifted into render/GPU completion. Further rendering profiling required.",
+  "limits": [
+    "Window includes a later scene transition; no claim of sustained native gameplay speed.",
+    "No public release changed.",
+    "The earlier 16500\u201317700 control window already ran at native speed and did not cover the slow stadium view; it is excluded from this comparison."
+  ]
+}

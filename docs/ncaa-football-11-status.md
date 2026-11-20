@@ -7,6 +7,38 @@ coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
 
+## Launcher recovery and deployment candidate audit
+
+The launcher now stops input polling and stale FPS when the engine halts,
+ignores late frame callbacks, and offers **Reload player** after play stops.
+Synchronous launch errors, rejected JSPI execution and failures reported by the
+engine script recover safely after the launch overlay has been removed. Recovery
+retains the first error, disables unsafe file operations, and leaves existing
+browser saves intact. Late save cleanup cannot re-enable imports after failure.
+Enter still activates Play and toolbar buttons; it sends Start when the game
+canvas has focus.
+
+All **75 CTest groups pass**. After the final HTML-only fixes, the four affected
+web groups pass again, and the staged HTML passes runtime-recovery and snapshot
+validation. The new halt regression fails against the previous shell. The full
+web build passed; the final shell uses that exact validated WASM unchanged
+(`d865215e…`). No shader, guest timing, audio or quality change is included.
+
+The unpublished ISO-only candidate is
+`build/ncaa11-launcher-runtime-polish.tar.gz` (17,035,330 bytes; SHA-256
+`c3fc9d1f5e3f7c2d0cf1c598fe654c2866e1a174c03cc32877fb049c0835830a`).
+All nine manifest entries, gzip round trips and 14 archive files were verified.
+Loopback HTTP checks confirm isolation headers, WASM MIME type, and 404s for
+private ISO/ELF/card/state paths. The preload remains 161 bytes of boot metadata;
+no ISO, BIOS, game assets or saves are shipped. The earlier qualified constant-STQ
+release remains unchanged. Evidence:
+`tests/fixtures/web-runtime-recovery-audit.json`.
+
+Live verification of the new UI remains pending because the browser-control
+tool is unavailable. Native speed throughout gameplay, physical-device audio
+and the original 99% rendering gate remain open; this candidate does not claim
+to meet those gates.
+
 ## Native-speed scheduling audit
 
 Two scheduling corrections now pass native regressions and a live browser
@@ -71,9 +103,28 @@ field-8,100–8,500 gameplay windows, render work uses 45.9%, presentation waits
 than CPU utilization: render work includes driver calls and any nested GPU
 waits. Disc service and UI notification are negligible in these windows. This
 rules out changing the ordinary MessageChannel yield budget as the primary
-fix. Next, test presentation scheduling with bounded GPU work in flight while
-preserving every rendered field, guest timing and audio. Evidence:
+fix. A subsequent bounded-GPU presentation experiment also failed to improve
+the replay window; the original presentation policy is retained. Evidence:
 `tests/fixtures/web-render-loop-audit.json`. Default playback is unchanged.
+
+## Presentation pacing and shader audit
+
+A new private checkpoint captures the stadium view at field 18,000. Using the
+same browser binary, state, native resolution and 80 ms buffering, the original
+presentation policy measures **22.99 ms/field** over fields 18,060–18,660. An
+experimental limit of two GPU-completed presents, without the per-frame browser
+animation wait, measures **23.49 ms/field**. It does not improve the replay;
+waiting shifts into GPU completion. The window includes a later scene
+transition. The experimental code is removed from production and preserved
+privately. Evidence: `tests/fixtures/web-gpu-pacing-audit.json`.
+
+The largest inspected batch at field 18,060 contains 12,531 triangles and no
+other primitive kind. A private triangle/sprite pipeline specialization keeps
+original batch membership, order and arithmetic; mixed batches retain the
+generic shader. It passes all 15 GPU conformance checks and eleven exact
+native gameplay-image comparisons. Preliminary native timing, including image
+capture, is 17.78 → 16.97 ms/field. This is not an ABBA or live browser result,
+and the candidate remains outside production.
 
 ## Current GPU coordinate correction
 

@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "scope": "Launcher failure recovery and keyboard accessibility; no guest timing, rendering, audio or engine binary changes. Unpublished candidate.",
+  "changes": [
+    "Stop input polling, queued frames and stale FPS after engine halt",
+    "Recover from synchronous, asynchronous JSPI and engine-script failures after the launch panel is removed",
+    "Offer Reload player and preserve the first error and saved browser data",
+    "Keep Enter activation for launcher and toolbar controls",
+    "Prevent late save cleanup from re-enabling imports after a fatal failure"
+  ],
+  "validation": {
+    "full_ctest": {
+      "passed": 75,
+      "failed": 0,
+      "timing_note": "Elapsed time includes host scheduling/suspension and is not a performance measurement."
+    },
+    "final_targeted_ctest": {
+      "passed": [
+        "web_input",
+        "web_launcher",
+        "web_runtime",
+        "web_state"
+      ],
+      "failed": 0
+    },
+    "emitted_html": [
+      "runtime recovery passed",
+      "snapshot validation passed"
+    ],
+    "negative_control": "New runtime regression fails against the previous shell because inputReady stays true after halt.",
+    "full_web_build": "Passed; final HTML-only fixes staged with the same runtime; canonical local HTML synchronized.",
+    "logs": {
+      "ctest.log": {
+        "path": "build/launcher-runtime-polish/ctest.log",
+        "sha256": "39e0ff24f6c805f345e3c9589daf1a7f19b86652224104f9125a0bad3ee68582"
+      },
+      "final-web-tests.log": {
+        "path": "build/launcher-runtime-polish/final-web-tests.log",
+        "sha256": "1745c0442ec925239f351de3e369d4f318be5e65ed195ef5cd875a076b8ddfad"
+      },
+      "staged-state.log": {
+        "path": "build/launcher-runtime-polish/staged-state.log",
+        "sha256": "2b1ab8a89e946b2e94c1f026b2a9fb6a0b50d85c6d63292c53cbee73284a95a4"
+      },
+      "negative-control.log": {
+        "path": "build/launcher-runtime-polish/negative-control.log",
+        "sha256": "999777003bc28fc7ba3d984e5d21d45e4da3da2ad117474a1cc12f2b30082e04"
+      },
+      "web-build.log": {
+        "path": "build/launcher-runtime-polish/web-build.log",
+        "sha256": "6fc459535fbc826d7fc05d8d8ace58664e8c0d566a22a41e3f16cd196e5ce372"
+      }
+    }
+  },
+  "bundle": {
+    "format": 1,
+    "package": "build/deploy-ncaa11-runtime-polish-reviewed",
+    "manifest_files_verified": 9,
+    "gzip_roundtrips": true,
+    "iso_only": true,
+    "html_matches_current_source": true,
+    "engine_unchanged": true,
+    "http": [
+      {
+        "path": "/",
+        "status": 200
+      },
+      {
+        "path": "/ps2web.wasm",
+        "status": 200
+      },
+      {
+        "path": "/disc.iso",
+        "status": 404
+      },
+      {
+        "path": "/core.elf",
+        "status": 404
+      },
+      {
+        "path": "/game/core.elf",
+        "status": 404
+      },
+      {
+        "path": "/Mcd001.ps2",
+        "status": 404
+      },
+      {
+        "path": "/slow.state",
+        "status": 404
+      }
+    ],
+    "headers_verified": true,
+    "wasm_mime_verified": true,
+    "archive": {
+      "path": "build/ncaa11-launcher-runtime-polish.tar.gz",
+      "bytes": 17035330,
+      "sha256": "c3fc9d1f5e3f7c2d0cf1c598fe654c2866e1a174c03cc32877fb049c0835830a",
+      "members_verified": 14
+    }
+  },
+  "runtime_wasm_sha256": "d865215e5139cdebeef571e049c20e62e5ecba9b6ff7fe8409b0792ffba3f0c4",
+  "limits": [
+    "Live verification of the new UI is pending: the browser-control tool is unavailable.",
+    "Physical gamepads unavailable; device audio not qualified.",
+    "Sustained native speed and original 99% rendering gate remain open.",
+    "Candidate is not publicly deployed; the earlier qualified constant-STQ package is unchanged."
+  ]
+}

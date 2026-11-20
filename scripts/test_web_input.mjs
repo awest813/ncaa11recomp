@@ -32,14 +32,26 @@ const context = vm.createContext({
 vm.runInContext(shell.slice(start, end), context);
 const run = code => vm.runInContext(code, context);
 const poll = () => run('pollInput()');
-const key = (type, code) => events.get(type)({ code, preventDefault() {} });
+const key = (type, code, target) => {
+  let prevented = false;
+  events.get(type)({ code, target, preventDefault() { prevented = true; } });
+  return prevented;
+};
 const state = port => states.findLast(s => s[0] === port);
 const pad = index => ({ index, id: `Test pad ${index}`, axes: [0, 0, 0, 0],
   buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) });
 
+assert.equal(key('keydown', 'Enter'), false, 'Play keeps native keyboard activation before the backend is ready');
+key('keyup', 'Enter');
 key('keydown', 'KeyZ'); key('keyup', 'KeyZ');
 assert.equal(states.length, 0, 'input waits until the backend is ready');
 run('inputReady = true');
+const toolbarButton = { closest: selector => selector.split(',').some(part => part.trim() === 'button') ? toolbarButton : null };
+assert.equal(key('keydown', 'Enter', toolbarButton), false, 'toolbar buttons keep keyboard activation during play');
+assert.equal(states.length, 0, 'toolbar activation must not send Start to the game');
+assert.equal(key('keydown', 'Enter', { closest: () => null }), true);
+assert.equal(state(0)[1], 1 << 3, 'Enter on the game still sends Start');
+key('keyup', 'Enter');
 key('keydown', 'KeyZ');
 assert.equal(state(0)?.[1], 1 << 14, 'press publishes without waiting for a rendered frame');
 key('keyup', 'KeyZ');

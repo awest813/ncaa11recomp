@@ -15,7 +15,7 @@ const context=vm.createContext({Uint8Array,Uint32Array,DataView,ArrayBuffer,URL,
  location:{pathname:'/',href:'http://localhost/',}, Module:{running:true,discUrl:'disc.iso',noCard:false},
  FS:{readFile:p=>{if(!files.has(p))throw Error('Missing file');return files.get(p).slice();},writeFile:(p,b)=>files.set(p,b.slice()),unlink:p=>files.delete(p)},
  note:s=>notes.push(s),confirm:()=>accept,aspect:'4:3',aspectSelect:{value:'4:3'},localStorage:{setItem(){}},fitCanvas(){},CARD_FILE:'/memcard/Mcd001.ps2',CARD_BYTES:8650752,
- setTimeout(){},console,
+ setTimeout(){},console,launcherFailure:false,
 });
 vm.runInContext(source,context);
 const run=code=>vm.runInContext(code,context);
@@ -58,7 +58,7 @@ await context.loadState();assert.equal(loads,12);assert.ok(notes.at(-1).includes
 console.log('Browser snapshots: integrity, game binding, safe import, rollback cancellation/recovery, shape and legacy compatibility passed');
 
 // Startup URL states use the same checks/rollback recovery before launching.
-context.launcherRuntimeReady=true;context.launcherStarting=false;context.discReady=true;context.discBusy=false;context.missing=[];context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
+context.launcherRuntimeReady=true;context.launcherFailure=false;context.launcherStarting=false;context.discReady=true;context.discBusy=false;context.missing=[];context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
 context.prepareDiscBoot=async()=>{};context.updateLaunchState=()=>{element('start').disabled=context.launcherStarting;};
 let boots=0, audioStarts=0, download=fixture;
 context.startAudio=async()=>{++audioStarts;};context.Module.callMain=()=>{++boots;};context.Module.arguments=[];
@@ -75,6 +75,26 @@ accept=true;await element('start').click();assert.equal(boots,1);assert.equal(au
 assert.equal(context.Module.startStateFile,'/startup.state');assert.equal(files.get('/startup.state')[8],18);
 assert.equal(context.Module.stateUrl,undefined,'validated bytes are staged, avoiding an unchecked second fetch');
 assert.equal(element('overlay').removed,true);
+// callMain can throw after removing the overlay or reject later through JSPI.
+// Both failures must use runtime recovery rather than access a missing panel.
+const savedSlot = slots.get('main'), aborts = [], runtimeDiagnostics = [];
+context.console = { ...console, error: (...args) => runtimeDiagnostics.push(args) };
+context.Module.onAbort = reason => { aborts.push(reason); context.Module.running = false; context.launcherFailure = true; };
+context.Module.running = false; context.launcherFailure = false;
+context.Module.callMain = () => Promise.reject(new Error('async engine failure'));
+await element('start').click(); await Promise.resolve();
+assert.equal(aborts.at(-1), 'async engine failure');
+assert.equal(context.Module.running, false);
+assert.equal(slots.get('main'), savedSlot, 'engine failure preserves the previous quick save');
+context.Module.running = false; context.launcherFailure = false;
+const getElement = context.document.getElementById;
+context.document.getElementById = id => id === 'help' ? null : getElement(id);
+context.Module.callMain = () => { throw new Error('sync engine failure'); };
+await element('start').click();
+assert.equal(aborts.at(-1), 'sync engine failure');
+assert.equal(slots.get('main'), savedSlot);
+assert.deepEqual(runtimeDiagnostics.map(args => args[1].message), ['async engine failure', 'sync engine failure']);
+context.document.getElementById = getElement;
 let canceled=false,released=false;
 const oversized={ok:true,body:{getReader:()=>({async read(){return {done:false,value:{length:129<<20}};},async cancel(){canceled=true;},releaseLock(){released=true;}})}};
 await assert.rejects(context.readStartupState(oversized),/too large/);assert.ok(canceled&&released);
