@@ -1,0 +1,121 @@
+{
+  "format": 1,
+  "baseline_commit": "6854441",
+  "design": "Use the same scissor, scan mask, destination alpha and depth tests before color and texture interpolation for triangles. Reuse the test result for blending and writes. Keep tests after attribute interpolation for other primitive kinds.",
+  "generator": "build/native-fps-raster/make_early_depth.py",
+  "shader_sha256": "5651442034e598fff93f604c162c3c944bb88c05a483dc48146afa579479a9f3",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "scale": 1,
+  "fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "scope": "ABBA GPU timestamp profile. One pass per dispatch with instrumentation; no browser presentation or wall-clock performance claim.",
+  "trials": [
+    {
+      "mode": "baseline",
+      "trace": "build/native-fps-raster/early-depth-profile-0.txt",
+      "trace_sha256": "44751a4538b674fc6230f85c7c8adc3f211f5af68931779067a91ad167efee28",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 28.141,
+      "mean_total_ms": 32.396,
+      "largest_batch_ms": [
+        8.121,
+        9.901,
+        8.197,
+        9.615,
+        8.525
+      ],
+      "largest_batch_mean_ms": 8.872
+    },
+    {
+      "mode": "early-depth",
+      "trace": "build/native-fps-raster/early-depth-profile-1.txt",
+      "trace_sha256": "36bd7a1b7d0df31c59226b4a8795546dcea16ae9f776b22e97e9344647f8e622",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 46.284,
+      "mean_total_ms": 51.077,
+      "largest_batch_ms": [
+        13.706,
+        11.717,
+        11.27,
+        11.879,
+        10.539
+      ],
+      "largest_batch_mean_ms": 11.822
+    },
+    {
+      "mode": "early-depth",
+      "trace": "build/native-fps-raster/early-depth-profile-2.txt",
+      "trace_sha256": "dc061c61d1240d399486b055ff42d72d29116d81c07a2fe1e781be6eec07a205",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 39.238,
+      "mean_total_ms": 43.745,
+      "largest_batch_ms": [
+        11.747,
+        12.145,
+        10.463,
+        13.011,
+        11.089
+      ],
+      "largest_batch_mean_ms": 11.691
+    },
+    {
+      "mode": "baseline",
+      "trace": "build/native-fps-raster/early-depth-profile-3.txt",
+      "trace_sha256": "866c3f34f16141eff4d6e1b362526c320c051d0c0d192d46b4ed8663f46f16ff",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 37.005,
+      "mean_total_ms": 41.937,
+      "largest_batch_ms": [
+        10.046,
+        9.363,
+        8.637,
+        9.696,
+        8.774
+      ],
+      "largest_batch_mean_ms": 9.303
+    }
+  ],
+  "exact_image_hashes": {
+    "frame_18360.ppm": "0d551e5af7b98cc50486b01f3eccd72d489291a6bce7ff9345ae3aacc8f18802",
+    "frame_18600.ppm": "6c4838b20f12cec0d475a9afa93a1204d6961e32d43e5351b52812d40fa8a840",
+    "frame_18060.ppm": "62fd0c317d8597ba3dc9092e8bb6b924ee04d9708f394919da71252f58b25358",
+    "frame_18300.ppm": "85f8f54f7c2154086d33af322a74262b9205b185ea6f9386dc2e678f0629be8d",
+    "frame_18660.ppm": "451e0a51a3b0b1f7ee8767fd4a2f3c2ff5bda4555da48aa1f050abd908d0d3c1",
+    "frame_18120.ppm": "05523f7e48797cb36d0d64abbd81ed8deb06ace027fdde2984c7a8561ef40e3c",
+    "frame_18240.ppm": "a9c4c71fd6b9c33785a451d1bda4e80d3c9c8cd7e1a6afd2060a2ee810911224",
+    "frame_18480.ppm": "b0f857cdc42e05415123242c9bed1023f316d5b5af9468a2b43176b0bf69e0c2",
+    "frame_18180.ppm": "3780eb1e172ab18648d269e8934222304dbdfd9fa9575a7435cc2259819dd9db",
+    "frame_18420.ppm": "dff8cadaff5a6e0b71b81455fe81c6e498d8d586c2213e4d3cc37eae91893fe7",
+    "frame_18540.ppm": "d772025a0360bf15bab8f9b6ff648e5910f94232fad2b568b966e9d4ae7dc872"
+  },
+  "decision": "Reject this shader candidate. Both trials increased raster time beyond both controls. Original shader remains in production."
+}

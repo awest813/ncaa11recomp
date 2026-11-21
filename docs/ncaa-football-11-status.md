@@ -163,6 +163,17 @@ The profiles instrument individual GPU dispatches, and host sleep invalidates
 elapsed playback measurements. The production renderer retains the 16×16
 grid. Evidence: `tests/fixtures/native-speed-stadium-tiles.json`.
 
+## Early triangle fragment tests
+
+A private shader moved scissor, scan mask, destination alpha and depth tests
+ahead of triangle color and texture interpolation. It used the same test
+formulas, depth values and draw order. Eleven stadium replay images match byte
+for byte. In an ABBA GPU timestamp comparison at fields 18,264–18,268,
+the original raster averaged **28.14 and 37.01 ms per field**. The candidate
+averaged **46.28 and 39.24 ms**, with the same dispatch counts. It was slower
+on the largest batch in every sampled field. The original shader remains in
+production. Evidence: `tests/fixtures/native-speed-stadium-early-depth.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
