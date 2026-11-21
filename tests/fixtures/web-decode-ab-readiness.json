@@ -1,0 +1,50 @@
+{
+  "build": {
+    "ps2web.html": {
+      "bytes": 71389,
+      "sha256": "f5e10383c5e9a0e07e47bd0900debe901b82fce1295f611438ee56b0a6d4b4ef"
+    },
+    "ps2web.js": {
+      "bytes": 154255,
+      "sha256": "1be03191c2e7d9568b61d1ec03019b492b309e4f58a6bd38c8d9ab3743ea90a7"
+    },
+    "ps2web.wasm": {
+      "bytes": 33735864,
+      "sha256": "af47e3e777d0f431e6e8096b0d3dd9377a7b3f43351c7d57336d50cbbf9607d3"
+    },
+    "ps2web.data": {
+      "bytes": 161,
+      "sha256": "f3a22bbe5cdfd0571431d5972941fd65814a140cb1145e502d887a5494ef0a54"
+    }
+  },
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "same_binary_urls_verified": true,
+  "loopback_and_private_paths_verified": true,
+  "native": {
+    "0": {
+      "exact_images": 11,
+      "decode_dispatches": 111627
+    },
+    "1": {
+      "exact_images": 11,
+      "decode_dispatches": 19900
+    }
+  },
+  "live_browser_comparison": "pending",
+  "format": 1,
+  "scope": "Private browser A/B build. Both modes use one optimized WASM binary and the same checkpoint.",
+  "switch": "PS2_BATCH_DECODE",
+  "timing_fields": [
+    18060,
+    18660
+  ],
+  "native_capture_fields": 660,
+  "native_dispatch_reduction_pct": 82.17,
+  "emitted_html_runtime_test": "passed",
+  "artifacts_root": "build/native-fps-raster/web-decode-ab",
+  "server_script": "build/native-fps-raster/serve_decode_ab.py",
+  "generator": {
+    "path": "build/native-fps-raster/build_decode_ab.py",
+    "sha256": "f7b4e59430cea124b59dbaec90d4aa13bf85bc1030b6505b048eabbef579c3fa"
+  }
+}

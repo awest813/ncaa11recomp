@@ -190,6 +190,22 @@ caching. Timing across the full field varied more than the matched batches.
 Neither approach qualified as a speedup, so the production shader stays on
 the existing path. Evidence: `tests/fixtures/native-speed-stadium-render-target-cache.json`.
 
+## Private browser build for texture decode batching
+
+A single optimized browser build now accepts `PS2_BATCH_DECODE=0` or
+`PS2_BATCH_DECODE=1` to select individual or batched texture decodes.
+The matching native build reproduces all eleven reference images in both
+modes. Over the 660-field replay, batching lowers decode dispatches from
+111,627 to 19,900, a reduction of 82.17%.
+
+The local benchmark server at `build/native-fps-raster/serve_decode_ab.py`
+prints both URLs for the same binary and checkpoint. Its routes, isolation
+headers, WASM MIME type and private file exclusions passed HTTP checks, and
+the emitted launcher passed the runtime recovery test. The browser timing
+window spans fields 18,060–18,660 at native resolution with 80 ms audio
+buffering. Live browser timings are still pending. Evidence:
+`tests/fixtures/web-decode-ab-readiness.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
