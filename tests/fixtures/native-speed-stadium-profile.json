@@ -1,0 +1,133 @@
+{
+  "format": 1,
+  "scope": "Private native GPU timestamp profiles, with per-dispatch instrumentation and no browser presentation.",
+  "checkpoint_field": 18000,
+  "profiled_fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "scale": 1,
+  "kind_walltime_decision": "Discard both ABBA series. macOS power logs show sleep during each series, including the series with the idle sleep assertion.",
+  "profiles": {
+    "baseline": {
+      "trace": "build/native-fps-raster/stadium-baseline-gpu.txt",
+      "sha256": "c696c23b4fdb3f13e18588dcce82c55e1d3271d8dd0b1259fa578c25e1c8021f",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.2,
+        "load_clut": 1.922,
+        "decode": 2.13,
+        "raster": 28.149,
+        "snapshot": 0.014
+      },
+      "mean_total_ms": 32.415
+    },
+    "specialized": {
+      "trace": "build/native-fps-raster/stadium-specialized-gpu.txt",
+      "sha256": "18479cfb6ad7fed0dbfd77f9fb43235d91c6d376b3fdbd02837c3797b3092436",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.224,
+        "load_clut": 1.936,
+        "decode": 2.152,
+        "raster": 30.23,
+        "snapshot": 0.012
+      },
+      "mean_total_ms": 34.554
+    },
+    "decode-batched": {
+      "trace": "build/native-fps-raster/stadium-decode-batched-gpu.txt",
+      "sha256": "2bcf8777cd231936cbf88e68a136d06332e673bfbad1170581343a275651e0ea",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 367,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.281,
+        "load_clut": 2.336,
+        "decode": 1.587,
+        "raster": 37.263,
+        "snapshot": 0.016
+      },
+      "mean_total_ms": 41.483
+    },
+    "baseline-serial": {
+      "trace": "build/native-fps-raster/stadium-baseline-serial-gpu.txt",
+      "sha256": "40946d9fbd1813270ac3dc35f24bdf390648eed73bee2cc27794fd1623ae9c70",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.276,
+        "load_clut": 2.21,
+        "decode": 2.518,
+        "raster": 37.827,
+        "snapshot": 0.016
+      },
+      "mean_total_ms": 42.848
+    },
+    "decode-batched-serial": {
+      "trace": "build/native-fps-raster/stadium-decode-batched-serial-gpu.txt",
+      "sha256": "3092b3407d150b0b2d2089256647bdb14b54dd2731bfb984d8c3b35e8f4678e5",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 367,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.186,
+        "load_clut": 1.905,
+        "decode": 1.277,
+        "raster": 28.051,
+        "snapshot": 0.013
+      },
+      "mean_total_ms": 31.433
+    }
+  },
+  "decode_batching": {
+    "design": "Group independent decodes with the same workgroup count within each original raster batch. Keep original allocations, texture conversion and ordering against other operations.",
+    "shader_and_host_generator": "build/native-fps-raster/make_decode_variant.py",
+    "conformance_checks_passed": 15,
+    "exact_frame_sha256": {
+      "frame_18360.ppm": "0d551e5af7b98cc50486b01f3eccd72d489291a6bce7ff9345ae3aacc8f18802",
+      "frame_18600.ppm": "6c4838b20f12cec0d475a9afa93a1204d6961e32d43e5351b52812d40fa8a840",
+      "frame_18060.ppm": "62fd0c317d8597ba3dc9092e8bb6b924ee04d9708f394919da71252f58b25358",
+      "frame_18300.ppm": "85f8f54f7c2154086d33af322a74262b9205b185ea6f9386dc2e678f0629be8d",
+      "frame_18660.ppm": "451e0a51a3b0b1f7ee8767fd4a2f3c2ff5bda4555da48aa1f050abd908d0d3c1",
+      "frame_18120.ppm": "05523f7e48797cb36d0d64abbd81ed8deb06ace027fdde2984c7a8561ef40e3c",
+      "frame_18240.ppm": "a9c4c71fd6b9c33785a451d1bda4e80d3c9c8cd7e1a6afd2060a2ee810911224",
+      "frame_18480.ppm": "b0f857cdc42e05415123242c9bed1023f316d5b5af9468a2b43176b0bf69e0c2",
+      "frame_18180.ppm": "3780eb1e172ab18648d269e8934222304dbdfd9fa9575a7435cc2259819dd9db",
+      "frame_18420.ppm": "dff8cadaff5a6e0b71b81455fe81c6e498d8d586c2213e4d3cc37eae91893fe7",
+      "frame_18540.ppm": "d772025a0360bf15bab8f9b6ff648e5910f94232fad2b568b966e9d4ae7dc872"
+    },
+    "dispatches_per_field_before": 303,
+    "dispatches_per_field_after": 73.4,
+    "dispatch_reduction_percent": 75.78
+  },
+  "decision": "Keep both experiments private. Decode timestamps improved in both profile comparisons, but total GPU time varied substantially with raster cost. Browser gameplay speed remains unverified for the candidate."
+}

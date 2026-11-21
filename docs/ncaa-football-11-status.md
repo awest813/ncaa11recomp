@@ -126,6 +126,24 @@ native gameplay-image comparisons. Preliminary native timing, including image
 capture, is 17.78 → 16.97 ms/field. This is not an ABBA or live browser result,
 and the candidate remains outside production.
 
+## Slow stadium replay profile
+
+The Mac slept during both repeated headless timing series, including the series
+with an idle sleep assertion. Those elapsed times are invalid. Separate GPU
+timestamp profiles cover fields 18,264–18,268, within the earlier browser
+slowdown. Baseline raster work averaged **28.15–37.83 ms per field** across
+two profiles. The largest triangle batch contained roughly 25,000–29,000
+primitives and alone took about 8–10 ms in the first baseline profile.
+
+A private prototype groups independent texture decodes that use the same
+workgroup count. Across the five fields, decode dispatches dropped from
+**1,515 to 367**. Average decode GPU time decreased in both profile comparisons,
+from 2.13–2.52 ms to 1.28–1.59 ms per field. All 15 conformance checks pass
+and eleven replay images match byte for byte. Total GPU time varied with
+raster work, and per-dispatch timestamp instrumentation adds overhead. Both
+experiments remain private pending a controlled browser comparison.
+Evidence: `tests/fixtures/native-speed-stadium-profile.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
