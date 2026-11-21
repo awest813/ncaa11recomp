@@ -639,7 +639,20 @@ fn sample_fixed(s: Setup, uf: i32, vf: i32, k: u32) -> u32 {
     let y0 = bitcast<i32>(v) >> 16u;
     let fx = (u >> 12u) & 15u;
     let fy = (v >> 12u) & 15u;
-    return blend4(fetch(s, x0, y0, k), fetch(s, x0 + 1, y0, k), fetch(s, x0, y0 + 1, k), fetch(s, x0 + 1, y0 + 1, k), fx, fy);
+    let xa = texel_x(s, x0);
+    let xb = texel_x(s, x0 + 1);
+    let ya = texel_y(s, y0);
+    let yb = texel_y(s, y0 + 1);
+    if (s.dec != 0xFFFFFFFFu) {
+        let row_a = s.dec + (ya << s.tw);
+        let row_b = s.dec + (yb << s.tw);
+        return blend4(decoded[row_a + xa], decoded[row_a + xb], decoded[row_b + xa], decoded[row_b + xb], fx, fy);
+    }
+    let ca = convert(s, load_texel(addr(s.tf, xa, ya), k));
+    let cb = convert(s, load_texel(addr(s.tf, xb, ya), k));
+    let cc = convert(s, load_texel(addr(s.tf, xa, yb), k));
+    let cd = convert(s, load_texel(addr(s.tf, xb, yb), k));
+    return blend4(ca, cb, cc, cd, fx, fy);
 }
 
 fn mip_log_q(q: f32) -> f32 {

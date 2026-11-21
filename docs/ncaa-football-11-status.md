@@ -206,6 +206,25 @@ window spans fields 18,060–18,660 at native resolution with 80 ms audio
 buffering. Live browser timings are still pending. Evidence:
 `tests/fixtures/web-decode-ab-readiness.json`.
 
+## Bilinear coordinate reuse
+
+The largest stadium batch uses bilinear filtering for every sampled triangle.
+Roughly half its triangles use mip levels, which rules out a no-mip shader for
+that batch. The general shader now computes the two wrapped coordinates per
+axis once and shares them across the four taps. It also selects the decoded
+or direct texture path once per sample. Texel conversion and blend rounding
+are unchanged.
+
+In an ABBA native GPU profile of fields 18,264–18,268, raster time averaged
+**28.06 and 31.33 ms per field** in the controls and **24.50 and 24.49 ms**
+with coordinate reuse. The largest batch averaged 8.58–8.69 ms in the
+controls and 7.33 ms with the change. Eleven replay frames match byte for
+byte, and all 15 targeted graphics tests pass after retrying one timeout.
+Variants for restricted texture paths and packed channel interpolation
+remain private because they did not show a consistent gain. Sustained web
+playback speed remains unverified. Evidence:
+`tests/fixtures/native-speed-stadium-bilinear.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
