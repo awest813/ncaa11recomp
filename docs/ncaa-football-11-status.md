@@ -225,6 +225,25 @@ remain private because they did not show a consistent gain. Sustained web
 playback speed remains unverified. Evidence:
 `tests/fixtures/native-speed-stadium-bilinear.json`.
 
+## Bilinear browser build and follow-up profile
+
+The coordinate reuse change now has a private ISO-only browser bundle at
+`build/native-fps-raster/deploy-bilinear-reuse`. The compiled launcher,
+manifest hashes and gzip round trips pass verification. A loopback comparison
+server offers the reviewed baseline and the candidate on the same origin
+with the same stadium checkpoint and timing window. HTTP checks verified
+both runtime hashes, isolation headers, WASM MIME types and private file
+exclusions. Live browser timings are pending. Evidence:
+`tests/fixtures/web-bilinear-readiness.json`.
+
+A further private prototype shared GS page and swizzle index calculations
+across direct bilinear taps. It matched all eleven replay images. The first
+profile overlapped the web link and gave mixed results. With the link
+finished, the ABBA repeat measured **37.80 and 34.09 ms** of raster work per
+field in the current controls and **43.21 and 39.63 ms** with the address
+reuse prototype. The browser bundle contains the committed coordinate
+reuse without this later experiment.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets

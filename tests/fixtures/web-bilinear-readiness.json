@@ -1,0 +1,113 @@
+{
+  "scope": "Private ISO-only build containing the committed bilinear coordinate reuse.",
+  "stage": "build/native-fps-raster/web-bilinear-reuse",
+  "bundle": "build/native-fps-raster/deploy-bilinear-reuse",
+  "baseline_wasm": {
+    "bytes": 33726590,
+    "sha256": "d865215e5139cdebeef571e049c20e62e5ecba9b6ff7fe8409b0792ffba3f0c4"
+  },
+  "artifacts": {
+    "ps2web.html": {
+      "bytes": 71389,
+      "sha256": "f5e10383c5e9a0e07e47bd0900debe901b82fce1295f611438ee56b0a6d4b4ef"
+    },
+    "ps2web.js": {
+      "bytes": 154270,
+      "sha256": "256fd40a06e34d8cd56cb73e8aae445f447bb8df6c90416b29cfe9d2d2169fd9"
+    },
+    "ps2web.wasm": {
+      "bytes": 33727102,
+      "sha256": "b9535fcca1dcf2cf16a4adf46939f758cdde3d38375a8db2c062cf720172f649"
+    },
+    "ps2web.data": {
+      "bytes": 161,
+      "sha256": "f3a22bbe5cdfd0571431d5972941fd65814a140cb1145e502d887a5494ef0a54"
+    }
+  },
+  "emitted_html_runtime_test": "passed",
+  "release_manifest_files_verified": 9,
+  "browser_performance": "pending",
+  "gzip_roundtrips": true,
+  "comparison_server_verified": true,
+  "comparison_script": "build/native-fps-raster/serve_bilinear_comparison.py",
+  "format": 1,
+  "source_commit": "990952a",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "browser_timing_fields": [
+    18060,
+    18660
+  ],
+  "address_reuse_experiment": {
+    "order": "ABBA",
+    "profiled_fields": [
+      18264,
+      18265,
+      18266,
+      18267,
+      18268
+    ],
+    "initial_overlap_with_web_link": [
+      {
+        "trace": "build/native-fps-raster/bilinear-address-profile-0.txt",
+        "sha256": "7e9e77af48789a87bb664efbe0652b4f24ba0c717ff603bf743b9177fb503c30",
+        "mean_raster_ms": 37.543,
+        "mean_total_ms": 43.219,
+        "mean_largest_batch_ms": 7.929
+      },
+      {
+        "trace": "build/native-fps-raster/bilinear-address-profile-1.txt",
+        "sha256": "3916db865dc199f366e27320f8ebaf93578d480d0dbb4a5260d525ecb6d38ff7",
+        "mean_raster_ms": 28.542,
+        "mean_total_ms": 33.285,
+        "mean_largest_batch_ms": 9.092
+      },
+      {
+        "trace": "build/native-fps-raster/bilinear-address-profile-2.txt",
+        "sha256": "ae8b862f7d5805e82ef4044b7d74a7ced7102d07c36de596d8be2973dfbcdea1",
+        "mean_raster_ms": 26.783,
+        "mean_total_ms": 31.014,
+        "mean_largest_batch_ms": 8.387
+      },
+      {
+        "trace": "build/native-fps-raster/bilinear-address-profile-3.txt",
+        "sha256": "079acaaea6e19f687060ad89f5f21607ff87d7292c67107d34c15b40871b9038",
+        "mean_raster_ms": 33.188,
+        "mean_total_ms": 38.145,
+        "mean_largest_batch_ms": 7.717
+      }
+    ],
+    "isolated_repeat": [
+      {
+        "trace": "build/native-fps-raster/bilinear-address-isolated-profile-0.txt",
+        "sha256": "e452faa5419a41c33fa42abab642fab4d476b187e36b0cbbc1d7d625157ef6dd",
+        "mean_raster_ms": 37.796,
+        "mean_total_ms": 43.912,
+        "mean_largest_batch_ms": 9.327
+      },
+      {
+        "trace": "build/native-fps-raster/bilinear-address-isolated-profile-1.txt",
+        "sha256": "ece1c9cd72e024a7cca24c68c3c8ca2ae4f9522dd0f4733a5975b54b0fe69143",
+        "mean_raster_ms": 43.21,
+        "mean_total_ms": 49.542,
+        "mean_largest_batch_ms": 12.367
+      },
+      {
+        "trace": "build/native-fps-raster/bilinear-address-isolated-profile-2.txt",
+        "sha256": "2d9fa17e62af30c366e6a33db5f3d12fe01b15ab39c4f62adf71164ea163b1a9",
+        "mean_raster_ms": 39.628,
+        "mean_total_ms": 45.95,
+        "mean_largest_batch_ms": 11.634
+      },
+      {
+        "trace": "build/native-fps-raster/bilinear-address-isolated-profile-3.txt",
+        "sha256": "78ccd4354212f8c04ebaab9cf7fa388e68c50dda98c94bbd07de31aad4d0c384",
+        "mean_raster_ms": 34.091,
+        "mean_total_ms": 40.126,
+        "mean_largest_batch_ms": 10.252
+      }
+    ],
+    "exact_images": 11,
+    "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+    "decision": "Reject. Both isolated runs increase raster time versus both controls. The verified web bundle excludes this experiment."
+  }
+}
