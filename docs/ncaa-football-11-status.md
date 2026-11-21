@@ -174,6 +174,22 @@ averaged **46.28 and 39.24 ms**, with the same dispatch counts. It was slower
 on the largest batch in every sampled field. The original shader remains in
 production. Evidence: `tests/fixtures/native-speed-stadium-early-depth.json`.
 
+## Per-pixel render target caching
+
+Two private shaders kept either depth alone or depth and 32-bit color in
+per-pixel registers through an eligible raster dispatch. The host applied
+format, address and texture alias checks before selecting the cached path.
+Both paths ran on 65 of 95 raster batches in fields 18,264–18,268, including
+the largest triangle batch in every field. All eleven gameplay captures
+match byte for byte for each variant.
+
+The largest batch averaged 8.63–8.76 ms in the depth-only controls and
+8.79–9.16 ms with depth caching. In the color and depth comparison, the
+largest batch averaged 8.64–8.80 ms in the controls and 9.03–9.50 ms with
+caching. Timing across the full field varied more than the matched batches.
+Neither approach qualified as a speedup, so the production shader stays on
+the existing path. Evidence: `tests/fixtures/native-speed-stadium-render-target-cache.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets

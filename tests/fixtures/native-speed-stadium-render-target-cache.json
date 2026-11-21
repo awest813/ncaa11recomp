@@ -1,0 +1,113 @@
+{
+  "format": 1,
+  "baseline_commit": "a274c4b",
+  "scope": "ABBA pairs on the M1 native renderer with per-dispatch GPU timestamps. No browser presentation or wall-time qualification.",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "profiled_fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "strategy": "Cache depth or both depth and 32-bit color per pixel within an eligible raster dispatch, then commit dirty values. Use conservative host guards for formats, disjoint targets and texture reads.",
+  "variants": {
+    "depth-cached": {
+      "generator": "build/native-fps-raster/make_depth_cached.py",
+      "generator_sha256": "702a98dfaba1f6e05305f8b407ad973145a7ab3247d11344fbc3482c1a30f59d",
+      "shader_sha256": "e94d79504f8cf94bbe9d2859cd64e0aa4bd61c7d46b337c8a0209a771e286619",
+      "selected_batches": 65,
+      "raster_batches": 95,
+      "exact_image_count": 11,
+      "exact_image_report": "build/native-fps-raster/depth-cached-equivalence.json",
+      "exact_image_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "trials": [
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/depth-cached-profile-0.txt",
+          "sha256": "bf5262d853ff7efca65c715e614dde0ec216b11a095bdc4123e02d585cb5e1ce",
+          "mean_total_ms": 34.378,
+          "mean_raster_ms": 30.082,
+          "mean_selected_batch_ms": 20.44,
+          "mean_largest_batch_ms": 8.762
+        },
+        {
+          "mode": "depth-cached",
+          "trace": "build/native-fps-raster/depth-cached-profile-1.txt",
+          "sha256": "8d64eb58f827aed6d08f43fc2c53fbad49b1381850225ed05127fbe13b06d2e3",
+          "mean_total_ms": 32.509,
+          "mean_raster_ms": 28.292,
+          "mean_selected_batch_ms": 20.608,
+          "mean_largest_batch_ms": 8.792
+        },
+        {
+          "mode": "depth-cached",
+          "trace": "build/native-fps-raster/depth-cached-profile-2.txt",
+          "sha256": "368930959140eede842b9cf674a8845701febccc9fe83e1571a3730a877bf6cb",
+          "mean_total_ms": 32.916,
+          "mean_raster_ms": 28.689,
+          "mean_selected_batch_ms": 21.0,
+          "mean_largest_batch_ms": 9.162
+        },
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/depth-cached-profile-3.txt",
+          "sha256": "059a8dc877a6f76f8dba3866371d622d81373c2b1af8c3c5d9b463e8fea74b50",
+          "mean_total_ms": 32.139,
+          "mean_raster_ms": 27.931,
+          "mean_selected_batch_ms": 20.238,
+          "mean_largest_batch_ms": 8.625
+        }
+      ]
+    },
+    "target-cached": {
+      "generator": "build/native-fps-raster/make_target_cached.py",
+      "generator_sha256": "625f51f24e6ec8b7c2194dfc25a6bed8d7a7cc0892694909677b801b86cea3d2",
+      "shader_sha256": "df2391434f24bb9c27bf9871c4277c05bae27ee86aee1a072a53805de6c0f77a",
+      "selected_batches": 65,
+      "raster_batches": 95,
+      "exact_image_count": 11,
+      "exact_image_report": "build/native-fps-raster/target-cached-equivalence.json",
+      "exact_image_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "trials": [
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/target-cached-profile-0.txt",
+          "sha256": "fb08680825726c8bb590049ec4ad832e17598367f203b749311e4c831c41e62f",
+          "mean_total_ms": 32.342,
+          "mean_raster_ms": 28.144,
+          "mean_selected_batch_ms": 20.447,
+          "mean_largest_batch_ms": 8.802
+        },
+        {
+          "mode": "target-cached",
+          "trace": "build/native-fps-raster/target-cached-profile-1.txt",
+          "sha256": "96b6142fa43745dc462afafbace85d1d41ba391d2a44cb6bca3bbbc9e9a1f427",
+          "mean_total_ms": 35.292,
+          "mean_raster_ms": 30.939,
+          "mean_selected_batch_ms": 21.436,
+          "mean_largest_batch_ms": 9.499
+        },
+        {
+          "mode": "target-cached",
+          "trace": "build/native-fps-raster/target-cached-profile-2.txt",
+          "sha256": "7954e2aee108266b74dd35d37c3358ba360f91084a9a0d4ef0c2c5cdea6c6100",
+          "mean_total_ms": 32.901,
+          "mean_raster_ms": 28.652,
+          "mean_selected_batch_ms": 20.934,
+          "mean_largest_batch_ms": 9.033
+        },
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/target-cached-profile-3.txt",
+          "sha256": "ddd052c1d5ff8ed284626ff7d0b1df7b59efc369643196624f3fc674b11affd9",
+          "mean_total_ms": 43.446,
+          "mean_raster_ms": 38.563,
+          "mean_selected_batch_ms": 22.183,
+          "mean_largest_batch_ms": 8.643
+        }
+      ]
+    }
+  },
+  "decision": "Neither variant made the largest batch faster across the control pairs. Both remain private. No change to launcher renderer."
+}
