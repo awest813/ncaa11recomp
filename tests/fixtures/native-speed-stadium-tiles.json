@@ -1,0 +1,395 @@
+{
+  "format": 1,
+  "baseline_commit": "b24ce67",
+  "scope": "Five native GPU timestamped fields with instrumentation and no browser presentation. Elapsed replay timings are excluded because the host slept.",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "scale": 1,
+  "modes": {
+    "baseline": "16x16 throughout",
+    "fine": "8x8 throughout",
+    "adaptive": "8x8 if batch contains at least 8192 primitives",
+    "dense": "8x4 if batch contains at least 1024 primitives and 16 times primitive count meets or exceeds batch bounds area",
+    "combined": "8x8 if batch contains at least 1024 primitives and 32 times primitive count meets or exceeds batch bounds area, plus batched decode"
+  },
+  "profiles": {
+    "baseline": {
+      "trace": "build/native-fps-raster/tile-study-baseline.txt",
+      "sha256": "aef2fa200d379d07a65d2527a4e85b4109eb60151b3506b3da1d771112747ede",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.186,
+        "load_clut": 1.912,
+        "decode": 2.121,
+        "raster": 28.202,
+        "snapshot": 0.013
+      },
+      "mean_total_ms": 32.435,
+      "largest_batches": [
+        {
+          "field": 18264,
+          "primitives": 24717,
+          "tiles": 174,
+          "bin_entries": 35381,
+          "ns": 8448125
+        },
+        {
+          "field": 18265,
+          "primitives": 29019,
+          "tiles": 175,
+          "bin_entries": 40565,
+          "ns": 8920125
+        },
+        {
+          "field": 18266,
+          "primitives": 24696,
+          "tiles": 171,
+          "bin_entries": 35337,
+          "ns": 8842208
+        },
+        {
+          "field": 18267,
+          "primitives": 28997,
+          "tiles": 174,
+          "bin_entries": 40514,
+          "ns": 9608083
+        },
+        {
+          "field": 18268,
+          "primitives": 24674,
+          "tiles": 170,
+          "bin_entries": 35406,
+          "ns": 8404291
+        }
+      ],
+      "largest_batch_mean_ms": 8.845,
+      "largest_batch_pixel_candidates": 47923968
+    },
+    "fine": {
+      "trace": "build/native-fps-raster/tile-study-fine.txt",
+      "sha256": "f36e7345c9a9486713d6c833059ae203d15ff18c095bfca7e65f034303c506d3",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.194,
+        "load_clut": 1.91,
+        "decode": 2.118,
+        "raster": 26.328,
+        "snapshot": 0.013
+      },
+      "mean_total_ms": 30.563,
+      "largest_batches": [
+        {
+          "field": 18264,
+          "primitives": 24717,
+          "tiles": 592,
+          "bin_entries": 47926,
+          "ns": 6778833
+        },
+        {
+          "field": 18265,
+          "primitives": 29019,
+          "tiles": 601,
+          "bin_entries": 54064,
+          "ns": 7234083
+        },
+        {
+          "field": 18266,
+          "primitives": 24696,
+          "tiles": 584,
+          "bin_entries": 47792,
+          "ns": 6756584
+        },
+        {
+          "field": 18267,
+          "primitives": 28997,
+          "tiles": 599,
+          "bin_entries": 53945,
+          "ns": 7218083
+        },
+        {
+          "field": 18268,
+          "primitives": 24674,
+          "tiles": 582,
+          "bin_entries": 47793,
+          "ns": 6664000
+        }
+      ],
+      "largest_batch_mean_ms": 6.93,
+      "largest_batch_pixel_candidates": 16097280
+    },
+    "adaptive": {
+      "trace": "build/native-fps-raster/tile-study-adaptive.txt",
+      "sha256": "6c0ec9098aef58b74b1230a389620d32a2f4dcc78bddd96ecdb360dff7881e48",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.208,
+        "load_clut": 1.916,
+        "decode": 2.13,
+        "raster": 27.849,
+        "snapshot": 0.013
+      },
+      "mean_total_ms": 32.116,
+      "largest_batches": [
+        {
+          "field": 18264,
+          "primitives": 24717,
+          "tiles": 592,
+          "bin_entries": 47926,
+          "ns": 6692916
+        },
+        {
+          "field": 18265,
+          "primitives": 29019,
+          "tiles": 601,
+          "bin_entries": 54064,
+          "ns": 7450084
+        },
+        {
+          "field": 18266,
+          "primitives": 24696,
+          "tiles": 584,
+          "bin_entries": 47792,
+          "ns": 6662541
+        },
+        {
+          "field": 18267,
+          "primitives": 28997,
+          "tiles": 599,
+          "bin_entries": 53945,
+          "ns": 7264375
+        },
+        {
+          "field": 18268,
+          "primitives": 24674,
+          "tiles": 582,
+          "bin_entries": 47793,
+          "ns": 6734208
+        }
+      ],
+      "largest_batch_mean_ms": 6.961,
+      "largest_batch_pixel_candidates": 16097280
+    },
+    "baseline-repeat": {
+      "trace": "build/native-fps-raster/tile-study-baseline-repeat.txt",
+      "sha256": "fce0f657df3dd7482a317220d88ab0891204a52b38d6c721596f8f1634809c75",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.192,
+        "load_clut": 1.912,
+        "decode": 2.126,
+        "raster": 28.505,
+        "snapshot": 0.013
+      },
+      "mean_total_ms": 32.748,
+      "largest_batches": [
+        {
+          "field": 18264,
+          "primitives": 24717,
+          "tiles": 174,
+          "bin_entries": 35381,
+          "ns": 8816750
+        },
+        {
+          "field": 18265,
+          "primitives": 29019,
+          "tiles": 175,
+          "bin_entries": 40565,
+          "ns": 9928666
+        },
+        {
+          "field": 18266,
+          "primitives": 24696,
+          "tiles": 171,
+          "bin_entries": 35337,
+          "ns": 9143458
+        },
+        {
+          "field": 18267,
+          "primitives": 28997,
+          "tiles": 174,
+          "bin_entries": 40514,
+          "ns": 9355709
+        },
+        {
+          "field": 18268,
+          "primitives": 24674,
+          "tiles": 170,
+          "bin_entries": 35406,
+          "ns": 8666375
+        }
+      ],
+      "largest_batch_mean_ms": 9.182,
+      "largest_batch_pixel_candidates": 47923968
+    },
+    "dense": {
+      "trace": "build/native-fps-raster/tile-study-dense.txt",
+      "sha256": "b9068285ae2c8d30159fa48d334da1b2afaeb35ef82df0519efd09c638ece722",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.223,
+        "load_clut": 2.017,
+        "decode": 2.251,
+        "raster": 28.169,
+        "snapshot": 0.014
+      },
+      "mean_total_ms": 32.673,
+      "largest_batches": [
+        {
+          "field": 18264,
+          "primitives": 24717,
+          "tiles": 1134,
+          "bin_entries": 59174,
+          "ns": 6985875
+        },
+        {
+          "field": 18265,
+          "primitives": 29019,
+          "tiles": 1145,
+          "bin_entries": 65390,
+          "ns": 6938459
+        },
+        {
+          "field": 18266,
+          "primitives": 24696,
+          "tiles": 1122,
+          "bin_entries": 59059,
+          "ns": 6258584
+        },
+        {
+          "field": 18267,
+          "primitives": 28997,
+          "tiles": 1142,
+          "bin_entries": 65361,
+          "ns": 6792625
+        },
+        {
+          "field": 18268,
+          "primitives": 24674,
+          "tiles": 1117,
+          "bin_entries": 59029,
+          "ns": 6230792
+        }
+      ],
+      "largest_batch_mean_ms": 6.641,
+      "largest_batch_pixel_candidates": 9856416
+    },
+    "combined": {
+      "trace": "build/native-fps-raster/tile-study-combined.txt",
+      "sha256": "b64d39d66ff9516aefcfc175cae3c48daf878d19db48588713be49e855a56466",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 367,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_stage_ms": {
+        "upload": 0.294,
+        "load_clut": 2.536,
+        "decode": 1.655,
+        "raster": 36.642,
+        "snapshot": 0.019
+      },
+      "mean_total_ms": 41.145,
+      "largest_batches": [
+        {
+          "field": 18264,
+          "primitives": 24717,
+          "tiles": 592,
+          "bin_entries": 47926,
+          "ns": 8053458
+        },
+        {
+          "field": 18265,
+          "primitives": 29019,
+          "tiles": 601,
+          "bin_entries": 54064,
+          "ns": 8924958
+        },
+        {
+          "field": 18266,
+          "primitives": 24696,
+          "tiles": 584,
+          "bin_entries": 47792,
+          "ns": 7860041
+        },
+        {
+          "field": 18267,
+          "primitives": 28997,
+          "tiles": 599,
+          "bin_entries": 53945,
+          "ns": 8466834
+        },
+        {
+          "field": 18268,
+          "primitives": 24674,
+          "tiles": 582,
+          "bin_entries": 47793,
+          "ns": 7964083
+        }
+      ],
+      "largest_batch_mean_ms": 8.254,
+      "largest_batch_pixel_candidates": 16097280
+    }
+  },
+  "private_variants": {
+    "adaptive": {
+      "generator": "build/native-fps-raster/make_tile_adaptive.py",
+      "generator_sha256": "2efcb204b4d3d8717e3e30850c7a4a80dafae5d36ab8d19fdb5d2dfaa7b7a92d",
+      "capture_report": "build/native-fps-raster/tile-adaptive-equivalence.json",
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "exact_images": 11
+    },
+    "dense": {
+      "generator": "build/native-fps-raster/make_tile_dense.py",
+      "generator_sha256": "bbd137205f09a9c58c06ca2df56662894698b84ff7ddbc4fb1f28918cac73b43",
+      "capture_report": "build/native-fps-raster/tile-dense-equivalence.json",
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "exact_images": 11
+    },
+    "combined": {
+      "generator": "build/native-fps-raster/make_tile_decode_dense.py",
+      "generator_sha256": "0aafb302f617c0d093bca44de9420b8ca66f3cef0b5c022256ea367fe40040e3",
+      "capture_report": "build/native-fps-raster/tile-decode-dense-equivalence.json",
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "exact_images": 11
+    }
+  },
+  "decision": "Keep production 16x16. Smaller tiles consistently reduced the largest batch cost, but whole-field GPU duration did not improve materially with the adaptive modes. The combination reduced decode work but the sample was slower overall. No new browser performance qualification."
+}

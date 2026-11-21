@@ -144,6 +144,25 @@ raster work, and per-dispatch timestamp instrumentation adds overhead. Both
 experiments remain private pending a controlled browser comparison.
 Evidence: `tests/fixtures/native-speed-stadium-profile.json`.
 
+## Adaptive raster tiles on the stadium replay
+
+GPU timestamp profiles at fields 18,264–18,268 show that finer tiles lower
+the largest triangle batch from **8.85–9.18 ms** with 16×16 tiles to
+**6.64–6.96 ms** with the finer grids alone. The 8×8 grid reduces the
+number of pixel and primitive candidate pairs in that batch by 66% despite
+adding bin entries. Applying 8×8 only to batches with at least 8,192
+primitives lowers the total measured GPU work from 32.44–32.75 ms to
+32.12 ms per field. A density rule with 8×4 tiles measures 32.67 ms.
+The 8×8 grid applied throughout measures 30.56 ms in this scene, and the
+earlier whole-window live browser trial did not improve.
+
+The combined density and texture decode prototype takes fewer decode
+dispatches and measures 41.15 ms total in its profile as raster time varies.
+All three new variants match eleven reference captures byte for byte.
+The profiles instrument individual GPU dispatches, and host sleep invalidates
+elapsed playback measurements. The production renderer retains the 16×16
+grid. Evidence: `tests/fixtures/native-speed-stadium-tiles.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
