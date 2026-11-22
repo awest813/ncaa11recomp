@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "iso_sha256": "a8d633c1f0e9d408dbc2adbe86eeca75ff6a84bf1363b18d59dc39eb4444a345",
   "iso_bytes": 2369945600,
   "disc_files": 81,
@@ -20,6 +20,9 @@
     "1": 431
   },
   "qkl_references": 74,
+  "qkl_file_links_resolved": 74,
+  "mmap_records_with_descriptors": 3932,
+  "mmap_descriptors": 4318,
   "errors": [],
   "containers": [
     {
@@ -179,7 +182,15 @@
             "bytes": 24547328
           }
         }
-      }
+      },
+      "record_disposition": {
+        "empty_slot": 2,
+        "unidentified_record": 1128
+      },
+      "compression_methods": {
+        "0": 1128
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/CMNTDATA.DAT",
@@ -206,7 +217,15 @@
             "bytes": 222976
           }
         }
-      }
+      },
+      "record_disposition": {
+        "empty_slot": 1,
+        "compressed_record": 29
+      },
+      "compression_methods": {
+        "5": 29
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/COACFACE.DAT",
@@ -229,7 +248,14 @@
             "bytes": 407552
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 18
+      },
+      "compression_methods": {
+        "0": 18
+      },
+      "mmap_descriptors": 36
     },
     {
       "path": "DATA/CREDITS.DAT",
@@ -252,7 +278,14 @@
             "bytes": 24576
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 1
+      },
+      "compression_methods": {
+        "0": 1
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/EXAMS.DAT",
@@ -275,7 +308,14 @@
             "bytes": 172812
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 1238
+      },
+      "compression_methods": {
+        "0": 1238
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/FANDATA.DAT",
@@ -298,7 +338,16 @@
             "bytes": 5904512
           }
         }
-      }
+      },
+      "record_disposition": {
+        "empty_slot": 1,
+        "DMF_resource": 12,
+        "MMAP_resource": 244
+      },
+      "compression_methods": {
+        "0": 256
+      },
+      "mmap_descriptors": 342
     },
     {
       "path": "DATA/FE.QKL",
@@ -332,7 +381,14 @@
             "bytes": 67547136
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 16
+      },
+      "compression_methods": {
+        "0": 16
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/FLDDATA.DAT",
@@ -359,7 +415,18 @@
             "bytes": 11921344
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 1394,
+        "MMAP_resource": 4,
+        "empty_slot": 21,
+        "unidentified_record": 6
+      },
+      "compression_methods": {
+        "5": 1394,
+        "0": 10
+      },
+      "mmap_descriptors": 4
     },
     {
       "path": "DATA/FONTS.DAT",
@@ -382,7 +449,15 @@
             "bytes": 54320
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 1,
+        "FNTS_resource": 4
+      },
+      "compression_methods": {
+        "0": 5
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/GAME.QKL",
@@ -416,7 +491,17 @@
             "bytes": 3849728
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 5,
+        "empty_slot": 1,
+        "database_resource": 137,
+        "MMAP_resource": 7
+      },
+      "compression_methods": {
+        "0": 149
+      },
+      "mmap_descriptors": 7
     },
     {
       "path": "DATA/GCDATA.DAT",
@@ -443,7 +528,18 @@
             "bytes": 2944000
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 37,
+        "DMF_resource": 26,
+        "MMAP_resource": 12,
+        "unidentified_record": 1
+      },
+      "compression_methods": {
+        "5": 37,
+        "0": 39
+      },
+      "mmap_descriptors": 50
     },
     {
       "path": "DATA/HEISDATA.DAT",
@@ -466,7 +562,14 @@
             "bytes": 322048
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 1
+      },
+      "compression_methods": {
+        "0": 1
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/ICONS.DAT",
@@ -489,7 +592,14 @@
             "bytes": 364736
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 11
+      },
+      "compression_methods": {
+        "0": 11
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/JERSEY.DAT",
@@ -512,7 +622,14 @@
             "bytes": 20256
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 7
+      },
+      "compression_methods": {
+        "0": 7
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/LEAGUE.DAT",
@@ -539,7 +656,15 @@
             "bytes": 1859380
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 431,
+        "empty_slot": 24
+      },
+      "compression_methods": {
+        "1": 431
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/LOADDATA.DAT",
@@ -566,7 +691,16 @@
             "bytes": 12762240
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 32,
+        "compressed_record": 12
+      },
+      "compression_methods": {
+        "0": 32,
+        "5": 12
+      },
+      "mmap_descriptors": 32
     },
     {
       "path": "DATA/MOVIEDAT.DAT",
@@ -589,7 +723,14 @@
             "bytes": 552709760
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 12
+      },
+      "compression_methods": {
+        "0": 12
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/MSCTDATA.DAT",
@@ -616,7 +757,15 @@
             "bytes": 31657472
           }
         }
-      }
+      },
+      "record_disposition": {
+        "empty_slot": 1,
+        "compressed_record": 640
+      },
+      "compression_methods": {
+        "5": 640
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/PL.QKL",
@@ -654,7 +803,15 @@
             "bytes": 1510208
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 890,
+        "empty_slot": 1
+      },
+      "compression_methods": {
+        "5": 890
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/PLYDATA.DAT",
@@ -681,7 +838,14 @@
             "bytes": 1374784
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 35
+      },
+      "compression_methods": {
+        "5": 35
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/PLYRFACE.DAT",
@@ -704,7 +868,15 @@
             "bytes": 1476608
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 16,
+        "MMAP_resource": 64
+      },
+      "compression_methods": {
+        "0": 80
+      },
+      "mmap_descriptors": 128
     },
     {
       "path": "DATA/SOUNDDAT.DAT",
@@ -727,7 +899,15 @@
             "bytes": 540153856
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 1158,
+        "empty_slot": 2
+      },
+      "compression_methods": {
+        "0": 1158
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/SPCHDATA.DAT",
@@ -750,7 +930,14 @@
             "bytes": 631023616
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 7614
+      },
+      "compression_methods": {
+        "0": 7614
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/SPCHHDRS.DAT",
@@ -773,7 +960,14 @@
             "bytes": 158944
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 5816
+      },
+      "compression_methods": {
+        "0": 5816
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/STADATA.DAT",
@@ -800,7 +994,19 @@
             "bytes": 19523328
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 950,
+        "DMF_resource": 4,
+        "unidentified_record": 53,
+        "compressed_record": 245,
+        "empty_slot": 37
+      },
+      "compression_methods": {
+        "0": 1007,
+        "5": 245
+      },
+      "mmap_descriptors": 1118
     },
     {
       "path": "DATA/STADIUMS.DAT",
@@ -827,7 +1033,15 @@
             "bytes": 196733824
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 1880,
+        "empty_slot": 1034
+      },
+      "compression_methods": {
+        "5": 1880
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/STRMDATA.DB",
@@ -859,7 +1073,14 @@
             "bytes": 12068
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 12
+      },
+      "compression_methods": {
+        "0": 12
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/TEMPLATE.DAT",
@@ -882,7 +1103,15 @@
             "bytes": 3528704
           }
         }
-      }
+      },
+      "record_disposition": {
+        "database_resource": 11,
+        "empty_slot": 1
+      },
+      "compression_methods": {
+        "0": 11
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_ALL.DAT",
@@ -905,7 +1134,15 @@
             "bytes": 5801792
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 29,
+        "empty_slot": 2
+      },
+      "compression_methods": {
+        "0": 29
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_BGSP.DAT",
@@ -928,7 +1165,15 @@
             "bytes": 12601104
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 689,
+        "empty_slot": 160
+      },
+      "compression_methods": {
+        "0": 689
+      },
+      "mmap_descriptors": 689
     },
     {
       "path": "DATA/UIS_CALI.DAT",
@@ -951,7 +1196,14 @@
             "bytes": 35776
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 17
+      },
+      "compression_methods": {
+        "0": 17
+      },
+      "mmap_descriptors": 17
     },
     {
       "path": "DATA/UIS_CLBG.DAT",
@@ -974,7 +1226,14 @@
             "bytes": 628800
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 20
+      },
+      "compression_methods": {
+        "0": 20
+      },
+      "mmap_descriptors": 20
     },
     {
       "path": "DATA/UIS_CLRS.DAT",
@@ -997,7 +1256,14 @@
             "bytes": 4176
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 5
+      },
+      "compression_methods": {
+        "0": 5
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_COMN.DAT",
@@ -1020,7 +1286,14 @@
             "bytes": 199024
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 89
+      },
+      "compression_methods": {
+        "0": 89
+      },
+      "mmap_descriptors": 89
     },
     {
       "path": "DATA/UIS_CRSC.DAT",
@@ -1047,7 +1320,14 @@
             "bytes": 127824
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 23
+      },
+      "compression_methods": {
+        "0": 23
+      },
+      "mmap_descriptors": 23
     },
     {
       "path": "DATA/UIS_DORM.DAT",
@@ -1070,7 +1350,14 @@
             "bytes": 3026176
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 3
+      },
+      "compression_methods": {
+        "0": 3
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_FE.DAT",
@@ -1093,7 +1380,14 @@
             "bytes": 507392
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 56
+      },
+      "compression_methods": {
+        "0": 56
+      },
+      "mmap_descriptors": 56
     },
     {
       "path": "DATA/UIS_FMV.DAT",
@@ -1116,7 +1410,12 @@
             "bytes": 144
           }
         }
-      }
+      },
+      "record_disposition": {
+        "empty_slot": 8
+      },
+      "compression_methods": {},
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_FONT.DAT",
@@ -1139,7 +1438,14 @@
             "bytes": 318288
           }
         }
-      }
+      },
+      "record_disposition": {
+        "FNTS_resource": 14
+      },
+      "compression_methods": {
+        "0": 14
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_GEAR.DAT",
@@ -1162,7 +1468,14 @@
             "bytes": 6937936
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 396
+      },
+      "compression_methods": {
+        "0": 396
+      },
+      "mmap_descriptors": 396
     },
     {
       "path": "DATA/UIS_HEIS.DAT",
@@ -1185,7 +1498,14 @@
             "bytes": 403504
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 13
+      },
+      "compression_methods": {
+        "0": 13
+      },
+      "mmap_descriptors": 13
     },
     {
       "path": "DATA/UIS_IG.DAT",
@@ -1208,7 +1528,14 @@
             "bytes": 71968
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 24
+      },
+      "compression_methods": {
+        "0": 24
+      },
+      "mmap_descriptors": 24
     },
     {
       "path": "DATA/UIS_LIBS.DAT",
@@ -1231,7 +1558,15 @@
             "bytes": 864256
           }
         }
-      }
+      },
+      "record_disposition": {
+        "empty_slot": 22,
+        "unidentified_record": 1
+      },
+      "compression_methods": {
+        "0": 1
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_MAGT.DAT",
@@ -1254,7 +1589,14 @@
             "bytes": 1275488
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 67
+      },
+      "compression_methods": {
+        "0": 67
+      },
+      "mmap_descriptors": 67
     },
     {
       "path": "DATA/UIS_MCFL.DAT",
@@ -1277,7 +1619,15 @@
             "bytes": 13467008
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 409,
+        "empty_slot": 2
+      },
+      "compression_methods": {
+        "0": 409
+      },
+      "mmap_descriptors": 409
     },
     {
       "path": "DATA/UIS_MMBG.DAT",
@@ -1300,7 +1650,14 @@
             "bytes": 880896
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 34
+      },
+      "compression_methods": {
+        "0": 34
+      },
+      "mmap_descriptors": 34
     },
     {
       "path": "DATA/UIS_MODL.DAT",
@@ -1323,7 +1680,15 @@
             "bytes": 29986816
           }
         }
-      }
+      },
+      "record_disposition": {
+        "DMF_resource": 113,
+        "empty_slot": 1
+      },
+      "compression_methods": {
+        "0": 113
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_MYSH.DAT",
@@ -1346,7 +1711,14 @@
             "bytes": 1014080
           }
         }
-      }
+      },
+      "record_disposition": {
+        "unidentified_record": 1
+      },
+      "compression_methods": {
+        "0": 1
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_PDST.DAT",
@@ -1369,7 +1741,14 @@
             "bytes": 36384
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 74
+      },
+      "compression_methods": {
+        "0": 74
+      },
+      "mmap_descriptors": 74
     },
     {
       "path": "DATA/UIS_POPS.DAT",
@@ -1396,7 +1775,14 @@
             "bytes": 458620
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 45
+      },
+      "compression_methods": {
+        "5": 45
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_RCIC.DAT",
@@ -1419,7 +1805,14 @@
             "bytes": 21568
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 8
+      },
+      "compression_methods": {
+        "0": 8
+      },
+      "mmap_descriptors": 8
     },
     {
       "path": "DATA/UIS_SHPH.DAT",
@@ -1442,7 +1835,15 @@
             "bytes": 1589440
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 117,
+        "empty_slot": 88
+      },
+      "compression_methods": {
+        "0": 117
+      },
+      "mmap_descriptors": 117
     },
     {
       "path": "DATA/UIS_SMAP.DAT",
@@ -1465,7 +1866,14 @@
             "bytes": 32336
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 52
+      },
+      "compression_methods": {
+        "0": 52
+      },
+      "mmap_descriptors": 52
     },
     {
       "path": "DATA/UIS_STAD.DAT",
@@ -1488,7 +1896,15 @@
             "bytes": 3278672
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 244,
+        "empty_slot": 1
+      },
+      "compression_methods": {
+        "0": 244
+      },
+      "mmap_descriptors": 244
     },
     {
       "path": "DATA/UIS_STIM.DAT",
@@ -1511,7 +1927,14 @@
             "bytes": 3736640
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 120
+      },
+      "compression_methods": {
+        "0": 120
+      },
+      "mmap_descriptors": 120
     },
     {
       "path": "DATA/UIS_SWOI.DAT",
@@ -1534,7 +1957,14 @@
             "bytes": 4096
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 1
+      },
+      "compression_methods": {
+        "0": 1
+      },
+      "mmap_descriptors": 1
     },
     {
       "path": "DATA/UIS_TMLO.DAT",
@@ -1561,7 +1991,14 @@
             "bytes": 856320
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 401
+      },
+      "compression_methods": {
+        "5": 401
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "DATA/UIS_TRPH.DAT",
@@ -1584,7 +2021,15 @@
             "bytes": 989376
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 128,
+        "empty_slot": 1
+      },
+      "compression_methods": {
+        "0": 128
+      },
+      "mmap_descriptors": 128
     },
     {
       "path": "DATA/UIS_UGBG.DAT",
@@ -1607,7 +2052,14 @@
             "bytes": 66992
           }
         }
-      }
+      },
+      "record_disposition": {
+        "MMAP_resource": 20
+      },
+      "compression_methods": {
+        "0": 20
+      },
+      "mmap_descriptors": 20
     },
     {
       "path": "DATA/UNIFORM.DAT",
@@ -1634,7 +2086,15 @@
             "bytes": 126926080
           }
         }
-      }
+      },
+      "record_disposition": {
+        "compressed_record": 1200,
+        "empty_slot": 6
+      },
+      "compression_methods": {
+        "5": 1200
+      },
+      "mmap_descriptors": 0
     },
     {
       "path": "CNF/ICON_EN.SYS",
@@ -1655,5 +2115,5 @@
       "action": "audit_dependencies"
     }
   ],
-  "coverage_note": "Physical disc files and validated TERF slots indexed. Nested assets, decoded dimensions, model structure, school/conference mappings and QKL aliases are not yet complete."
+  "coverage_note": "Files, TERF slots, observed uncompressed MMAP v2 descriptors and QKL file links are indexed. Pixel decoding, model topology, entity mapping and QKL preload aliases remain open."
 }

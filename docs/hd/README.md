@@ -2,16 +2,23 @@
 
 Start with [the HD plan](../ncaa-football-11-hd-plan.md).
 
-- `container-tracker.csv`: all 81 disc files, fingerprints, slot counts and work disposition.
-- `work-tracker.csv`: implementation/art milestones and acceptance gates.
+- `container-tracker.csv`: all 81 disc files, fingerprints, slot counts, MMAP descriptor counts and work disposition.
+- `work-tracker.csv`: art, shaders, native execution, conferences and playoff milestones.
 - `brand-sources.csv`: initial official-source registry; game IDs and selected art remain pending.
 - `asset-audit-summary.json`: reproducible container inventory and coverage limits.
 
-The full per-record tracker is generated locally at
-`build/hd-audit-ncaa11/assets.csv` by `scripts/audit_ncaa_assets.py`. It currently
-contains 81 file rows plus 30,044 TERF slot rows. Image/model child assets will
-expand this registry as formats are decoded. QKL source-file references are in
-`build/hd-audit-ncaa11/qkl-references.csv`.
+Run `scripts/audit_ncaa_assets.py` to generate the full local tracker. The
+reviewed run is in `build/hd-audit-ncaa11-deep`.
+
+- `assets.csv` contains 81 file rows and 30,044 TERF slot rows.
+- `mmap-descriptors.csv` maps 4,318 bounded MMAP image descriptors to their
+  parent records, with dimensions, raw mode/flag words and payload hashes.
+- `qkl-references.csv` resolves all 74 references to disc file IDs. Packed
+  record aliases and runtime uses remain to be mapped.
+
+Pixel decoding, nested compressed assets, model topology and team/slot
+identities remain in the backlog. The MMAP descriptor table is evidence for
+dimensions and byte ranges, while the pixel layout needs separate verification.
 
 Fill dimensions, entity IDs, uniform slot, variant, action, owner, status and notes
 only after checking the asset. Regeneration preserves annotations when the full

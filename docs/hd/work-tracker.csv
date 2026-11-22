@@ -9,10 +9,21 @@ HD-006,1,Runtime capture and provenance,not_started,HD-003,Source record to visi
 HD-007,2,HD sampler loader and fallback,not_started,HD-006,UI logo uniform field examples; tested UV alpha readbacks and cache lifetime
 HD-008,4,School logos modern source registry,in_progress,HD-005,All in-game schools and logo variants mapped to dated official artwork
 HD-009,4,Modern uniform sets,not_started,HD-005,Every slot mapped; home away alternates numbers nameplates patches and gear reviewed
-HD-010,4,Conference logos and patch policy,pending_preference,HD-005,Resolve logos-only versus realignment; cover every conference occurrence
+HD-010,4,Conference logos and season-aware uniform patches,not_started,HD-005,Verified conference ID and season mapping; menu field and uniform marks agree
 HD-011,4,LSU Alabama SEC pilot,not_started,HD-007,Home away field UI and close-up comparisons pass
 HD-012,3,Bulk faithful original upscales,not_started,HD-003,Per-asset outputs hashes settings and visual review recorded
 HD-013,5,Matched stock HD performance,not_started,HD-007,Fields GPU time memory loading and audio gap comparison on target hardware
 HD-014,5,Offline modes cards snapshots and created content,not_started,HD-011,All mode and save paths validated with HD and stock fallback
 HD-015,5,Versioned HD static pack and launcher choice,not_started,HD-013,Clean ISO-only launch; cached lazy assets; incomplete-download recovery
 HD-016,3,Faithful original menu upscale pilot at 720p,not_started,HD-000;HD-003;HD-007,One mapped original menu upscale for1280x720 with correct asset rectangle alpha UVs font edges widescreen placement and stock fallback
+HD-017,0,MMAP v2 child metadata and QKL file targets,complete,HD-001,4318 descriptors across 3932 records; 74 file links; packed QKL aliases pending
+HD-018,4A,Modern football membership and capacity map,not_started,HD-005,All verified school IDs mapped to season and football affiliation; unsupported schools tracked explicitly
+HD-019,4A,Season rules and Dynasty schedule,not_started,HD-018,Validated rivalries standings title games bowls rollover and isolated edition saves over two seasons
+HD-020,4A,Playable standalone playoff prototype,not_started,HD-026,Manual seeding; complete bracket with venue game result advancement and save reload
+HD-021,4A,Season-specific playoff rules and Dynasty integration,not_started,HD-019;HD-020,Independent 2026 and 2027 rulesets checked against official qualification and seeding examples
+HD-022,4B,Presentation shader pilot,not_started,,One measured presentation pass with UI protection and byte-identical stock fallback
+HD-023,4B,Geometry-aware material and lighting pilot,not_started,HD-004;HD-006;HD-013,One field and uniform with verified normals depth and material context; within measured GPU budget
+HD-024,4C,Strict EE and VU1 coverage by route,in_progress,,Cold 9000 fields without EE misses or VU1 interpretation; extend to other modes and restores
+HD-025,4C,Profile and replace remaining guest bottlenecks,in_progress,HD-024,Attribute misses and stalls to EE VU1 IOP GS disc and audio; promote only differential-verified replacements
+HD-026,4C,Verified host interfaces for matchup and results,not_started,HD-024,Stable school and venue identity; start one isolated exhibition and record its result once
+HD-027,4C,Live native-speed and audio gates,in_progress,HD-025,Sustained original field cadence across supported routes at stock and chosen HD settings with correct live output

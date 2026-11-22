@@ -1,8 +1,8 @@
-# NCAA Football 11: HD originals and modern branding
+# NCAA Football 11: HD, modern seasons and native execution
 
-Plan date: November 15, 2026. Target: USA PS2 `SLUS_219.32` and the existing
-ISO-only Web launcher. This is a plan and an initial inventory, not an implemented
-HD renderer or a finished art pack.
+Updated November 21, 2026. Target: USA PS2 `SLUS_219.32` and the existing
+ISO-only Web launcher. The physical inventory and first child descriptors are
+available. Visual packs, modern season rules and the playoff mode are planned.
 
 ## Confirmed direction
 
@@ -12,11 +12,13 @@ HD renderer or a finished art pack.
 - Keep the existing ISO-only launch flow. HD is an optional visual pack selected
   in the launcher; its textures are downloaded/cached by the player.
 
-Use the 2026 season as the proposed branding baseline. The conference-membership
-choice is pending: logos-only can use existing game IDs, while realignment also
-needs league, schedule, division and save-migration work. Keep this decision
-explicit in the tracker. Current uniform patches and the game's conference
-branding must use the same chosen policy.
+Use the 2026 season as the first edition. Build three independent layers:
+faithful HD originals, modern branding and uniforms, and a modern season
+rules pack. Modern conference membership is in scope for the season layer.
+An HD pack can work with stock Dynasty rules while the season layer is under
+test. Tie current uniform patches to a season and keep stock and modern saves
+separate. Use the [NCAA membership data](https://www.ncaa.org/about-us/membership-directory/membership-composition-and-sport-sponsorship/)
+and each conference’s official football membership and schedule for the edition.
 
 ## Stock fidelity gate and 720p menu pilot
 
@@ -53,13 +55,18 @@ bytes. It writes no data back to the ISO and extracts no payload files.
 | Uncompressed records with a DMF signature | 155 |
 | FNTS / database signature probes | 18 / 148 |
 | Compression-table method 5 / method 1 records | 6,808 / 431 |
-| QKL file-reference entries | 74 |
-| Container-index errors | 0 |
+| QKL file-reference entries resolved to physical files | 74 of 74 |
+| Bounded image descriptors in the observed MMAP v2 layout | 4,318 across 3,932 records |
+| Container and descriptor index errors | 0 |
 
 These are **records and signature probes**, not a count of finished textures,
 unique models or schools. A record can contain a bundle, palette, mip chain,
 model hierarchy or another indexed object. Nested decoding and semantic mapping
-remain open. Empty slots are retained in the inventory instead of treated as art.
+remain open. MMAP descriptor dimensions and payload fingerprints establish child
+locations. They leave pixel encoding, palette and mip group semantics open.
+The runtime's log counts 84 index entries because it includes the three
+directories `DATA`, `SYSTEM`, and `CNF`. The inventory counts 81 files.
+Empty slots remain visible in the tracker.
 
 The ISO SHA-256 is
 `a8d633c1f0e9d408dbc2adbe86eeca75ff6a84bf1363b18d59dc39eb4444a345`.
@@ -69,10 +76,11 @@ The supported ELF fingerprint remains
 Generate/update the complete local record tracker:
 
 ```sh
-python3 scripts/audit_ncaa_assets.py --iso games/ncaa11/disc.iso --out build/hd-audit-ncaa11
+python3 scripts/audit_ncaa_assets.py --iso games/ncaa11/disc.iso --out build/hd-audit-ncaa11-deep
 ```
 
-Outputs are `assets.csv`, `qkl-references.csv` and `summary.json`. Asset IDs bind
+Outputs are `assets.csv`, `mmap-descriptors.csv`, `qkl-references.csv` and
+`summary.json`. Asset IDs bind
 the full ISO hash, layer, archive and record index; stored-byte SHA-256 is separate.
 Reruns preserve annotations only when identity and stored bytes match. The CSV
 contains dimensions, school/conference IDs, uniform slot, variant, action, scale,
@@ -83,21 +91,23 @@ summary and project work tracker live alongside this plan in `docs/hd/`.
 
 | Family | Observed container | Indexed slots | Intended work |
 | --- | --- | ---: | --- |
-| School/conference logo candidates | `UIS_TMLO.DAT` | 401 | Decode, identify each mark/variant and map every occurrence; rebuild modern artwork |
-| Uniform bundles | `UNIFORM.DAT` | 1,206 | Map team/slot/material layers; modern home, away and alternate sets |
+| School/conference logo candidates | `UIS_TMLO.DAT` | 401 | All 401 use method 5. Decode, identify variants and map every occurrence before assigning modern artwork |
+| Uniform bundles | `UNIFORM.DAT` | 1,206 | All 1,200 populated slots use method 5. Map team, slot and material before modern home, away and alternate sets |
 | Field artwork | `FLDDATA.DAT` | 1,425 | Upscale field surfaces; map midfield, end-zone and conference decals |
-| Stadium resources | `STADIUMS.DAT` | 2,914 | Decode bundles; upscale materials and find baked signage/logos |
-| UI model resources | `UIS_MODL.DAT` | 114 | Inspect meshes, UVs, materials, LODs and logos baked into geometry |
-| UI backgrounds/images | `UIS_BGSP.DAT` | 849 | Upscale originals; retain layouts and transparent edges |
+| Stadium resources | `STADIUMS.DAT` | 2,914 | All 1,880 populated slots use method 5. Decode bundles, upscale materials and find baked signage/logos |
+| UI model resources | `UIS_MODL.DAT` | 114 | 113 populated DMF records. Inspect meshes, UVs, materials, LODs and logos baked into geometry |
+| UI backgrounds/images | `UIS_BGSP.DAT` | 849 | 689 MMAP descriptors, mostly 128×256. Map the screen composition before upscaling individual sources |
+| Menu background candidates | `UIS_MMBG.DAT` | 34 | 34 descriptors with varied dimensions. Trace a visible menu background and its layout before choosing a 720p pilot |
 | Coach/player face resources | `COACFACE.DAT`, `PLYRFACE.DAT` | 18 / 80 | Upscale the original portraits; inspect palette and skin-tone consistency |
 | Animation dependencies | `ANIMDATA.DAT` | 1,130 | Map model/rig relationships and retain an animation regression set |
-| League/data dependencies | `LEAGUE.DAT` | 455 | Discover school/conference IDs and table references before assigning artwork |
+| League/data dependencies | `LEAGUE.DAT` | 455 | All 431 populated slots use method 1 and start with the database signature. Decode school, conference and season tables |
 | Fonts, icons, trophies, shrine and other UI | Other TERF files | See container tracker | Classify every record, including small/rare screens |
 | Audio, video, runtime modules and indices | Remaining files | See inventory | Track dependencies and exclude transient media from texture matching |
 
 Container names are hints until decoded. For example, 401 logo-container records
 must not be labeled as 401 schools. `FE.QKL`, `GAME.QKL` and `PL.QKL` reference
-other archives; their preload data needs alias/provenance mapping. The TERF
+other archives. The file links are resolved. Packed preload data still needs
+record-level alias and provenance mapping. The TERF
 `HSH1` chunk observed in `UIS_CRSC.DAT` is indexed as metadata, not guessed into
 school IDs. Compression methods 1 and 5 still need verified decoders.
 
@@ -156,13 +166,16 @@ Preserve the contracts for dynamic player names/numbers and material tint masks.
 ### 0. Finish the source and semantic inventory
 
 **Already done:** full disc fingerprint, 81 files, validated TERF slot index,
-compression metadata, QKL file-reference list and stored-byte hashes.
+per-container dispositions and compression metadata, QKL file targets,
+4,318 MMAP child descriptors, and stored-byte hashes.
 
 Next:
 
-- Implement/validate compression methods 1 and 5, MMAP images/palettes/mips and
-  DMF/model bundle readers. Identify remaining record types without assuming
-  every `.DAT` entry is an image.
+- Validate method 5 on the logo, uniform and field sources and method 1 on the
+  league database. Use length-checked readers and compare decoded samples with
+  the original game's loader or another reference. Then decode MMAP palettes,
+  swizzle, mips and TEXA handling. Implement a DMF bundle reader and identify
+  the other animation, media, database and mixed record types.
 - Parse school/conference/uniform tables and connect QKL preload aliases to
   canonical source records. Verify IDs in-game with selected team/slot changes.
 - Export decoded RGBA originals, raw palette/format metadata and contact sheets.
@@ -258,16 +271,90 @@ requires new geometry gets a separate feasibility task. High-poly replacement
 requires access before VU/GS transformation; dropping glTF/FBX into the current
 GS renderer is not an available path.
 
-Conference choice:
-
-- **Logos only:** bind modern marks/display variants to verified existing IDs;
-  explicitly resolve old/retired conference identities and uniform-patch policy.
-- **Realignment included:** first validate conference-size/division limits,
-  scheduling, bowls, rivalry references, Dynasty rollover and existing-save
-  migration. Branding then follows that verified data model.
+Bind marks and historical variants to verified IDs first. In the modern season
+edition, logo selection, uniform patches and field decals use that season’s
+football membership. Preserve discontinued conference identities in stock and
+historical views.
 
 **Gate:** the school/conference/slot matrix has no accidental old branding,
 wrong-team aliases, baked-text misses or unreviewed substitutions.
+
+### 4A. Add modern conferences and playoffs
+
+1. Map stable school IDs across the original roster, official football
+   membership, presentation assets and save data. Record effective seasons,
+   independents, football-only affiliates, absent schools and venue IDs.
+   Audit capacity in the league database, team selectors, standings and saves
+   before adding expansion teams. An existing slot retains its identity.
+2. Take read-only league and schedule snapshots first. Implement versioned
+   season data with validators for membership, divisions or pods, protected
+   rivalries, home/away balance, conference title selection, bowl eligibility
+   and rollover. Gate a modern Dynasty on a completed season, title game, save
+   and reload, and a second offseason. Give new-edition saves their own namespace.
+3. Build an original host-side bracket UI and deterministic tournament state
+   first. Let players seed manually for the first playable slice. Use the
+   existing exhibition flow through a verified matchup/venue adapter, capture
+   final scores, advance exactly once, and preserve each bracket on reload.
+   Add rankings, automatic bids, bowl placement and Dynasty integration after
+   the rules layer and save adapter are verified.
+4. Keep selection, seeding, venue rules and bracket shape as season data. The
+   [official 2026–27 rules](https://collegefootballplayoff.com/sports/2026/8/9/bracket-place-holder)
+   have a 12-team field with four byes and higher-seed first-round hosts.
+   The [announced 2027–28 format](https://collegefootballplayoff.com/news/2026/11/9/24-team-expansion)
+   expands to 24 with eight first-round byes. Verify each edition separately
+   against published examples, including automatic qualifiers outside the top
+   seeds and the 2026 Notre Dame rule.
+
+**Gate:** the first bracket can complete and resume every round using tested
+game launch and result hooks. The season mode also passes standings, schedule,
+postseason and rollover tests. Missing teams remain explicit in compatibility
+reports and must be resolved before labeling the edition a full realignment.
+
+### 4B. Improve shaders and lighting incrementally
+
+The presentation pilot can run alongside format decoding using stock captures.
+Treat it as an optional effect with its own on/off measurements.
+
+| Order | Visual improvement | Implementation and acceptance |
+| --- | --- | --- |
+| 1 | Clean presentation | Extend the existing optional WebGPU presentation path in `blit.wgsl` with subtle color grading or edge-aware sharpening, measured independently of its existing edge AA. Use one fullscreen pass where possible and check text, HUD, field lines and dark scenes. |
+| 2 | Better field and uniform materials | Supply faithful high-resolution textures and proper mip chains. Test distance shimmer, mip alpha coverage, worn fabric and grass detail before adding new lighting. |
+| 3 | Day/night enhancements | Use verified material masks and venue/time context for controlled exposure and highlight adjustments. Preserve HUD colors and keep enhancement out of game readbacks. |
+| 4 | Directional light, shadows and specular | Prototype on one field and one uniform once pre-GS geometry exposes normals, depth, materials and transforms. Compare replays and occlusion with stock; only promote effects within the frame budget. |
+
+The current GS input is raster state and already transformed geometry.
+Presentation effects can improve contrast, clarity and tone. Material relighting
+requires geometry and lighting inputs earlier in the pipeline. Keep stock
+output available and compare it separately from deliberately enhanced images.
+
+### 4C. Expand compiled coverage and replace measured runtime bottlenecks
+
+The EE runs through the existing static recompiler, and native VU1 uses
+precompiled microprograms with a reference interpreter available. Web VU1 also
+has a compiled fallback via its Wasm JIT. IOP modules and PS2 graphics, audio
+and devices still use the runtime. Keep those distinctions visible in benchmarks.
+The strict cold replay from boot to exhibition finished 9,000 fields with no
+EE misses and zero VU1 interpreter entries. Extend that coverage check to
+Dynasty, Road to Glory, replays, practice and restores rather than treating one
+covered route as representative of all play.
+
+- Expand strict EE coverage by route with `PS2_INTERP=0` and `--misses` on
+  desktop. Audit both cold boots and restores. Collect VU1 misses with
+  `PS2_VU_COUNT=1` and `PS2_VU_RECORD`, then recompile hot programs and
+  compare state, flags, DMA, images and audio before promoting them.
+- Time GS raster, IOP, disc and audio separately before replacing guest paths.
+  Preserve ordering and native timing across fast paths. Introduce host
+  equivalents for high-cost IOP services only after request, completion,
+  interrupt and error behavior has a differential test.
+- Expose native host hooks for asset identity, schedule reads and isolated
+  exhibition launch/results. Hook at verified subsystem boundaries and
+  retain snapshot, controller and memory-card behavior. Keep league
+  modifications out of the original game’s save slot until migration is verified.
+- Keep the existing stock speed goal: the NTSC field budget is 16.68 ms.
+  The target-address optimization reaches 24.93 ms in the native headless
+  stadium sample. Measure live browser presentation and audio, frame-time
+  tails, stalls and cold loads across all supported routes before qualifying
+  stock or HD. See the [measured runtime status](ncaa-football-11-status.md).
 
 ### 5. Performance, offline-mode and deployment validation
 
@@ -310,7 +397,9 @@ format without added sustained speed or audio regressions.
 | 3 | LSU/Alabama/SEC pilot | Home/away and all listed logo contexts, stock/HD captures |
 | 4 | Bulk HD-original library | Per-asset review records and reproducible transformations |
 | 5 | Full modern branding/uniform coverage | Every in-game school, conference and slot accounted for |
-| 6 | Deployment-quality HD release | Mode/save checks, matched performance reports and versioned pack |
+| 6 | Modern season data and playoff pilot | Verified football membership, schedule and isolated saves; one complete bracket |
+| 7 | Shader and native optimization pass | Controlled stock/HD comparison, graphics/audio parity, measured field budgets |
+| 8 | Deployment-quality HD release | Mode/save checks, matched performance reports and versioned pack |
 
 Do not promise a final asset count or whole-project ETA before nested decoding
 and semantic mapping establish the actual work. Record effort after the pilot

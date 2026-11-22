@@ -92,6 +92,31 @@ def qkl_references(span):
     return [span.read(pos + 12 + i * 48, 48).split(b'\0', 1)[0].decode('ascii') for i in range(count)]
 
 
+def mmap_descriptors(span, record):
+    """Index the bounded descriptors of the observed little-endian MMAP v2 layout."""
+    start, length = record['offset'], record['bytes']
+    if length < 40:
+        raise ValueError('short MMAP header')
+    header = span.read(start, 40)
+    if header[:12] != b'MMAP\x02\x00\x00\x00\x00\x01\x02\x03':
+        raise ValueError('unsupported MMAP header')
+    groups, count = struct.unpack_from('<HH', header, 12)
+    end, table_offset = struct.unpack_from('<II', header, 20)
+    table_end = table_offset + 16 * count
+    if not (0 < groups <= count <= 256 and 40 <= table_offset <= table_end <= end <= length):
+        raise ValueError('MMAP descriptor table exceeds record bounds')
+    table = span.read(start + table_offset, 16 * count)
+    entries = list(struct.iter_unpack('<HHHHII', table))
+    cursor = table_end
+    for width, height, _, _, size, offset in sorted(entries, key=lambda entry: entry[5]):
+        if not (0 < width <= 4096 and 0 < height <= 4096):
+            raise ValueError('unsupported MMAP dimensions')
+        if not (size and cursor <= offset < offset + size <= end):
+            raise ValueError('MMAP payload exceeds bounds or overlaps another payload')
+        cursor = offset + size
+    return groups, entries
+
+
 def family(name):
     base = Path(name).stem
     if base in ('SPCHDATA', 'SPCHHDRS', 'SOUNDDAT', 'FESNDDAT', 'CMNTDATA'):
@@ -142,7 +167,8 @@ def audit(iso, output):
     if csv_path.exists():
         with csv_path.open(newline='') as source:
             prior = {row['asset_id']: row for row in csv.DictReader(source)}
-    assets, containers, references, errors = [], [], [], []
+    assets, containers, references, descriptors, errors = [], [], [], [], []
+    file_ids = {}
 
     def add(row):
         assets.append(merge_annotations(row, prior.get(row['asset_id'])))
@@ -150,6 +176,7 @@ def audit(iso, output):
     for name, layer, sector, size in image.files():
         span = Span(image.file, sector * 2048, size)
         identity = f'{iso_hash}:L{layer.index}:{name}'
+        file_ids.setdefault((layer.index, name.casefold()), []).append(identity)
         hint, action = family(name)
         header = span.read(0, min(16, size))
         container = dict(path=name, bytes=size, sector=sector, sha256=span.digest(),
@@ -162,22 +189,45 @@ def audit(iso, output):
             if header[:4] == b'TERF':
                 records, details = terf_records(span)
                 container['terf'] = details
+                record_counts = Counter()
+                descriptor_count = 0
                 for record in records:
                     signature = span.read(record['offset'], min(4, record['bytes']))
                     kind = 'compressed_record' if record['compression'] else {
                         b'MMAP': 'MMAP_resource', b'DMF\0': 'DMF_resource', b'FNTS': 'FNTS_resource',
                         b'DB\0\x08': 'database_resource'}.get(signature, 'unidentified_record')
-                    add(dict(asset_id=f"{identity}#{record['index']:05d}", parent_id=identity,
+                    rid = f"{identity}#{record['index']:05d}"
+                    record_counts[kind if record['bytes'] else 'empty_slot'] += 1
+                    add(dict(asset_id=rid, parent_id=identity,
                              container=name, record_index=record['index'], offset=record['offset'],
                              stored_bytes=record['bytes'], decoded_bytes=record['decoded_bytes'],
                              compression_method=record['compression'], signature=signature.hex(),
                              stored_sha256=span.digest(record['offset'], record['bytes']), kind_probe=kind,
                              family_hint=hint, action=action,
                              status='needs_decode' if record['bytes'] else 'empty_slot', width='', height=''))
+                    if kind == 'MMAP_resource':
+                        try:
+                            groups, entries = mmap_descriptors(span, record)
+                        except ValueError as error:
+                            errors.append(dict(container=name, record=record['index'], error=str(error)))
+                            continue
+                        for i, (width, height, flags, mode, size, offset) in enumerate(entries):
+                            absolute = record['offset'] + offset
+                            descriptors.append(dict(asset_id=f'{rid}/mmap:{i:04d}', parent_id=rid,
+                                container=name, record_index=record['index'], descriptor_index=i,
+                                header_group_count=groups, width=width, height=height,
+                                flags_raw=flags, mode_raw=mode, record_offset=offset, stored_bytes=size,
+                                payload_sha256=span.digest(absolute, size)))
+                        descriptor_count += len(entries)
+                container['record_disposition'] = dict(record_counts)
+                container['compression_methods'] = dict(Counter(
+                    record['compression'] for record in records if record['bytes']))
+                container['mmap_descriptors'] = descriptor_count
             elif header[:4] == b'QL01':
                 names = qkl_references(span)
                 container['referenced_files'] = len(names)
-                references.extend(dict(container=name, file_index=i, reference=value) for i, value in enumerate(names))
+                references.extend(dict(container=name, layer=layer.index, file_index=i, reference=value)
+                                  for i, value in enumerate(names))
                 container['remaining'] = 'DTLS descriptors and packed preload DATA need semantic decoding'
             elif name.endswith('.QIX'):
                 container['remaining'] = 'module archive; child layout not decoded by this visual audit'
@@ -191,18 +241,33 @@ def audit(iso, output):
         writer.writeheader()
         writer.writerows(assets)
     staged_csv.replace(csv_path)
+    for row in references:
+        parent = row['container'].rpartition('/')[0]
+        path = f"{parent}/{row['reference']}".lstrip('/').casefold()
+        matches = file_ids.get((row['layer'], path), [])
+        row['target_file_id'] = matches[0] if len(matches) == 1 else ''
+        row['status'] = 'file_resolved' if len(matches) == 1 else 'needs_mapping'
     with (output / 'qkl-references.csv').open('w', newline='') as target:
-        writer = csv.DictWriter(target, ['container', 'file_index', 'reference'])
+        writer = csv.DictWriter(target, ['container', 'layer', 'file_index', 'reference', 'target_file_id', 'status'])
         writer.writeheader()
         writer.writerows(references)
+    with (output / 'mmap-descriptors.csv').open('w', newline='') as target:
+        writer = csv.DictWriter(target, ['asset_id', 'parent_id', 'container', 'record_index', 'descriptor_index',
+            'header_group_count', 'width', 'height', 'flags_raw', 'mode_raw', 'record_offset',
+            'stored_bytes', 'payload_sha256'])
+        writer.writeheader()
+        writer.writerows(descriptors)
     records = [a for a in assets if a['record_index'] != '']
-    summary = dict(format=1, iso_sha256=iso_hash, iso_bytes=image.size, disc_files=len(containers),
+    summary = dict(format=2, iso_sha256=iso_hash, iso_bytes=image.size, disc_files=len(containers),
                    terf_containers=sum('terf' in c for c in containers), terf_record_slots=len(records),
                    nonempty_terf_records=sum(bool(r['stored_bytes']) for r in records),
                    probed_kinds=dict(Counter(r['kind_probe'] for r in records)),
                    compression_methods=dict(Counter(r['compression_method'] for r in records)),
-                   qkl_references=len(references), errors=errors, containers=containers,
-                   coverage_note='Physical disc files and validated TERF slots indexed. Nested assets, decoded dimensions, model structure, school/conference mappings and QKL aliases are not yet complete.')
+                   qkl_references=len(references),
+                   qkl_file_links_resolved=sum(row['status'] == 'file_resolved' for row in references),
+                   mmap_records_with_descriptors=len({row['parent_id'] for row in descriptors}),
+                   mmap_descriptors=len(descriptors), errors=errors, containers=containers,
+                   coverage_note='Files, TERF slots, observed uncompressed MMAP v2 descriptors and QKL file links are indexed. Pixel decoding, model topology, entity mapping and QKL preload aliases remain open.')
     (output / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     image.file.close()
     return summary
