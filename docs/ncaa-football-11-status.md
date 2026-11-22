@@ -317,6 +317,25 @@ above the original NTSC budget of about 16.68 ms per field, and the specialist
 pipeline remains private. Evidence:
 `tests/fixtures/native-speed-stadium-linear-specialization.json`.
 
+## Base mip decoding and submission policy
+
+Three private prototypes decode only the base of eligible mipmapped textures.
+The shared pool variants reduce decode dispatches from 1,515 to 526 over five
+stadium fields because large bases displace other textures across the
+submission. A separate 1 MiB pool preserves all 1,515 regular dispatches and
+adds 65 mip-base decodes. All three variants match eleven replay captures.
+The reserved pool's 25.74–26.85 ms per field in the first completed-GPU
+timing series becomes 27.41–27.48 ms on repeat, close to the fastest
+27.50 ms control. The pool is kept out of the runtime.
+
+A separate same-binary test uses the current grouped-conversion shader.
+Batched dispatches drop from 111,627 to 19,900 over 660 fields, and individual,
+batched, and direct-only modes all match the eleven captures. Across the
+135-field slowdown, batching saves about 0.3 ms per field in both comparisons.
+Direct-only sampling takes 28.32–28.68 ms. These are native results, and the
+browser dispatch savings still need live measurement. Evidence:
+`tests/fixtures/native-speed-stadium-decode-policy.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets

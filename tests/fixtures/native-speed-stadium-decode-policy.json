@@ -1,0 +1,347 @@
+{
+  "format": 1,
+  "baseline_commit": "0f17255",
+  "profiled_fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "timing_fields": [
+    18235,
+    18370
+  ],
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "scope": "Native headless. Timings fence GPU work at both ends and exclude image capture and browser presentation.",
+  "variants": {
+    "mip-base-decode": {
+      "exact_images": 11,
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "order": "ABBA",
+      "profile_runs": [
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/mip-base-decode-profile-0.txt",
+          "trace_sha256": "de9cb0c9eae09a6f9af8de3a164bb079b876515ed62e254aed02c3139065cb3f",
+          "decode_dispatches": 1515,
+          "decode_ms_per_field": 4.094,
+          "raster_ms_per_field": 25.454,
+          "total_gpu_ms_per_field": 32.025
+        },
+        {
+          "mode": "mip-base-decode",
+          "trace": "build/native-fps-raster/mip-base-decode-profile-1.txt",
+          "trace_sha256": "7ba4dcf40d3686b7ecd3f691898a9552a0dfb8111a2c273266628789c97938d4",
+          "decode_dispatches": 526,
+          "decode_ms_per_field": 1.338,
+          "raster_ms_per_field": 24.636,
+          "total_gpu_ms_per_field": 28.33
+        },
+        {
+          "mode": "mip-base-decode",
+          "trace": "build/native-fps-raster/mip-base-decode-profile-2.txt",
+          "trace_sha256": "0c7c8df05496bf1a19d65dd792a2b053050a17d550b0fc18543844f78e88e853",
+          "decode_dispatches": 526,
+          "decode_ms_per_field": 2.193,
+          "raster_ms_per_field": 24.777,
+          "total_gpu_ms_per_field": 30.081
+        },
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/mip-base-decode-profile-3.txt",
+          "trace_sha256": "0ac778971636697f8d25552ffa1e72bcceafd83dc89a198f8ccf43c18ec6bdb5",
+          "decode_dispatches": 1515,
+          "decode_ms_per_field": 4.385,
+          "raster_ms_per_field": 24.526,
+          "total_gpu_ms_per_field": 31.632
+        }
+      ]
+    },
+    "mip-base-spare": {
+      "exact_images": 11,
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "order": "ABBA",
+      "profile_runs": [
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/mip-base-spare-profile-0.txt",
+          "trace_sha256": "aad2972b092bfd9c9cdf2711597d2cfa68a0057db442947f6e1d56f71ead0b56",
+          "decode_dispatches": 1515,
+          "decode_ms_per_field": 6.929,
+          "raster_ms_per_field": 26.711,
+          "total_gpu_ms_per_field": 37.295
+        },
+        {
+          "mode": "mip-base-spare",
+          "trace": "build/native-fps-raster/mip-base-spare-profile-1.txt",
+          "trace_sha256": "141c81a6572b7539cf9a9282f6db0fed3e957c49ca8fd2a33c8d45370219937e",
+          "decode_dispatches": 526,
+          "decode_ms_per_field": 1.843,
+          "raster_ms_per_field": 25.541,
+          "total_gpu_ms_per_field": 30.722
+        },
+        {
+          "mode": "mip-base-spare",
+          "trace": "build/native-fps-raster/mip-base-spare-profile-2.txt",
+          "trace_sha256": "7c045f1bc913be48a51cffb997dbb7ead9c36f198e718498878db85458136161",
+          "decode_dispatches": 526,
+          "decode_ms_per_field": 2.856,
+          "raster_ms_per_field": 25.262,
+          "total_gpu_ms_per_field": 31.507
+        },
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/mip-base-spare-profile-3.txt",
+          "trace_sha256": "142bb52e8b9017c199ad9628882c4f128497d134208cda83e76fa21721ed2e56",
+          "decode_dispatches": 1515,
+          "decode_ms_per_field": 3.666,
+          "raster_ms_per_field": 23.867,
+          "total_gpu_ms_per_field": 29.891
+        }
+      ]
+    },
+    "mip-base-quota": {
+      "exact_images": 11,
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "order": "ABBA",
+      "profile_runs": [
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/mip-base-quota-profile-0.txt",
+          "trace_sha256": "59246595d370ea52af9bb6c282ddb6588e255b243cd1db8250cf3bb5d20d7e6d",
+          "decode_dispatches": 1515,
+          "decode_ms_per_field": 3.612,
+          "raster_ms_per_field": 23.826,
+          "total_gpu_ms_per_field": 30.706
+        },
+        {
+          "mode": "mip-base-quota",
+          "trace": "build/native-fps-raster/mip-base-quota-profile-1.txt",
+          "trace_sha256": "ecf199cbc50cf00b28eef074c90451f9680ab45beb0d4313a7afd39c0a0065b4",
+          "decode_dispatches": 1580,
+          "decode_ms_per_field": 3.266,
+          "raster_ms_per_field": 23.415,
+          "total_gpu_ms_per_field": 29.024
+        },
+        {
+          "mode": "mip-base-quota",
+          "trace": "build/native-fps-raster/mip-base-quota-profile-2.txt",
+          "trace_sha256": "a2d24ee349d19740baab663f048040ae2d8f307ca6249cf55a12ed593e0eaac8",
+          "decode_dispatches": 1580,
+          "decode_ms_per_field": 3.149,
+          "raster_ms_per_field": 23.478,
+          "total_gpu_ms_per_field": 28.873
+        },
+        {
+          "mode": "control",
+          "trace": "build/native-fps-raster/mip-base-quota-profile-3.txt",
+          "trace_sha256": "e5bb26e7eb0f3f8815316cc2783a23abad79f9d96ab8de003e54498410f3f5ab",
+          "decode_dispatches": 1515,
+          "decode_ms_per_field": 2.718,
+          "raster_ms_per_field": 23.27,
+          "total_gpu_ms_per_field": 28.192
+        }
+      ]
+    }
+  },
+  "timings": {
+    "policy": {
+      "order": [
+        "control",
+        "base",
+        "spare",
+        "direct",
+        "direct",
+        "spare",
+        "base",
+        "control"
+      ],
+      "trials": [
+        {
+          "mode": "control",
+          "time_ms_per_field": 27.07,
+          "start_utc_epoch": 1795310341.2442298,
+          "stop_utc_epoch": 1795310349.0471418,
+          "log": "build/native-fps-raster/mip-decode-policy-time-0.log",
+          "log_sha256": "1ea2fef7e10a5fc088c3c2955f9be82ccbeb83529ccfe8977f9d4cca53b76e93"
+        },
+        {
+          "mode": "base",
+          "time_ms_per_field": 27.64,
+          "start_utc_epoch": 1795310349.050884,
+          "stop_utc_epoch": 1795310357.057599,
+          "log": "build/native-fps-raster/mip-decode-policy-time-1.log",
+          "log_sha256": "f87081f157bbf27f67dd3c471b804bc37f676e5fbdd594ce2b3a6fa381aa8d30"
+        },
+        {
+          "mode": "spare",
+          "time_ms_per_field": 26.88,
+          "start_utc_epoch": 1795310357.061103,
+          "stop_utc_epoch": 1795310364.850949,
+          "log": "build/native-fps-raster/mip-decode-policy-time-2.log",
+          "log_sha256": "4249d0177749f76dff460e20f8ecfc7d5359ed48f698923c868d179b9974aff4"
+        },
+        {
+          "mode": "direct",
+          "time_ms_per_field": 28.32,
+          "start_utc_epoch": 1795310364.8550022,
+          "stop_utc_epoch": 1795310372.794983,
+          "log": "build/native-fps-raster/mip-decode-policy-time-3.log",
+          "log_sha256": "319955716a612576e691fcd711a9eb9eda40e8343d853b0c13ce0b6600a67c16"
+        },
+        {
+          "mode": "direct",
+          "time_ms_per_field": 28.68,
+          "start_utc_epoch": 1795310372.7988591,
+          "stop_utc_epoch": 1795310380.8464441,
+          "log": "build/native-fps-raster/mip-decode-policy-time-4.log",
+          "log_sha256": "d682999c75c44c06909052424bf264adfa67ef944f3059a9922267a284971aa1"
+        },
+        {
+          "mode": "spare",
+          "time_ms_per_field": 27.01,
+          "start_utc_epoch": 1795310380.850484,
+          "stop_utc_epoch": 1795310388.6152241,
+          "log": "build/native-fps-raster/mip-decode-policy-time-5.log",
+          "log_sha256": "e8af375c3363fa79c2a6304761ac644f9c0b655715ea169ec366bbe17505f64b"
+        },
+        {
+          "mode": "base",
+          "time_ms_per_field": 27.59,
+          "start_utc_epoch": 1795310388.618589,
+          "stop_utc_epoch": 1795310396.442204,
+          "log": "build/native-fps-raster/mip-decode-policy-time-6.log",
+          "log_sha256": "94df0b6fb9f32c455160511106206f118e029188e0d8a513a7f31482ba8f33f1"
+        },
+        {
+          "mode": "control",
+          "time_ms_per_field": 30.04,
+          "start_utc_epoch": 1795310396.445416,
+          "stop_utc_epoch": 1795310404.935921,
+          "log": "build/native-fps-raster/mip-decode-policy-time-7.log",
+          "log_sha256": "72313f45a35d846cba1c1d391cd77db95b942bac8fd6035e75f08568ce0c8dcb"
+        }
+      ]
+    },
+    "batching": {
+      "order": [
+        "individual",
+        "batched",
+        "quota",
+        "quota",
+        "batched",
+        "individual"
+      ],
+      "trials": [
+        {
+          "mode": "individual",
+          "time_ms_per_field": 29.38,
+          "start_utc_epoch": 1795310459.417971,
+          "stop_utc_epoch": 1795310468.243314,
+          "log": "build/native-fps-raster/decode-current-time-0.log",
+          "log_sha256": "584d2165a36d3102f93c3322f847214e82a1e0e9a966289e8d7c4d0ed9fc1006"
+        },
+        {
+          "mode": "batched",
+          "time_ms_per_field": 29.05,
+          "start_utc_epoch": 1795310468.2479239,
+          "stop_utc_epoch": 1795310476.386744,
+          "log": "build/native-fps-raster/decode-current-time-1.log",
+          "log_sha256": "2152787e33d7c96334994cdc10654f61b83b95ac915e4bb2fefb05aba9b48989"
+        },
+        {
+          "mode": "quota",
+          "time_ms_per_field": 25.74,
+          "start_utc_epoch": 1795310476.3898041,
+          "stop_utc_epoch": 1795310484.075826,
+          "log": "build/native-fps-raster/decode-current-time-2.log",
+          "log_sha256": "24877eacce827ba8e9459f9178f8c3357dddf986b29f2823e90f4b4ecd5f2d31"
+        },
+        {
+          "mode": "quota",
+          "time_ms_per_field": 26.85,
+          "start_utc_epoch": 1795310484.079448,
+          "stop_utc_epoch": 1795310491.880521,
+          "log": "build/native-fps-raster/decode-current-time-3.log",
+          "log_sha256": "39fe48dd3b4b97fafc5334be9c8c64aa9dfc1e5fdaf9b294740711e3d01feb7f"
+        },
+        {
+          "mode": "batched",
+          "time_ms_per_field": 26.7,
+          "start_utc_epoch": 1795310491.884592,
+          "stop_utc_epoch": 1795310499.609736,
+          "log": "build/native-fps-raster/decode-current-time-4.log",
+          "log_sha256": "b3fdc82bedb06096df1b333f17027c683a77eea6d2889cab1fec02017ec38833"
+        },
+        {
+          "mode": "individual",
+          "time_ms_per_field": 27.0,
+          "start_utc_epoch": 1795310499.613436,
+          "stop_utc_epoch": 1795310507.358355,
+          "log": "build/native-fps-raster/decode-current-time-5.log",
+          "log_sha256": "4d719f67aed0abb6c40f52f591a71da9e6cd8f1ab216f4678fd9bc9246c63a1c"
+        }
+      ]
+    },
+    "quota_repeat": {
+      "order": [
+        "control",
+        "specialized",
+        "specialized",
+        "control"
+      ],
+      "trials": [
+        {
+          "mode": "control",
+          "time_ms_per_field": 27.5,
+          "start_utc_epoch": 1795310542.863559,
+          "stop_utc_epoch": 1795310550.9235158,
+          "log": "build/native-fps-raster/mip-quota-repeat-time-0.log",
+          "log_sha256": "50c6bb9799780c67c515416c431efec40000df1966cb42001aa4fdf49425a03d"
+        },
+        {
+          "mode": "specialized",
+          "time_ms_per_field": 27.41,
+          "start_utc_epoch": 1795310550.9280581,
+          "stop_utc_epoch": 1795310558.947592,
+          "log": "build/native-fps-raster/mip-quota-repeat-time-1.log",
+          "log_sha256": "ef9b1b34fc7d99e023cf06e20152c3838c2a75d22295b253570df6545b9003cb"
+        },
+        {
+          "mode": "specialized",
+          "time_ms_per_field": 27.48,
+          "start_utc_epoch": 1795310558.951276,
+          "stop_utc_epoch": 1795310566.8344269,
+          "log": "build/native-fps-raster/mip-quota-repeat-time-2.log",
+          "log_sha256": "ca8cede78b8d87d60db80aa5d8cd94c499b0d6942529d0c40233608fc1d49449"
+        },
+        {
+          "mode": "control",
+          "time_ms_per_field": 29.38,
+          "start_utc_epoch": 1795310566.838955,
+          "stop_utc_epoch": 1795310575.200126,
+          "log": "build/native-fps-raster/mip-quota-repeat-time-3.log",
+          "log_sha256": "5dfef98fa68de9a5f8acccbcd4a0b515ebdede01ca1563078f4648d84064efe5"
+        }
+      ]
+    }
+  },
+  "sleep_events_between_runs": [],
+  "decode_capture_modes": {
+    "individual": {
+      "dispatches": 111627,
+      "exact_images": 11
+    },
+    "batched": {
+      "dispatches": 19900,
+      "exact_images": 11
+    },
+    "direct": {
+      "dispatches": 0,
+      "exact_images": 11
+    }
+  },
+  "decode_capture_report_sha256": "6718b3defe39cad2181532fbe2fa9e03a5f198ad39c8ae8a6a7cbcd25dee7bbf",
+  "decision": "Keep the current decode policy. The same-binary native batching gain is about 0.3 ms and the reserved mip cache did not reproduce its best result. Browser batching A/B remains pending."
+}
