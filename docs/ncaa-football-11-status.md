@@ -272,6 +272,19 @@ and recalculating only mip buffer location and pitch measures
 variant qualifies for promotion. Evidence:
 `tests/fixtures/native-speed-stadium-mip-sampling.json`.
 
+## Raster bounds experiments
+
+Two private variants preserve all eleven stadium replay images. One packs
+the existing horizontal and vertical bounds checks into integer operations.
+The other also uploads a contiguous bounds array and delays loading shader
+state until after the bounds test. Six serial native profiles, ordered
+control, compact, packed, packed, compact, control, show the same dispatch
+counts. Raster time per field is **22.67–25.24 ms** in the controls,
+**23.06–23.12 ms** with only the packed check and **23.66–23.75 ms**
+with the compact array. Neither exceeds the faster control, and the compact
+array adds upload bytes. Production retains the existing bounds path.
+Evidence: `tests/fixtures/native-speed-stadium-raster-bounds.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets

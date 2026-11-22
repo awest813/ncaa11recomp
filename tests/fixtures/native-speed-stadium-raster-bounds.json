@@ -1,0 +1,120 @@
+{
+  "format": 1,
+  "commit": "b53dcd3",
+  "scope": "Native GPU dispatch timestamps on the same stadium replay. Browser, CPU upload cost and full-frame elapsed play time are separate.",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "profiled_fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "runs": [
+    {
+      "mode": "control",
+      "trace": "build/native-fps-raster/raster-bounds-profile-0.txt",
+      "trace_sha256": "4512efce61423c8996c8707142db6ff48978ad1ed4b56e0eb4aa39577701bcce",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 25.236,
+      "mean_total_ms": 31.788,
+      "mean_largest_batch_ms": 7.353
+    },
+    {
+      "mode": "compact",
+      "trace": "build/native-fps-raster/raster-bounds-profile-1.txt",
+      "trace_sha256": "c40197babf2d3357ba492e22e7d67d8b2f8281f939639cc3ae8cd4ad662e52ec",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 23.656,
+      "mean_total_ms": 28.805,
+      "mean_largest_batch_ms": 7.222
+    },
+    {
+      "mode": "packed",
+      "trace": "build/native-fps-raster/raster-bounds-profile-2.txt",
+      "trace_sha256": "1108454772b0daccd9abefa509e2645862aec2d745bbd4256de4e06197513af5",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 23.119,
+      "mean_total_ms": 28.361,
+      "mean_largest_batch_ms": 6.768
+    },
+    {
+      "mode": "packed",
+      "trace": "build/native-fps-raster/raster-bounds-profile-3.txt",
+      "trace_sha256": "483cc841d568374b7c5f4a355fbdeab3a1b7bc79f21b7636dec3650414a6bfbb",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 23.064,
+      "mean_total_ms": 28.201,
+      "mean_largest_batch_ms": 6.71
+    },
+    {
+      "mode": "compact",
+      "trace": "build/native-fps-raster/raster-bounds-profile-4.txt",
+      "trace_sha256": "4d504afbbbc3eb20d6e6400a33f576972adb92fc47e9e8bbb804244f53009b0d",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 23.747,
+      "mean_total_ms": 28.216,
+      "mean_largest_batch_ms": 7.141
+    },
+    {
+      "mode": "control",
+      "trace": "build/native-fps-raster/raster-bounds-profile-5.txt",
+      "trace_sha256": "de8cd6a10fa4293b4c8ba6e6896ce2a2dbff0a1274290e62f8204865f66f8204",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "mean_raster_ms": 22.67,
+      "mean_total_ms": 27.13,
+      "mean_largest_batch_ms": 6.482
+    }
+  ],
+  "variants": {
+    "compact": {
+      "exact_images": 11,
+      "capture_report": "build/native-fps-raster/raster-compact-bounds-equivalence.json",
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "shader_sha256": "fc87e81ddc4a14287ee616945a270aa5aa4e6ba9b49b5cd14159861eee597261"
+    },
+    "packed": {
+      "exact_images": 11,
+      "capture_report": "build/native-fps-raster/raster-packed-test-equivalence.json",
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+      "shader_sha256": "d504d583d36e889ea9243da75674fdf5d89b11554326a516bd1aea6283bdd3b9"
+    }
+  },
+  "decision": "Keep both experiments private. Neither beats the faster control, and the compact list duplicates bounds uploads."
+}
