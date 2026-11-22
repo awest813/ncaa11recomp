@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "baseline_commit": "a7a723d",
+  "scope": "Native per-dispatch GPU timestamp profiles. Browser FPS unverified.",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "variants": {
+    "mip-level-zero": {
+      "order": "ABBA",
+      "trials": [
+        {
+          "trace": "build/native-fps-raster/mip-level-zero-profile-0.txt",
+          "sha256": "93f52f811c81c520cdf72e73b85c0c3b63baeb0ffc18e009bba25ca5312577b3",
+          "raster_ms_per_field": 32.427,
+          "total_ms_per_field": 37.708,
+          "largest_batch_ms_per_field": 7.484
+        },
+        {
+          "trace": "build/native-fps-raster/mip-level-zero-profile-1.txt",
+          "sha256": "bd4f2ec74a549f48c8efebf7f451275ccc21bd5bcab4c250f33e625fe9c60150",
+          "raster_ms_per_field": 36.366,
+          "total_ms_per_field": 42.298,
+          "largest_batch_ms_per_field": 8.408
+        },
+        {
+          "trace": "build/native-fps-raster/mip-level-zero-profile-2.txt",
+          "sha256": "b2fab808730250ae9c48fc028bcbcb7c4ee1defb3408f5e412b00f61178189b4",
+          "raster_ms_per_field": 34.792,
+          "total_ms_per_field": 41.077,
+          "largest_batch_ms_per_field": 9.347
+        },
+        {
+          "trace": "build/native-fps-raster/mip-level-zero-profile-3.txt",
+          "sha256": "1cae7e118a5b82b4b3bcc5fc7dc0cea13b3a39742944422c223dad780da2ce2a",
+          "raster_ms_per_field": 23.016,
+          "total_ms_per_field": 27.362,
+          "largest_batch_ms_per_field": 6.86
+        }
+      ],
+      "exact_images": 11,
+      "capture_report": "build/native-fps-raster/mip-level-zero-equivalence.json",
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea"
+    },
+    "mip-layout-reuse": {
+      "order": "ABBA",
+      "trials": [
+        {
+          "trace": "build/native-fps-raster/mip-layout-reuse-profile-0.txt",
+          "sha256": "d587ef5a19a28495102fb3bae200977ebf3aabd3a4aae535687efa4567f5a1c1",
+          "raster_ms_per_field": 30.506,
+          "total_ms_per_field": 35.851,
+          "largest_batch_ms_per_field": 7.302
+        },
+        {
+          "trace": "build/native-fps-raster/mip-layout-reuse-profile-1.txt",
+          "sha256": "2e8f1fe15dc67cd80abe20b8c50c4a649c7f1ee67f0108dfa0ba7bffbd6e5f0f",
+          "raster_ms_per_field": 29.951,
+          "total_ms_per_field": 35.487,
+          "largest_batch_ms_per_field": 7.294
+        },
+        {
+          "trace": "build/native-fps-raster/mip-layout-reuse-profile-2.txt",
+          "sha256": "27027eaf970b3e823913eb92a7fda4d9126caf807f29aa70ed311f735f2c915b",
+          "raster_ms_per_field": 29.038,
+          "total_ms_per_field": 35.021,
+          "largest_batch_ms_per_field": 7.609
+        },
+        {
+          "trace": "build/native-fps-raster/mip-layout-reuse-profile-3.txt",
+          "sha256": "ff60402da807b586960fabab2c69e43735b2f028db5d13b46c6cbf062bb676fb",
+          "raster_ms_per_field": 22.426,
+          "total_ms_per_field": 26.648,
+          "largest_batch_ms_per_field": 6.549
+        }
+      ],
+      "exact_images": 11,
+      "capture_report": "build/native-fps-raster/mip-layout-reuse-equivalence.json",
+      "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea"
+    }
+  },
+  "decision": "Keep the current sampler. Level-zero early return regressed both samples and layout reuse did not improve on the faster control."
+}

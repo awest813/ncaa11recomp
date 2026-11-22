@@ -261,6 +261,17 @@ and uses a private card copy. This confirms parity with the existing
 native captures. The independent rendering gate and live browser speed
 remain open. Evidence: `tests/fixtures/native-speed-stadium-bilinear-conversion.json`.
 
+## Mip sampling experiments
+
+Two follow-up shaders preserve all eleven saved stadium images. Passing
+the filter choice separately and returning early at level zero increases
+raster time to 34.79–36.37 ms per field in the five-field GPU profile,
+versus 23.02–32.43 ms in the controls. Reusing the base texture format
+and recalculating only mip buffer location and pitch measures
+29.04–29.95 ms, within the control range of 22.43–30.51 ms. Neither
+variant qualifies for promotion. Evidence:
+`tests/fixtures/native-speed-stadium-mip-sampling.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
