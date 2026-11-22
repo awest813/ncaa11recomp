@@ -285,6 +285,23 @@ with the compact array. Neither exceeds the faster control, and the compact
 array adds upload bytes. Production retains the existing bounds path.
 Evidence: `tests/fixtures/native-speed-stadium-raster-bounds.json`.
 
+## Grouped conversion browser build and palette experiment
+
+The grouped bilinear conversion has a verified private ISO-only bundle at
+`build/native-fps-raster/deploy-bilinear-convert`. All nine manifest entries,
+gzip round trips, emitted launcher recovery, WASM MIME type and isolation
+headers passed verification. The loopback server excludes private disc,
+card, executable and snapshot paths. Live browser timing is pending.
+
+A separate shader prototype carries palette entries in the invocation that
+owns them across consecutive CLUT loads, removing the internal barriers.
+It matches 17,408 entries against the CPU reference across 34 sequences
+and matches eleven saved stadium images and ten cold ISO replay images.
+Palette time averages 1.93–2.11 ms per field in its two runs, versus
+2.10–2.14 ms in the controls. Total GPU time increases in both runs, so
+the prototype remains private. Evidence:
+`tests/fixtures/web-bilinear-conversion-and-clut-audit.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets

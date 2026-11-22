@@ -1,0 +1,120 @@
+{
+  "format": 1,
+  "baseline_commit": "3122e6d",
+  "browser_build": {
+    "scope": "Private ISO-only build containing the committed grouped bilinear conversion.",
+    "stage": "build/native-fps-raster/web-bilinear-convert-retry",
+    "bundle": "build/native-fps-raster/deploy-bilinear-convert",
+    "baseline_wasm": {
+      "bytes": 33726590,
+      "sha256": "d865215e5139cdebeef571e049c20e62e5ecba9b6ff7fe8409b0792ffba3f0c4"
+    },
+    "artifacts": {
+      "ps2web.html": {
+        "bytes": 71389,
+        "sha256": "f5e10383c5e9a0e07e47bd0900debe901b82fce1295f611438ee56b0a6d4b4ef"
+      },
+      "ps2web.js": {
+        "bytes": 154294,
+        "sha256": "9c7e96955817aa721313e885957e9bce29bd4a826c7375c6867a17f77be46749"
+      },
+      "ps2web.wasm": {
+        "bytes": 33728782,
+        "sha256": "782a371cd0faa05d73e5de213bbd94d7441b386aee4afcdca8ddf7ee9906a355"
+      },
+      "ps2web.data": {
+        "bytes": 161,
+        "sha256": "f3a22bbe5cdfd0571431d5972941fd65814a140cb1145e502d887a5494ef0a54"
+      }
+    },
+    "emitted_html_runtime_test": "passed",
+    "release_manifest_files_verified": 9,
+    "browser_performance": "pending",
+    "gzip_roundtrips": true,
+    "loopback_http_verified": true
+  },
+  "palette_experiment": {
+    "scope": "Native GPU timestamps, with one timed compute pass per dispatch and no browser presentation.",
+    "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+    "fields": [
+      18264,
+      18265,
+      18266,
+      18267,
+      18268
+    ],
+    "order": "ABBA",
+    "trials": [
+      {
+        "mode": "original",
+        "trace": "build/native-fps-raster/clut-lane-owned-profile-0.txt",
+        "trace_sha256": "bcc1de028388a9a39159d6ccc05e73088dcb5461652a800f291e15dc6c414b72",
+        "dispatches": {
+          "upload": 35,
+          "load_clut": 90,
+          "decode": 1515,
+          "raster": 95,
+          "snapshot": 15
+        },
+        "clut_ms_per_field": 2.138,
+        "raster_ms_per_field": 23.067,
+        "total_ms_per_field": 29.918
+      },
+      {
+        "mode": "per-lane",
+        "trace": "build/native-fps-raster/clut-lane-owned-profile-1.txt",
+        "trace_sha256": "9ed9bb4feae3efae31af8a07770cbc46c27c6e34a9f90d56874cd6939b17472e",
+        "dispatches": {
+          "upload": 35,
+          "load_clut": 90,
+          "decode": 1515,
+          "raster": 95,
+          "snapshot": 15
+        },
+        "clut_ms_per_field": 1.933,
+        "raster_ms_per_field": 26.985,
+        "total_ms_per_field": 34.661
+      },
+      {
+        "mode": "per-lane",
+        "trace": "build/native-fps-raster/clut-lane-owned-profile-2.txt",
+        "trace_sha256": "2bda6d83bf2929006a79726c8690dcdaf65b3c0279d467c92f14afc1d8887b96",
+        "dispatches": {
+          "upload": 35,
+          "load_clut": 90,
+          "decode": 1515,
+          "raster": 95,
+          "snapshot": 15
+        },
+        "clut_ms_per_field": 2.113,
+        "raster_ms_per_field": 27.544,
+        "total_ms_per_field": 37.179
+      },
+      {
+        "mode": "original",
+        "trace": "build/native-fps-raster/clut-lane-owned-profile-3.txt",
+        "trace_sha256": "f115079f9f8f8a6ea12d57f17b42454e0fc47a701cdcdb42b64131208c559e83",
+        "dispatches": {
+          "upload": 35,
+          "load_clut": 90,
+          "decode": 1515,
+          "raster": 95,
+          "snapshot": 15
+        },
+        "clut_ms_per_field": 2.096,
+        "raster_ms_per_field": 24.082,
+        "total_ms_per_field": 30.633
+      }
+    ],
+    "shader_sha256": "cdc5456d2b29fdc234456d0dd561701a50a4c60f1e83b25f2b3e2258b5b9de43",
+    "reference_check": {
+      "sequences": 34,
+      "entries_per_implementation": 17408,
+      "source_sha256": "cab9be510f6fd43ca8a7044a2890804b77c6cb32dfe14ba5c7449fa71116e8f4"
+    },
+    "exact_saved_stadium_frames": 11,
+    "exact_cold_iso_frames": 10,
+    "cold_report_sha256": "0a153ef91e4d0ffe579e639be2ea05027f81aff2679f659f58b0e8ab18ba6ff9",
+    "decision": "Retain the existing CLUT update shader. Palette time overlaps and measured total GPU work increases in both trials."
+  }
+}
