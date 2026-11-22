@@ -336,6 +336,24 @@ Direct-only sampling takes 28.32–28.68 ms. These are native results, and the
 browser dispatch savings still need live measurement. Evidence:
 `tests/fixtures/native-speed-stadium-decode-policy.json`.
 
+## Raster target address reuse
+
+The raster shader computes framebuffer and depth addresses once per pixel
+invocation. Those layouts are fixed by the host batch key. Fragment reads,
+writes, blend formulas and draw order retain their existing behavior. The
+in-place swizzle table check found that all interior bilinear footprints
+use four separate words, so shared texel word loads were dropped as a candidate.
+
+An ABBA comparison over the 135-field stadium slowdown reduces completed-GPU
+native time from **29.28 ms to 24.93 ms per field** on average. The five-field
+instrumented raster profile drops from 24.90–26.67 ms to 19.82–20.24 ms per
+field. Eleven stadium captures and ten captures from the cold 9,000-field
+ISO replay match byte for byte. All 15 graphics checks pass. A regression
+also exercises layout changes at scales 1×, 2× and 3× and catches removal
+of pitch from the batch key. Sustained native-speed browser playback
+remains unverified. Evidence:
+`tests/fixtures/native-speed-stadium-target-address-reuse.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets

@@ -1371,6 +1371,8 @@ void draw(const State &st, const Vertex *v, int count) {
         cache.clut = g_clut_slot;
         const std::uint32_t *w = cache.setup;
         cache.flags = make_setup(st, attr, cache.setup);
+        // The raster shader uses the first setup's target layouts for the
+        // entire batch. A change to either base, pitch or format must flush it.
         cache.key = static_cast<std::uint64_t>(w[1]) | (static_cast<std::uint64_t>(w[2]) << 14) | (static_cast<std::uint64_t>(w[3]) << 20) |
                     (static_cast<std::uint64_t>(w[5]) << 26) | (static_cast<std::uint64_t>(w[6]) << 40);
         if (cache.flags & 2u) {

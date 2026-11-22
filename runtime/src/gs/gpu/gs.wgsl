@@ -415,12 +415,8 @@ fn display(@builtin(global_invocation_id) gid: vec3<u32>) {
 
 struct Setup {
     flags: u32,
-    fbp: u32,
-    fbw: u32,
     fpsm: u32,
     fbmsk: u32,
-    zbp: u32,
-    zpsm: u32,
     modes: u32,
     aref: u32,
     fix: u32,
@@ -448,8 +444,6 @@ struct Setup {
     base: u32,
     mip: u32,
     tf: Fmt,
-    ff: Fmt,
-    zf: Fmt,
 }
 
 const F_IIP: u32 = 1u;
@@ -474,12 +468,8 @@ fn load_setup(at: u32) -> Setup {
     s.base = at;
     s.mip = data[at + 31u];
     s.flags = data[at];
-    s.fbp = data[at + 1u];
-    s.fbw = data[at + 2u];
     s.fpsm = data[at + 3u];
     s.fbmsk = data[at + 4u];
-    s.zbp = data[at + 5u];
-    s.zpsm = data[at + 6u];
     s.modes = data[at + 7u];
     s.aref = data[at + 8u];
     s.fix = data[at + 9u];
@@ -505,8 +495,6 @@ fn load_setup(at: u32) -> Setup {
     s.zmax = data[at + 23u];
     s.dec = data[at + 24u];
     s.tf = fmt_of(s.tpsm, s.tbp, s.tbw);
-    s.ff = fmt_of(s.fpsm, s.fbp, s.fbw);
-    s.zf = fmt_of(s.zpsm, s.zbp, s.fbw);
     return s;
 }
 
@@ -841,6 +829,9 @@ struct Attr {
     lod_q: f32,
 }
 
+var<private> raster_color: Loc;
+var<private> raster_depth: Loc;
+
 fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
     if (x < s.scax0 || x > s.scax1 || y < s.scay0 || y > s.scay1) {
         return;
@@ -852,11 +843,9 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
     if (scanmsk == 3u && (y & 1) != 0) {
         return;
     }
-    let ux = u32(x);
-    let uy = u32(y);
     let z = min(at.z, s.zmax);
-    let fl = addr(s.ff, ux, uy);
-    var zl = Loc(0u, 0u, 0u);
+    let fl = raster_color;
+    let zl = raster_depth;
 
     var dst = 0u;
     var have_dst = false;
@@ -874,7 +863,6 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
         if (ztst == 0u) {
             return;
         }
-        zl = addr(s.zf, ux, uy);
         if (ztst != 1u) {
             let old = load_at(zl, k) & s.zmax;
             if ((ztst == 2u && z < old) || (ztst == 3u && z <= old)) {
@@ -1299,6 +1287,10 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
     let lists = prm(4u);
     let prims = prm(1u);
     let setups = prm(2u);
+    // The host batch key holds both framebuffer and depth layouts fixed.
+    let pitch = data[setups + 2u];
+    raster_color = addr(fmt_of(data[setups + 3u], data[setups + 1u], pitch), u32(x), u32(y));
+    raster_depth = addr(fmt_of(data[setups + 6u], data[setups + 5u], pitch), u32(x), u32(y));
     snapshot_lo = prm(5u);
     snapshot_hi = prm(6u);
     snapshot_stride = max(prm(7u), 1u);

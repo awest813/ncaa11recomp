@@ -92,5 +92,40 @@ int main() {
         }
         ++cases;
     }
-    std::printf("%u GPU/reference depth, destination-alpha, alpha-failure and clipped-setup scenes passed\n", cases);
+    // Change one target key field at a time without a host flush. The Y
+    // coordinates span multiple GS pages so pitch changes move the writes.
+    std::memset(memory(), 0, kMemorySize);
+    raster::reset();
+    gpu::write_state(initial, 1, clut);
+    State s{};
+    s.prim = 6; s.prmodecont = 1; s.colclamp = 1;
+    auto &c = s.ctx[0];
+    c.scissor = (127ull << 16) | (127ull << 48);
+    c.test = (1u << 16) | (2u << 17);
+    const std::array<std::uint64_t, 6> frames{
+        1ull << 16, 2ull << 16, (2ull << 16) | (2ull << 24),
+        10ull | (2ull << 16) | (2ull << 24),
+        10ull | (2ull << 16) | (2ull << 24),
+        10ull | (2ull << 16) | (2ull << 24),
+    };
+    const std::array<std::uint64_t, 6> depths{64, 64, 64, 64, 96, 96ull | (2ull << 24)};
+    for (unsigned i = 0; i < frames.size(); ++i) {
+        c.frame = frames[i];
+        c.zbuf = depths[i];
+        std::array<Vertex, 2> v{};
+        for (auto &p : v) { p.z = 100 + i; p.r = 32 + i * 24; p.g = 64; p.b = 96; p.a = 128; p.q = 1; }
+        v[0].x = 4 * 16; v[0].y = 67 * 16;
+        v[1].x = 12 * 16; v[1].y = 77 * 16;
+        ++g_setup_generation;
+        raster::draw(s, v.data(), 2);
+        gpu::draw(s, v.data(), 2);
+    }
+    gpu::flush();
+    gpu::download(actual.data());
+    if (!std::equal(actual.begin(), actual.end(), memory())) {
+        std::fprintf(stderr, "GPU/reference mismatch after framebuffer or depth layout changes\n");
+        return 1;
+    }
+    ++cases;
+    std::printf("%u GPU/reference depth, alpha, clipped-setup and target-layout scenes passed\n", cases);
 }

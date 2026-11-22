@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "baseline_commit": "0b3fe21",
+  "description": "Reuse color and depth addresses per raster invocation without caching target values.",
+  "shader_sha256": "f6289c9d9950131c1c67080a703ed503ea957ffe9a2c4ae607c42f6a42ce8665",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "profiled_fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "profile_order": "ABBA",
+  "profiles": [
+    {
+      "mode": "control",
+      "trace": "build/native-fps-raster/raster-target-addresses-profile-0.txt",
+      "trace_sha256": "352b5a37b36c86225b201758ec20a4c5c23262ea84b043c4083154e94da9078e",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "raster_ms_per_field": 24.896,
+      "largest_batch_ms_per_field": 7.58,
+      "total_gpu_ms_per_field": 33.714
+    },
+    {
+      "mode": "address reuse",
+      "trace": "build/native-fps-raster/raster-target-addresses-profile-1.txt",
+      "trace_sha256": "7d7186002a912bb8e6ccacfe8cab70d44c09cb43ae820afbcd09b4d186c7fc0b",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "raster_ms_per_field": 20.242,
+      "largest_batch_ms_per_field": 5.958,
+      "total_gpu_ms_per_field": 25.943
+    },
+    {
+      "mode": "address reuse",
+      "trace": "build/native-fps-raster/raster-target-addresses-profile-2.txt",
+      "trace_sha256": "1b282bf5bc129dd841ed03869b14b79e8ce408481f883655cc67998b9751ddd6",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "raster_ms_per_field": 19.817,
+      "largest_batch_ms_per_field": 5.499,
+      "total_gpu_ms_per_field": 26.401
+    },
+    {
+      "mode": "control",
+      "trace": "build/native-fps-raster/raster-target-addresses-profile-3.txt",
+      "trace_sha256": "3bdffe849b5b7909a019f90ab1e55ad4c7dba54542ae6603742eb5fb50c363b7",
+      "dispatches": {
+        "upload": 35,
+        "load_clut": 90,
+        "decode": 1515,
+        "raster": 95,
+        "snapshot": 15
+      },
+      "raster_ms_per_field": 26.669,
+      "largest_batch_ms_per_field": 7.868,
+      "total_gpu_ms_per_field": 35.045
+    }
+  ],
+  "completed_gpu_fields": [
+    18235,
+    18370
+  ],
+  "completed_gpu_trials": [
+    {
+      "mode": "control",
+      "time_ms_per_field": 29.09,
+      "start_utc_epoch": 1795310715.0692449,
+      "stop_utc_epoch": 1795310723.151432,
+      "log": "build/native-fps-raster/raster-target-addresses-time-0.log",
+      "log_sha256": "16e73d25074ce635de272a22c84715160839cdc041c0520e76f36376012f8032"
+    },
+    {
+      "mode": "specialized",
+      "time_ms_per_field": 24.48,
+      "start_utc_epoch": 1795310723.155597,
+      "stop_utc_epoch": 1795310730.539145,
+      "log": "build/native-fps-raster/raster-target-addresses-time-1.log",
+      "log_sha256": "fd0d3cc000c83e048768fd00168358123bce00bdc3f0d3224450a97c260aa6a8"
+    },
+    {
+      "mode": "specialized",
+      "time_ms_per_field": 25.38,
+      "start_utc_epoch": 1795310730.542929,
+      "stop_utc_epoch": 1795310738.0547562,
+      "log": "build/native-fps-raster/raster-target-addresses-time-2.log",
+      "log_sha256": "a5adde4121f36b2e5beb76f56e55b1eebb02513bb8ad72ae4475a9bd50f0a875"
+    },
+    {
+      "mode": "control",
+      "time_ms_per_field": 29.46,
+      "start_utc_epoch": 1795310738.058183,
+      "stop_utc_epoch": 1795310746.431253,
+      "log": "build/native-fps-raster/raster-target-addresses-time-3.log",
+      "log_sha256": "0205e710f604d557a71277693a699930117b5190550587630aa9981df8a728ce"
+    }
+  ],
+  "control_ms_per_field": 29.275,
+  "candidate_ms_per_field": 24.93,
+  "reduction_percent": 14.84,
+  "host_sleep_events_during_timing": [],
+  "verification": {
+    "graphics_cases": 15,
+    "graphics_report_sha256": "08f8af8e67ac0f504aef5ebe3c61ba40d7738eb3e97ae9e2c29d9c5c9cec7c85",
+    "exact_stadium_images": 11,
+    "stadium_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+    "cold_iso_fields": 9000,
+    "exact_cold_iso_images": 10,
+    "cold_report_sha256": "e2606bb5a02b961518b1a4a13a4a65b65de9c2eb624b65934c3c61983b5bf4ea",
+    "layout_regression_passed_scales": [
+      1,
+      2,
+      3
+    ],
+    "omit_pitch_negative_control": "fails the target-layout case",
+    "omit_pitch_log_sha256": "f44dab2bacdf7b953b0cc043175e7b6fa7d1af97065255545c165045e61fef44"
+  },
+  "browser_fps": "unverified"
+}
