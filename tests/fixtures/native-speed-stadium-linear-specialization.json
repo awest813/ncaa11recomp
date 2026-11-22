@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "baseline_commit": "02a7faf",
+  "scope": "Native headless. Per-dispatch profile and separate GPU-complete replay windows without image captures.",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "shader_sha256": "a2f108375324f40de633355b0db63530efb440740e114994ed4086e2998bd953",
+  "selection_rule": "All textured setups have bilinear magnification and, when applicable, bilinear minification. Mixed filtering stays on the generic path.",
+  "profiled_fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "profile_order": "ABBA",
+  "gpu_trials": [
+    {
+      "mode": "control",
+      "trace": "build/native-fps-raster/linear-batch-profile-0.txt",
+      "trace_sha256": "18a277d138157eaa12e6a08ed1dd6357b307f5b2e3f8ea342a9040873dfc6b63",
+      "specialized_dispatches": 0,
+      "total_raster_dispatches": 95,
+      "raster_ms_per_field": 27.97,
+      "largest_batch_ms_per_field": 7.543,
+      "total_gpu_ms_per_field": 36.786
+    },
+    {
+      "mode": "specialized",
+      "trace": "build/native-fps-raster/linear-batch-profile-1.txt",
+      "trace_sha256": "cfedd25b3645dca77d69b30e800ca2f6df4d0f572f731c9e4b7d247c9ceb073c",
+      "specialized_dispatches": 95,
+      "total_raster_dispatches": 95,
+      "raster_ms_per_field": 25.074,
+      "largest_batch_ms_per_field": 7.256,
+      "total_gpu_ms_per_field": 32.445
+    },
+    {
+      "mode": "specialized",
+      "trace": "build/native-fps-raster/linear-batch-profile-2.txt",
+      "trace_sha256": "e0389fcb87a6d2eb0e15c6c25c2452e4b52beb8be86b401ab3a8c94dd6d9ada6",
+      "specialized_dispatches": 95,
+      "total_raster_dispatches": 95,
+      "raster_ms_per_field": 26.001,
+      "largest_batch_ms_per_field": 7.227,
+      "total_gpu_ms_per_field": 35.086
+    },
+    {
+      "mode": "control",
+      "trace": "build/native-fps-raster/linear-batch-profile-3.txt",
+      "trace_sha256": "04b2c3d57e711a07279918416147d3a7fe5daa796f95706f26618863a2383080",
+      "specialized_dispatches": 0,
+      "total_raster_dispatches": 95,
+      "raster_ms_per_field": 25.795,
+      "largest_batch_ms_per_field": 7.42,
+      "total_gpu_ms_per_field": 32.799
+    }
+  ],
+  "exact_images": 11,
+  "capture_report_sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea",
+  "timing_fields": [
+    18235,
+    18370
+  ],
+  "timing_orders": [
+    "ABBA",
+    "BAAB"
+  ],
+  "timing_trials": [
+    {
+      "mode": "control",
+      "time_ms_per_field": 30.79,
+      "start_utc_epoch": 1795310124.167375,
+      "stop_utc_epoch": 1795310132.5257092,
+      "log": "build/native-fps-raster/linear-batch-time-0.log",
+      "log_sha256": "dea0ceca79b068f894d6fec8cb449ac79cdfa35011624a93bc3b601d839abcf2"
+    },
+    {
+      "mode": "specialized",
+      "time_ms_per_field": 27.88,
+      "start_utc_epoch": 1795310132.529705,
+      "stop_utc_epoch": 1795310140.57037,
+      "log": "build/native-fps-raster/linear-batch-time-1.log",
+      "log_sha256": "824de5e2ba50594216f3d438b438749e94054fefa0db2c57b9a59f34da19f068"
+    },
+    {
+      "mode": "specialized",
+      "time_ms_per_field": 26.78,
+      "start_utc_epoch": 1795310140.5736089,
+      "stop_utc_epoch": 1795310148.3571808,
+      "log": "build/native-fps-raster/linear-batch-time-2.log",
+      "log_sha256": "adfdb960aff73aff6a8fe27bbc8601c0c83473644220ed679e0b87e4691a1bd3"
+    },
+    {
+      "mode": "control",
+      "time_ms_per_field": 27.02,
+      "start_utc_epoch": 1795310148.3607218,
+      "stop_utc_epoch": 1795310156.1908,
+      "log": "build/native-fps-raster/linear-batch-time-3.log",
+      "log_sha256": "e1d5f3f0d40ff5d22c185be2c188f7385c0549eb92d4528d513a1a1ab5f2e827"
+    },
+    {
+      "mode": "specialized",
+      "time_ms_per_field": 29.91,
+      "start_utc_epoch": 1795310163.607685,
+      "stop_utc_epoch": 1795310171.78055,
+      "log": "build/native-fps-raster/linear-batch-reverse-time-0.log",
+      "log_sha256": "7b7f4d230d6da628998234f51633de5f034674f36d74db06926b575dcd99e214"
+    },
+    {
+      "mode": "control",
+      "time_ms_per_field": 29.05,
+      "start_utc_epoch": 1795310171.78443,
+      "stop_utc_epoch": 1795310180.081919,
+      "log": "build/native-fps-raster/linear-batch-reverse-time-1.log",
+      "log_sha256": "d3c25293876b9db0c075023de876cf47b4e11f4e794456cdad086c6bc2f203cd"
+    },
+    {
+      "mode": "control",
+      "time_ms_per_field": 29.12,
+      "start_utc_epoch": 1795310180.085257,
+      "stop_utc_epoch": 1795310188.273213,
+      "log": "build/native-fps-raster/linear-batch-reverse-time-2.log",
+      "log_sha256": "7a3aef5eca7de34372ce4b368d9e7d43c7acebc7fd23dec235f0ff71b539c945"
+    },
+    {
+      "mode": "specialized",
+      "time_ms_per_field": 29.19,
+      "start_utc_epoch": 1795310188.277051,
+      "stop_utc_epoch": 1795310196.425005,
+      "log": "build/native-fps-raster/linear-batch-reverse-time-3.log",
+      "log_sha256": "9177ff7135302a987b8a92c752894d12662e437135b86dcc10612a2ee8e23870"
+    }
+  ],
+  "timing_means_ms": {
+    "control": 28.995,
+    "specialized": 28.44
+  },
+  "host_sleep_events_during_timing": [],
+  "original_ntsc_field_budget_ms": 16.683,
+  "decision": "Keep the original raster pipeline. Full-window results overlap, and reversing the trial order cancels the apparent improvement."
+}

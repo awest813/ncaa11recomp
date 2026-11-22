@@ -302,6 +302,21 @@ Palette time averages 1.93–2.11 ms per field in its two runs, versus
 the prototype remains private. Evidence:
 `tests/fixtures/web-bilinear-conversion-and-clut-audit.json`.
 
+## Bilinear-only raster specialization
+
+A private pipeline skips nearest-filter branches only when every textured
+setup guarantees bilinear sampling. All 95 raster dispatches qualify in the
+five sampled stadium fields, and all eleven replay captures match exactly.
+The largest batch is slightly faster in the instrumented profile.
+
+Two completed-GPU timing series cover fields 18,235–18,370 without image
+capture. The control spans 27.02–30.79 ms per field and the candidate spans
+26.78–29.91 ms. The first order favors the candidate, while the reverse order
+favors the control. No sleep events occur during the runs. Both remain well
+above the original NTSC budget of about 16.68 ms per field, and the specialist
+pipeline remains private. Evidence:
+`tests/fixtures/native-speed-stadium-linear-specialization.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets
