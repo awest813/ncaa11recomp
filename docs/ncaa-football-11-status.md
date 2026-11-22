@@ -244,6 +244,23 @@ field in the current controls and **43.21 and 39.63 ms** with the address
 reuse prototype. The browser bundle contains the committed coordinate
 reuse without this later experiment.
 
+## Grouped bilinear texel conversion
+
+The direct bilinear path now chooses the pixel format and palette conversion
+once for all four texels. It retains the original per-texel channel values
+and bilinear rounding. The largest stadium batch averaged **7.48–7.52 ms**
+in the controls and **6.53–6.55 ms** with grouped conversion. Full-field
+raster timing overlapped across trials. These are instrumented native
+GPU measurements.
+
+All 15 graphics checks pass. Eleven images from the saved stadium replay
+match byte for byte. A separate cold ISO boot runs the same 9,000-field
+controller-to-exhibition route and matches all ten existing native images,
+including fields 3,600 and 5,400. The run has no compiled dispatch misses
+and uses a private card copy. This confirms parity with the existing
+native captures. The independent rendering gate and live browser speed
+remain open. Evidence: `tests/fixtures/native-speed-stadium-bilinear-conversion.json`.
+
 ## Current GPU coordinate correction
 
 A saved-view controller-screen study now compares the same original packets

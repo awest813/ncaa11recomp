@@ -621,6 +621,53 @@ fn convert(s: Setup, raw: u32) -> u32 {
     }
 }
 
+fn expand16_quad(raw: vec4<u32>, s: Setup) -> vec4<u32> {
+    let rgb = ((raw & vec4<u32>(0x001Fu)) << vec4<u32>(3u)) |
+              ((raw & vec4<u32>(0x03E0u)) << vec4<u32>(6u)) |
+              ((raw & vec4<u32>(0x7C00u)) << vec4<u32>(9u));
+    var alpha = vec4<u32>(s.ta0);
+    if (has(s, F_AEM)) {
+        alpha = select(alpha, vec4<u32>(0u), (raw & vec4<u32>(0x7FFFu)) == vec4<u32>(0u));
+    }
+    alpha = select(alpha, vec4<u32>(s.ta1), (raw & vec4<u32>(0x8000u)) != vec4<u32>(0u));
+    return rgb | (alpha << vec4<u32>(24u));
+}
+
+fn palette_quad(s: Setup, indices: vec4<u32>) -> vec4<u32> {
+    let at = vec4<u32>(s.clut * CLUT_ENTRIES) + indices;
+    let colors = vec4<u32>(clut[at.x], clut[at.y], clut[at.z], clut[at.w]);
+    if (s.cpsm == PSMCT32 || s.cpsm == PSMCT24) {
+        return colors;
+    }
+    return expand16_quad(colors, s);
+}
+
+fn convert_quad(s: Setup, raw: vec4<u32>) -> vec4<u32> {
+    switch s.tpsm {
+        case 0x01u, 0x31u {
+            let rgb = raw & vec4<u32>(0xFFFFFFu);
+            var alpha = vec4<u32>(s.ta0);
+            if (has(s, F_AEM)) {
+                alpha = select(alpha, vec4<u32>(0u), rgb == vec4<u32>(0u));
+            }
+            return rgb | (alpha << vec4<u32>(24u));
+        }
+        case 0x02u, 0x0Au, 0x32u, 0x3Au {
+            return expand16_quad(raw, s);
+        }
+        case 0x13u, 0x1Bu {
+            return palette_quad(s, raw & vec4<u32>(255u));
+        }
+        case 0x14u, 0x24u, 0x2Cu {
+            let indices = vec4<u32>((s.csa & 15u) * 16u) + (raw & vec4<u32>(15u));
+            return palette_quad(s, indices & vec4<u32>(511u));
+        }
+        default {
+            return raw;
+        }
+    }
+}
+
 fn texture_fixed(value: f32) -> i32 {
     let scaled = value * 65536.0;
     if (!(scaled >= -2147483648.0 && scaled < 2147483648.0)) {
@@ -648,11 +695,13 @@ fn sample_fixed(s: Setup, uf: i32, vf: i32, k: u32) -> u32 {
         let row_b = s.dec + (yb << s.tw);
         return blend4(decoded[row_a + xa], decoded[row_a + xb], decoded[row_b + xa], decoded[row_b + xb], fx, fy);
     }
-    let ca = convert(s, load_texel(addr(s.tf, xa, ya), k));
-    let cb = convert(s, load_texel(addr(s.tf, xb, ya), k));
-    let cc = convert(s, load_texel(addr(s.tf, xa, yb), k));
-    let cd = convert(s, load_texel(addr(s.tf, xb, yb), k));
-    return blend4(ca, cb, cc, cd, fx, fy);
+    let raw = vec4<u32>(
+        load_texel(addr(s.tf, xa, ya), k),
+        load_texel(addr(s.tf, xb, ya), k),
+        load_texel(addr(s.tf, xa, yb), k),
+        load_texel(addr(s.tf, xb, yb), k));
+    let colors = convert_quad(s, raw);
+    return blend4(colors.x, colors.y, colors.z, colors.w, fx, fy);
 }
 
 fn mip_log_q(q: f32) -> f32 {

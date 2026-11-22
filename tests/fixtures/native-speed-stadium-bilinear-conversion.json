@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "baseline_commit": "68d5424",
+  "scope": "Native per-dispatch GPU timestamps. No browser timing or full rendering threshold claim.",
+  "design": "Select format and CLUT mode once for four direct bilinear taps. Preserve each texel channel and the existing blend arithmetic.",
+  "shader_sha256": "35686019629482567b9473a9c28c0818b7ed4dbbcc0b943f69b91d532670c447",
+  "checkpoint_sha256": "dcf27b842cfd202a7a075da7d6d3317db16ec980846f8ba5c17e8c6d793c2feb",
+  "fields": [
+    18264,
+    18265,
+    18266,
+    18267,
+    18268
+  ],
+  "trial_order": "ABBA",
+  "trials": [
+    {
+      "mode": "scalar",
+      "trace": "build/native-fps-raster/bilinear-convert-profile-0.txt",
+      "sha256": "2e9360cab4a90a967adb55e8dd61957a96bc0d8ec22a12f276aab8c84c5a94b3",
+      "dispatches": 1750,
+      "largest_batch_ms": 7.516,
+      "raster_ms_per_field": 26.69,
+      "total_ms_per_field": 31.021
+    },
+    {
+      "mode": "grouped",
+      "trace": "build/native-fps-raster/bilinear-convert-profile-1.txt",
+      "sha256": "534bd6311a8f55650c2e2a9cacac1cfa4482c5919b0ed8cb2cf7072bdc65ecc3",
+      "dispatches": 1750,
+      "largest_batch_ms": 6.527,
+      "raster_ms_per_field": 22.404,
+      "total_ms_per_field": 26.652
+    },
+    {
+      "mode": "grouped",
+      "trace": "build/native-fps-raster/bilinear-convert-profile-2.txt",
+      "sha256": "54cf370283de88b9f47eee364518edf02a62dd96ff20f142ac6905097a89774e",
+      "dispatches": 1750,
+      "largest_batch_ms": 6.545,
+      "raster_ms_per_field": 25.538,
+      "total_ms_per_field": 30.234
+    },
+    {
+      "mode": "scalar",
+      "trace": "build/native-fps-raster/bilinear-convert-profile-3.txt",
+      "sha256": "aeb21372a83a0ff39d3e8bda14fa5651937bb6cc426ccd84e21175eb2ee6362d",
+      "dispatches": 1750,
+      "largest_batch_ms": 7.481,
+      "raster_ms_per_field": 24.661,
+      "total_ms_per_field": 28.891
+    }
+  ],
+  "graphics_tests": {
+    "passed": 15,
+    "report": "build/native-fps-raster/bilinear-convert-conformance.json",
+    "sha256": "94a2b0128d765113bbf8c4250d8d50bc38d178e5dd4a90ded5b9ad67664e8624"
+  },
+  "warm_stadium_replay": {
+    "exact_images": 11,
+    "report": "build/native-fps-raster/bilinear-convert-equivalence.json",
+    "sha256": "d6c685481d3ba70a8c50a2869da5d5a5e195600813c39dedf7a89df679bf06ea"
+  },
+  "cold_iso_replay": {
+    "fields": 9000,
+    "compiled_replay_misses": 0,
+    "cards_unchanged": true,
+    "exact_images": 10,
+    "report": "build/native-fps-raster/bilinear-convert-cold-route/report.json",
+    "sha256": "a42f1eb555d4da7a364e711ea378ee9a039ff29bce87e93d85628a6a6ef50d4a"
+  },
+  "browser_performance": "unverified"
+}
