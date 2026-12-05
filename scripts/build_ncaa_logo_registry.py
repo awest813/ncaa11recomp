@@ -14,6 +14,7 @@ from PIL import Image as Raster
 from audit_ncaa_assets import Image
 from audit_ncaa_ui_sources import rgba_image
 from build_ncaa_brand_pack import mark_payload
+from build_ncaa_event_marks import INVENTORIES as MENU_BADGE_INVENTORIES
 from build_ncaa_family_controller import family_texture
 from build_ncaa_field_color import FIELD_COLOR_NAMES, detail_pattern, field_color_planes, upscale_field_color
 from build_ncaa_stadium_art import (
@@ -125,15 +126,16 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
     for r in csv.DictReader((ROOT/'docs/hd/field-logo-library.csv').open()):
         arts.setdefault(r['mesh_code'],library/r['library_png'])
     menu={int(r['menu_slot']):arts[r['mesh_code']] for r in roster}
-    event_colors = {}
-    with (ROOT / 'docs/hd/menu-event-logos.csv').open(newline='') as inventory:
-        for row in csv.DictReader(inventory):
-            slot = int(row['slot'])
-            if row['library']:
-                menu[slot] = library / row['library']
-            else:
-                menu[slot] = ROOT / 'assets/hd/event-marks' / f'{slot}.png'
-                event_colors[slot] = 16
+    badge_colors = {}
+    for path in MENU_BADGE_INVENTORIES:
+        with path.open(newline='') as inventory:
+            for row in csv.DictReader(inventory):
+                slot = int(row['slot'])
+                if row['library']:
+                    menu[slot] = library / row['library']
+                else:
+                    menu[slot] = ROOT / 'assets/hd/event-marks' / f'{slot}.png'
+                    badge_colors[slot] = 16
     pool=bytearray()
     images={}
     sizes = {}
@@ -185,8 +187,8 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             r=records[slot]
             data=decode_method5(span.read(r['offset'],r['bytes']),r['decoded_bytes'])
             w,h,_,packed,palette=decode_one_4bit(data)
-            if slot in event_colors:
-                # The event badge already uses the full logo allocation.
+            if slot in badge_colors:
+                # The badge already uses the full logo allocation.
                 # Keep a consistent headline size across the menu list.
                 with Raster.open(art) as badge:
                     paint = badge.convert('RGBA')
@@ -194,7 +196,7 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
                     raise ValueError(f'Unexpected menu badge dimensions for slot {slot}')
             else:
                 _,_,paint=mark_payload(data,art)
-            add(w,h,source4(packed,palette),artwork_pixels(paint,event_colors.get(slot,256)),4,1,'UIS_TMLO',slot,art.name)
+            add(w,h,source4(packed,palette),artwork_pixels(paint,badge_colors.get(slot,256)),4,1,'UIS_TMLO',slot,art.name)
             log.writerow(['UIS_TMLO',slot,art.name,1])
         _,span,records=archive(disc,'DATA/FLDDATA.DAT')
         color_patterns = {turf: detail_pattern(turf) for turf in (False, True)}

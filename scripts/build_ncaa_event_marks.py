@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw original NCAA 11 menu badges from the event inventory."""
+"""Draw original NCAA 11 menu badges from the event and team group inventories."""
 
 import argparse
 import csv
@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-INVENTORY = ROOT / 'docs/hd/menu-event-logos.csv'
+INVENTORIES = (ROOT / 'docs/hd/menu-event-logos.csv', ROOT / 'docs/hd/menu-team-group-logos.csv')
 OUTPUT = ROOT / 'assets/hd/event-marks'
 
 # Original pictograms that distinguish the bowls at small menu sizes.
@@ -154,10 +154,11 @@ def badge(row, font):
 
 def build(font, output):
     output.mkdir(parents=True, exist_ok=True)
-    with INVENTORY.open(newline='') as inventory:
-        for row in csv.DictReader(inventory):
-            if not row['library']:
-                badge(row, font).save(output / (row['slot'] + '.png'), optimize=True)
+    for path in INVENTORIES:
+        with path.open(newline='') as inventory:
+            for row in csv.DictReader(inventory):
+                if not row['library']:
+                    badge(row, font).save(output / (row['slot'] + '.png'), optimize=True)
 
 
 if __name__ == '__main__':

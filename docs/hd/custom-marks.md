@@ -2,6 +2,11 @@
 
 The 2010-season roster contains 120 FBS and 78 FCS schools. The supplied PNG library covers 119 FBS and seven FCS schools. The remaining 72 schools have custom alternate marks in `assets/hd/custom-marks/`. The division column in `team-logo-roster.csv` follows the game season.
 
+Six additional menu badges cover FCS East, West, Northwest, Midwest and
+Southeast, plus the shared All-Americans mark. Their team records identify
+`UIS_TMLO.DAT` slots 198–203. The separate team group inventory preserves the
+school roster count. The event badge generator also builds these six PNGs.
+
 The FCS marks use school initials in Barlow Condensed Bold Italic. The generator samples the school's original menu palette for the lettering and outlines. The Idaho mark was generated with the built-in image generator using the following prompt.
 
 > Logo-brand. Generate an original fan-made Idaho Vandals alternate athletics mark for a classic football game. One strong slab-serif capital I in warm athletic gold, with a V-shaped notch in the base, thick near-black outline and a thin ivory outside keyline. Straight-on, flat two-dimensional team emblem, confident collegiate proportions. No other lettering, shadows or gradients. Center the entire isolated mark on transparent background. Designed to read at 32 pixels.
