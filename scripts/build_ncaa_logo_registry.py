@@ -15,6 +15,7 @@ from audit_ncaa_assets import Image
 from audit_ncaa_ui_sources import rgba_image
 from build_ncaa_brand_pack import mark_payload
 from build_ncaa_family_controller import family_texture
+from build_ncaa_field_color import FIELD_COLOR_NAMES, detail_pattern, field_color_planes, upscale_field_color
 from build_ncaa_stadium_art import (
     BANNERS, DECALS, SHARED_RIBBED_SURFACE, decal_art, gs_palette, planes,
     revised_banner, shared_ribbed_surface,
@@ -196,6 +197,8 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             add(w,h,source4(packed,palette),artwork_pixels(paint,event_colors.get(slot,256)),4,1,'UIS_TMLO',slot,art.name)
             log.writerow(['UIS_TMLO',slot,art.name,1])
         _,span,records=archive(disc,'DATA/FLDDATA.DAT')
+        color_patterns = {turf: detail_pattern(turf) for turf in (False, True)}
+        field_colors = {}
         for r in records:
             if not r['bytes']:continue
             old=span.read(r['offset'],r['bytes'])
@@ -203,6 +206,17 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             head=decode_method5(old,size,prefix=min(36,size)) if r['compression']==5 else old
             if head[:4]!=b'SMF\0':continue
             name=head[8:36].split(b'\0')[0].decode('ascii')
+            if name in FIELD_COLOR_NAMES:
+                data = decode_method5(old, size) if r['compression'] == 5 else old
+                pattern = color_patterns[name == 'fieldcolor_turf.smf']
+                for level, (side, palette, packed) in enumerate(field_color_planes(data)):
+                    source = source4(packed, palette)
+                    if source not in field_colors:
+                        paint = upscale_field_color(side, palette, unpack(packed), pattern)
+                        field_colors[source] = artwork_pixels(paint, 256)
+                    add(side, side, source, field_colors[source], 2, 2, 'FLDDATA', r['index'], name, level)
+                log.writerow(['FLDDATA', r['index'], name, 6])
+                continue
             code=name[2:-4]
             if name[:2] not in ('mf','tf','lg') or code not in arts:continue
             data=decode_method5(old,size) if r['compression']==5 else old

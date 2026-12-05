@@ -35,7 +35,15 @@ surface used in 233 venues and 582 meshes. The HD pack adds an original,
 seamless 128 × 128 material for that exact source. It uses the
 **HD field logos and stadium textures** launcher setting. A 720p Ben Hill
 Griffin browser comparison and two native WebGPU Tiger Stadium frames
-showed changes in the stands, with identical field pixels.
+verified the ribbed surface in the stands.
+
+The same setting enables 2× textures for the shared grass, turf and mud
+color materials. The artwork builder preserves the colors and broad shading
+of the original field and adds fine detail to the nearest two mip levels.
+With the full artwork pack and Xbox prompts enabled, A/B browser replays at
+1280 × 720 verified the grass at Tiger Stadium and the mud variant at Ben
+Hill Griffin Stadium. Changed pixels were confined to the field in both
+captures. The separate field markings and replay controls retained their art.
 
 Fill dimensions, entity IDs, uniform slot, variant, action, owner, status and notes
 only after checking the asset. Regeneration preserves annotations when the full
