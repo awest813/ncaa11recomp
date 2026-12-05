@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import struct
 import tempfile
 
 root = Path(__file__).resolve().parent.parent
@@ -30,6 +31,78 @@ with tempfile.TemporaryDirectory() as folder:
     assert {'index.html', 'ps2web.wasm', '_headers', 'release.json'} <= names
     release = json.loads((public / 'release.json').read_text())
     assert release['isoOnly'] and release['files']['ps2web.data']['bytes'] == len(boot + info)
+    assert 'branding.n11brand' not in names
+    assert 'start-menu.n11title' not in names
+    (build / 'ps2web.html').write_bytes(
+        b'<html><meta id="original-uniforms" content=""><meta content=""id=bundled-logo-pack><meta id="bundled-heading-font" content="">'
+        b'<meta id="bundled-score-font" content=""><meta id="bundled-controller-prompts" content="">'
+        b'<meta id="bundled-title-pack" content=""><meta id="bundled-menu-font" content=""></html>')
+    pack = base / 'logos.n11brand'
+    font = base / 'heading.n11font'
+    mask = b'N11FONT1' + bytes([255]) * (512 * 254)
+    font.write_bytes(mask)
+    score = base / 'score.n11font'
+    score_mask = b'N11DIGT1' + bytes([255]) * (512 * 192)
+    score.write_bytes(score_mask)
+    prompts = base / 'lettered.n11pad'
+    prompt_pack = b'N11PAD01' + bytes(6 * 128 * 128 * 4)
+    prompts.write_bytes(prompt_pack)
+    logo_bytes = b'N11BRND4' + struct.pack('<I', 1) + bytes(4 * (128**2 + 512**2))
+    pack.write_bytes(logo_bytes)
+    private = base / 'private'
+    title = base / 'start-menu.n11title'
+    title_bytes = b'N11TITLE' + bytes((512 * 256 + 256 * 32) * 16 * 4)
+    title.write_bytes(title_bytes)
+    menu_font = base / 'menu-lettering.n11font'
+    menu_bytes = b'N11MENU1' + bytes([255]) * (512 * 368)
+    menu_font.write_bytes(menu_bytes)
+    with contextlib.redirect_stdout(io.StringIO()):
+        module.package(build, private, pack, font, score, prompts, title, menu_font, original_uniforms=True)
+    assert json.loads((private / "public/release.json").read_text())["originalUniforms"]
+    assert b'<meta id="original-uniforms" content="enabled">' in (private / "public/index.html").read_bytes()
+    assert (private / 'public/branding.n11brand').read_bytes() == logo_bytes
+    assert b'<meta id="bundled-logo-pack" content="available">' in (private / 'public/index.html').read_bytes()
+    assert b'<meta id="bundled-heading-font" content="available">' in (private / 'public/index.html').read_bytes()
+    assert (private / 'public/team-heading.n11font').read_bytes() == mask
+    assert b'<meta id="bundled-score-font" content="available">' in (private / 'public/index.html').read_bytes()
+    assert (private / 'public/score-digits.n11font').read_bytes() == score_mask
+    assert b'<meta id="bundled-controller-prompts" content="available">' in (private / 'public/index.html').read_bytes()
+    assert (private / 'public/lettered-prompts.n11pad').read_bytes() == prompt_pack
+    assert (private / 'public/start-menu.n11title').read_bytes() == title_bytes
+    assert b'<meta id="bundled-title-pack" content="available">' in (private / 'public/index.html').read_bytes()
+    assert (private / 'public/menu-lettering.n11font').read_bytes() == menu_bytes
+    assert b'<meta id="bundled-menu-font" content="available">' in (private / 'public/index.html').read_bytes()
+    assert json.loads((private / 'public/release.json').read_text())['bundledTitlePack'] == 'start-menu.n11title'
+    assert (private / 'public/index.html').read_bytes() == (private / 'public/ps2web.html').read_bytes()
+    extended_prompts = b'N11PAD02' + bytes(8 * 128 * 128 * 4)
+    prompts.write_bytes(extended_prompts)
+    with contextlib.redirect_stdout(io.StringIO()):
+        module.package(build, base / 'shoulders', controller_prompts=prompts)
+    assert (base / 'shoulders/public/lettered-prompts.n11pad').read_bytes() == extended_prompts
+    assert b'<meta id="bundled-controller-prompts" content="with-bumpers">' in (base / 'shoulders/public/index.html').read_bytes()
+    replay_prompts = b'N11PAD03' + bytes((17 * 128 * 128 + 1024 * 128) * 4)
+    prompts.write_bytes(replay_prompts)
+    with contextlib.redirect_stdout(io.StringIO()):
+        module.package(build, base / 'replay', controller_prompts=prompts)
+    assert (base / 'replay/public/lettered-prompts.n11pad').read_bytes() == replay_prompts
+    prompts.write_bytes(replay_prompts[:-1] + b'\x81')
+    try:
+        module.package(build, base / 'broken-replay', controller_prompts=prompts)
+        raise AssertionError('Invalid replay prompt alpha accepted')
+    except ValueError:
+        pass
+    pack.write_bytes(logo_bytes[:-1])
+    try:
+        module.package(build, base / 'broken-logo-pack', pack)
+        raise AssertionError('Truncated default logo pack accepted')
+    except ValueError:
+        pass
+    font.write_bytes(mask[:-1] + b'\x81')
+    try:
+        module.package(build, base / 'broken-heading-mask', heading_font=font)
+        raise AssertionError('Invalid heading mask alpha accepted')
+    except ValueError:
+        pass
     try:
         module.package(build, out)
         raise AssertionError('Existing release was overwritten')
@@ -42,4 +115,4 @@ with tempfile.TemporaryDirectory() as folder:
     except ValueError:
         pass
     assert not (base / 'unsafe').exists()
-print('Release allowlist, preload-content gate, asset manifest and overwrite protection passed')
+print('Release allowlist, preload-content gate, private logo pack and overwrite protection passed')

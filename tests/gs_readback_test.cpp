@@ -82,6 +82,16 @@ int main() {
     }
     render.request_stop();
     render.join();
+    // A queued presentation keeps the entire guest field number even when
+    // the emulation clock has already moved on by the time it is consumed.
+    const auto regs = ps2::gs::display_regs();
+    constexpr std::uint64_t expected_field = 0x100000012ull;
+    ps2::gs::queue::render().post(ps2::gs::queue::kPresent, 0x12, 1, &regs, sizeof regs);
+    std::uint64_t field = 0;
+    if (ps2::gs::render_pending([](const auto &) {}, 10, &field) != ps2::Rendered::presented || field != expected_field) {
+        std::fprintf(stderr, "Queued GS presentation lost its field number\n");
+        ++failures;
+    }
     if (failures) return 1;
     std::puts("Queued GS readback follows changed VRAM at identical transfer coordinates");
 }

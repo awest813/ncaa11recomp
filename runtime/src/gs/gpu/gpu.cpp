@@ -3,6 +3,9 @@
 #include "../mipmap.hpp"
 #include "ps2/system.hpp"
 #include "ps2/video.hpp"
+#ifndef __EMSCRIPTEN__
+#include "ps2/hd_ui.hpp"
+#endif
 
 #include <webgpu/webgpu.h>
 #ifndef __EMSCRIPTEN__
@@ -11,13 +14,16 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <initializer_list>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 
 extern const char kGsShader[];
@@ -31,16 +37,108 @@ namespace ps2::gs::gpu {
 
 namespace {
 
-enum Pipeline { kUpload, kCopyRead, kCopyWrite, kLoadClut, kDisplay, kRaster, kResolve, kSnapshot, kDecode, kPipelines };
-const char *const kEntryPoints[kPipelines] = {"upload", "copy_read", "copy_write", "load_clut", "display", "raster", "resolve", "snapshot", "decode"};
+enum Pipeline { kUpload, kCopyRead, kCopyWrite, kLoadClut, kDisplay, kRaster, kResolve, kSnapshot, kDecode, kMatchReplacement,
+                kRasterTriangles, kRasterSprites, kRasterCt32Z16s, kRasterTrianglesCt32Z16s, kPipelines };
+const char *const kPipelineNames[kPipelines] = {"upload", "copy_read", "copy_write", "load_clut", "display", "raster", "resolve", "snapshot", "decode", "match_replacement",
+                                                "raster_triangles", "raster_sprites", "raster_ct32_z16s", "raster_triangles_ct32_z16s"};
 
 constexpr std::uint32_t kParamStride = 256;
 constexpr std::uint32_t kClutSlots = 2048;
 constexpr std::uint32_t kClutEntries = 512;
 constexpr std::uint32_t kPrimWords = 28;
-constexpr std::uint32_t kSetupWords = 32;
+constexpr std::uint32_t kSetupWords = 34;
 constexpr std::uint32_t kDecodedWords = 4u << 20;
 constexpr std::uint32_t kDecodePrims = 64;
+// The fixed layout is shared with the launcher and the GS shader.
+constexpr std::uint32_t kChalkboardSourceWords = 300u * 210u;
+constexpr std::uint32_t kChalkboardImageWords = 1800u * 1260u;
+constexpr std::uint32_t kReplacementCheck = 1u << 31;
+constexpr std::uint32_t kBrandTextureWords = 128u * 128u * 17u;
+// The shader uses a 32-bit candidate mask with one slot for play-call text.
+constexpr std::uint32_t kMaxBrandLogos = 30;
+constexpr std::uint32_t kMenuMainWords = 256u * 184u * 5u;
+constexpr std::uint32_t kMenuPromptWords = 256u * 96u * 5u;
+constexpr std::uint32_t kMenuFontGroupWords = 3u * 256u * 128u * 5u;
+constexpr std::uint32_t kTeamFontExtraWords = kMenuFontGroupWords - kMenuPromptWords;
+constexpr std::uint32_t kMenuButtonWords = 3u * 32u * 32u * 17u;
+constexpr std::uint32_t kMenuWhistleWords = 64u * 512u * 5u;
+constexpr std::uint32_t kMenuWords = kMenuMainWords + kMenuPromptWords + kMenuButtonWords + kMenuWhistleWords;
+constexpr std::uint32_t kPlayCallButtonWords = 4u * 32u * 32u * 17u;
+constexpr std::uint32_t kBumperButtonWords = 2u * 32u * 32u * 17u;
+constexpr std::uint32_t kReplayButtonCount = 8;
+constexpr std::uint32_t kReplayButtonWords = kReplayButtonCount * 32u * 32u * 17u;
+constexpr std::uint32_t kPlayCallBadgeWords = 64u * 64u * 17u;
+constexpr std::uint32_t kPlayCallWords = kBrandTextureWords + kPlayCallButtonWords + kPlayCallBadgeWords;
+constexpr std::uint32_t kReplayArrowWords = 64u * 64u * 17u;
+constexpr std::uint32_t kReplayCornerWords = 16u * 16u * 17u;
+constexpr std::uint32_t kReplayUiWords = kReplayButtonWords + kReplayArrowWords + kReplayCornerWords;
+constexpr auto kReplayLayoutWords = kMenuWords + kPlayCallWords + kTeamFontExtraWords + kBumperButtonWords + kReplayUiWords;
+constexpr auto kModeSharedWords = kReplayArrowWords + kReplayCornerWords;
+struct UiImageGroup {
+    std::uint32_t psm, width, height, scale, count = 1;
+    constexpr std::uint32_t words() const { return count * width * height * (1u + scale * scale); }
+    constexpr std::uint32_t dimensions() const {
+        return std::bit_width(width - 1) | (std::bit_width(height - 1) << 8);
+    }
+};
+// These groups follow the legacy replay payload and its two expanded groups.
+constexpr UiImageGroup kModeGroups[] = {
+    {PSMT8, 8, 8, 4}, {PSMT4, 64, 32, 4}, {PSMT8, 256, 4, 4},
+    {PSMT4, 512, 256, 2, 2}, {PSMT8, 64, 32, 4}, {PSMT4, 8, 8, 4},
+    {PSMT8, 32, 16, 4}, {PSMT8, 257, 33, 2}, {PSMT8, 256, 16, 4},
+    {PSMT4, 150, 85, 4},
+};
+constexpr std::uint32_t kModeLayoutWords = [] {
+    auto words = kReplayLayoutWords + kModeSharedWords;
+    for (const auto &group : kModeGroups) words += group.words();
+    return words;
+}();
+constexpr UiImageGroup kTitleGroups[] = {{PSMT8, 512, 256, 4}, {PSMT8, 256, 32, 4}};
+constexpr auto kTitleLayoutWords = kModeLayoutWords + kTitleGroups[0].words() + kTitleGroups[1].words();
+std::uint32_t g_brand_offset = 0;
+std::uint32_t g_logo_count = 0;
+std::uint32_t g_mark_groups = 0;
+constexpr auto kMarkSizeCount = 11u;
+std::array<std::array<std::array<bool, kMarkSizeCount>, kMarkSizeCount>, 2> g_mark_sizes{};
+
+bool team_art_size(std::uint32_t psm, unsigned tw, unsigned th) {
+    if ((psm != PSMT4 && psm != PSMT8) || tw >= kMarkSizeCount || th >= kMarkSizeCount) return false;
+    return g_mark_sizes[psm == PSMT8][tw][th];
+}
+bool g_menu_upscale = false;
+bool g_play_call_upscale = false;
+bool g_iso_ui = false;
+bool g_team_fonts = false;
+bool g_bumper_icons = false;
+bool g_replay_ui = false;
+bool g_mode_ui = false;
+bool g_title_ui = false;
+bool g_receiver_ui = false;
+constexpr auto kReceiverLayoutWords = kTitleLayoutWords + 8u * 64u * 64u * 17u;
+bool g_chalkboard = false;
+constexpr std::array<std::uint32_t, 2> kUniformImageWords{256u * 256u * 5u, 256u * 128u * 5u};
+constexpr std::uint32_t kUniformMaxPerSize = 8;
+std::uint32_t g_uniform_offset = 0;
+std::array<std::uint8_t, 2> g_uniform_counts{};
+// N11UNIF3 extends the two body groups with base-level accessory atlases.
+constexpr UiImageGroup kUniformDetails[] = {
+    {PSMT4, 32, 32, 2}, {PSMT8, 64, 64, 2}, {PSMT4, 128, 64, 2},
+    {PSMT4, 128, 128, 2}, {PSMT4, 256, 256, 2}, {PSMT8, 256, 128, 2},
+};
+std::array<std::uint32_t, std::size(kUniformDetails)> g_detail_offsets{};
+std::array<std::uint8_t, std::size(kUniformDetails)> g_detail_counts{};
+constexpr auto field_words(std::uint32_t width, std::uint32_t height, unsigned levels) {
+    std::uint32_t words = 0;
+    for (unsigned i = 0; i < levels; ++i) words += (width >> i) * (height >> i) * 5u;
+    return words;
+}
+constexpr unsigned kFieldTileLevels = 4, kFieldStripLevels = 6;
+constexpr auto kFieldTileWords = field_words(64, 64, kFieldTileLevels);
+constexpr auto kFieldPackWords = kFieldTileWords + field_words(128, 64, kFieldStripLevels);
+std::uint32_t g_field_offset = 0;
+std::uint64_t g_uniform_match_jobs = 0, g_uniform_lod_skips = 0;
+std::uint64_t g_detail_match_jobs = 0;
+std::uint64_t g_field_match_jobs = 0;
 
 Mode g_mode = Mode::off;
 std::uint64_t g_dispatches[kPipelines] = {}, g_submits = 0;
@@ -52,10 +150,11 @@ WGPUTextureFormat g_surface_format = WGPUTextureFormat_Undefined;
 WGPUPresentMode g_present_mode = WGPUPresentMode_Fifo;
 std::uint32_t g_surface_width = 0, g_surface_height = 0;
 WGPURenderPipeline g_blit = nullptr;
+WGPURenderPipeline g_blit_paired = nullptr;
 WGPUBindGroup g_blit_group = nullptr;
 WGPUBuffer g_blit_params = nullptr;
 std::uint32_t g_field = 0, g_last_width = 0, g_last_height = 0;
-bool g_have_previous = false;
+bool g_have_previous = false, g_last_blend = false;
 std::uint32_t g_scale = 1, g_copy_words = 1u << 20, g_field_words = 1u << 19;
 
 std::uint32_t field_base(std::uint32_t field) { return g_copy_words + (field & 1u) * g_field_words; }
@@ -71,6 +170,7 @@ WGPUBuffer g_vram = nullptr, g_tables = nullptr, g_params = nullptr, g_data = nu
 std::uint32_t g_decoded_used = 0;
 bool g_rendered[512] = {};
 bool g_decode = true;
+std::uint32_t g_decode_min_coverage = 0;
 std::uint32_t g_decode_threads = 64;
 std::uint64_t g_params_size = 0, g_data_size = 0;
 WGPUBindGroupLayout g_layout = nullptr;
@@ -177,7 +277,7 @@ bool uploads_overlap(const PreOp &a, const PreOp &b) {
 std::vector<PreOp> g_pre;
 std::vector<Range> g_batch_reads;
 
-int g_tiles_per_row = 128;
+int g_tile_size = 16, g_tiles_per_row = 128;
 std::vector<std::uint32_t> g_tile_count(128 * 128), g_tile_fill(128 * 128);
 std::vector<std::uint32_t> g_touched;
 
@@ -371,8 +471,8 @@ std::vector<std::uint32_t> g_span_start;
 
 void add_spans(const std::uint32_t *rec, std::uint32_t lo, std::uint32_t hi) {
     const int sc = static_cast<int>(g_scale);
-    const int tx0 = static_cast<int>(lo & 0xFFFFu) * sc / 16, ty0 = static_cast<int>(lo >> 16) * sc / 16;
-    const int tx1 = (static_cast<int>(hi & 0xFFFFu) * sc + sc - 1) / 16, ty1 = (static_cast<int>(hi >> 16) * sc + sc - 1) / 16;
+    const int tx0 = static_cast<int>(lo & 0xFFFFu) * sc / g_tile_size, ty0 = static_cast<int>(lo >> 16) * sc / g_tile_size;
+    const int tx1 = (static_cast<int>(hi & 0xFFFFu) * sc + sc - 1) / g_tile_size, ty1 = (static_cast<int>(hi >> 16) * sc + sc - 1) / g_tile_size;
     const auto whole = [&] {
         for (int ty = ty0; ty <= ty1; ++ty) g_spans.push_back({static_cast<std::int16_t>(ty), static_cast<std::int16_t>(tx0), static_cast<std::int16_t>(tx1)});
     };
@@ -396,7 +496,7 @@ void add_spans(const std::uint32_t *rec, std::uint32_t lo, std::uint32_t hi) {
         m[e] = kind[e] ? -cb / ca : cb;
         q[e] = kind[e] ? -cc / ca : cc;
     }
-    const double span = 16.0 / static_cast<double>(sc);
+    const double span = static_cast<double>(g_tile_size) / sc;
     for (int ty = ty0; ty <= ty1; ++ty) {
         const double y0 = ty * span - 1.0, y1 = (ty + 1) * span + 1.0;
         double left = -1e30, right = 1e30;
@@ -489,45 +589,310 @@ bool rendered(const Range &r) {
     return false;
 }
 
+struct Replacement {
+    std::uint32_t source = 0, width = 0, height = 0, scale = 0, count = 0, last_match_rows = 0;
+    std::uint32_t first_two_match_rows = 0;
+    unsigned field_levels = 0, mip_level = 0;
+    bool uniform_detail = false;
+};
+
+Replacement uniform_detail_for(const std::uint32_t *setup, bool mipmapped) {
+    if (!g_detail_offsets.front()) return {};
+    const auto mu = (setup[7] >> 24) & 3u, mv = (setup[7] >> 26) & 3u;
+    if (mu == 3 || mv == 3) return {};
+    const auto inside = [](std::uint32_t mode, std::uint32_t region, std::uint32_t size) {
+        return mode != 2 || ((region & 0x3FFu) <= (region >> 16) && (region >> 16) < size);
+    };
+    for (unsigned i = 0; i < std::size(kUniformDetails); ++i) {
+        const auto &group = kUniformDetails[i];
+        if (!g_detail_counts[i] || setup[14] != group.psm || setup[15] != group.dimensions()) continue;
+        const bool region = mu == 2 || mv == 2;
+        // The 128x64 group shares its allocation size with the field strip.
+        // Mipmapped uniforms use region clamp. The strip uses ordinary wrap.
+        if ((i == 2 && mipmapped && !region) ||
+            (i >= 3 && (!mipmapped || !region)) || (i == 1 && (!mipmapped || !region))) return {};
+        if (!inside(mu, setup[18], group.width) || !inside(mv, setup[19], group.height)) return {};
+        return {g_detail_offsets[i], group.width, group.height, group.scale, g_detail_counts[i], 0, 0, 0, 0, true};
+    }
+    return {};
+}
+
+Replacement replacement_for(std::uint32_t psm, std::uint32_t dimensions, bool mipmapped) {
+    if (mipmapped) {
+        if (psm == PSMT4 && g_field_offset) {
+            if (dimensions == (6u | (6u << 8))) return {g_field_offset, 64, 64, 2, 1, 0, 0, kFieldTileLevels};
+            if (dimensions == (7u | (6u << 8))) return {g_field_offset + kFieldTileWords, 128, 64, 2, 1, 0, 0, kFieldStripLevels};
+        }
+        if (psm != PSMT8 || !g_uniform_offset) return {};
+        if (dimensions == (8u | (8u << 8)) && g_uniform_counts[0])
+            return {g_uniform_offset, 256, 256, 2, g_uniform_counts[0]};
+        if (dimensions == (8u | (7u << 8)) && g_uniform_counts[1])
+            return {g_uniform_offset + g_uniform_counts[0] * kUniformImageWords[0], 256, 128, 2, g_uniform_counts[1]};
+        return {};
+    }
+    if (psm == PSMT4) {
+        if (g_chalkboard && dimensions == (9u | (8u << 8))) return {kDecodedWords, 300, 210, 6, 1};
+        if (g_brand_offset && dimensions == (7u | (7u << 8)))
+            return {g_brand_offset, 128, 128, 4, g_logo_count + (g_play_call_upscale ? 1u : 0u), g_iso_ui ? 125u : 0u};
+    }
+    if (!g_menu_upscale) return {};
+    const auto menu = g_brand_offset + g_logo_count * kBrandTextureWords + (g_play_call_upscale ? kBrandTextureWords : 0u);
+    if (g_receiver_ui && psm == PSMT8 && dimensions == (6u | (6u << 8)))
+        return {g_brand_offset + g_logo_count * kBrandTextureWords + kTitleLayoutWords, 64, 64, 4, 8};
+    if (g_title_ui && psm == PSMT8) {
+        auto offset = g_brand_offset + g_logo_count * kBrandTextureWords + kModeLayoutWords;
+        for (const auto &group : kTitleGroups) {
+            if (dimensions == group.dimensions()) return {offset, group.width, group.height, group.scale, 1};
+            offset += group.words();
+        }
+    }
+    if (g_mode_ui) {
+        auto offset = g_brand_offset + g_logo_count * kBrandTextureWords + kReplayLayoutWords + kModeSharedWords;
+        for (const auto &group : kModeGroups) {
+            if (psm == group.psm && dimensions == group.dimensions())
+                return {offset, group.width, group.height, group.scale, group.count};
+            offset += group.words();
+        }
+    }
+    if (psm == PSMT4) {
+        if (dimensions == (8u | (8u << 8))) return {menu, 256, 184, 2, 1};
+        if (dimensions == (8u | (7u << 8))) {
+            const auto source = menu + kMenuMainWords;
+            if (g_team_fonts) return {source, 256, 128, 2, 3, 127, 96u | (101u << 16)};
+            return {source, 256, 96, 2, 1};
+        }
+    }
+    if (psm == PSMT8) {
+        const auto icons = menu + kMenuMainWords + (g_team_fonts ? kMenuFontGroupWords : kMenuPromptWords);
+        const auto whistle = icons + kMenuButtonWords + (g_play_call_upscale ? kPlayCallButtonWords : 0u)
+            + (g_bumper_icons ? kBumperButtonWords : 0u) + (g_replay_ui ? kReplayButtonWords : 0u);
+        if (dimensions == (5u | (5u << 8))) {
+            const auto count = g_bumper_icons ? 9u : g_play_call_upscale ? 7u : 3u;
+            return {icons, 32, 32, 4, count + (g_replay_ui ? kReplayButtonCount : 0u)};
+        }
+        if (dimensions == (6u | (9u << 8))) return {whistle, 64, 512, 2, 1};
+        if (g_play_call_upscale && dimensions == (6u | (6u << 8)))
+            return {whistle + kMenuWhistleWords, 64, 64, 4, g_mode_ui ? 3u : g_replay_ui ? 2u : 1u};
+        if (g_replay_ui && dimensions == (4u | (4u << 8)))
+            return {whistle + kMenuWhistleWords + kPlayCallBadgeWords + kReplayArrowWords +
+                    (g_mode_ui ? kReplayArrowWords : 0u), 16, 16, 4, g_mode_ui ? 2u : 1u};
+    }
+    return {};
+}
+
+bool possibly_samples_base_mip(const std::uint32_t *prim, const std::uint32_t *setup) {
+    const auto mip = setup[31];
+    // Nearest mip selection rounds at 0.5. Trilinear sampling keeps a
+    // contribution from the base until the LOD reaches 1.
+    const float next_level = (mipmap::filter(mip) & 1u) ? 1.0f : 0.5f;
+    if ((mip & 1u) || (setup[0] & 16u))
+        return mipmap::lod(mip, 1.0f, true) < next_level;
+    if (prim[1] != 0u) return true;
+
+    const float a = std::bit_cast<float>(prim[17]);
+    const float b = std::bit_cast<float>(prim[20]);
+    const float c = std::bit_cast<float>(prim[23]);
+    if (!std::isfinite(a) || !std::isfinite(b) || !std::isfinite(c)) return true;
+    const float sign = a < 0.0f ? -1.0f : 1.0f;
+    const float largest = std::max({a * sign, b * sign, c * sign});
+    const float smallest = std::min({a * sign, b * sign, c * sign});
+    if (largest < 1e-20f || largest > 1e20f || smallest <= largest * 0.5f) return true;
+
+    // Q is affine inside a triangle. Retain the lookup on skinny
+    // triangles and near the mip boundary to cover GPU edge rounding.
+    const auto spread = [prim](unsigned at) {
+        const auto low = std::bit_cast<float>(prim[at]);
+        const auto mid = std::bit_cast<float>(prim[at + 2]);
+        const auto high = std::bit_cast<float>(prim[at + 4]);
+        return std::max({low, mid, high}) - std::min({low, mid, high});
+    };
+    const float conditioning = spread(4) * spread(5) * std::abs(std::bit_cast<float>(prim[10]));
+    if (!(conditioning <= 1024.0f)) return true;
+    return mipmap::lod(mip, largest * 1.0625f, false) < next_level + 0.0625f;
+}
+
 struct Decode {
     std::uint32_t setup, offset, words;
+    Replacement replacement;
 };
 std::vector<Decode> g_decodes;
+std::vector<std::uint64_t> g_decode_coverage;
+enum class UniformLod : std::uint8_t { ineligible, distant, base_possible };
+std::vector<UniformLod> g_uniform_lod;
 
 void plan_decodes(std::uint32_t prims) {
     Batch &b = g_batch;
     g_decodes.clear();
-    if (!g_decode || prims <= kDecodePrims) return;
+    const bool decode = g_decode && prims > kDecodePrims;
+    if (!decode && !g_chalkboard && !g_brand_offset && !g_uniform_offset && !g_mark_groups) return;
     const std::uint32_t setups = static_cast<std::uint32_t>(b.setups.size() / kSetupWords);
+    if (g_uniform_offset) {
+        g_uniform_lod.assign(setups, UniformLod::ineligible);
+        bool has_candidates = false;
+        for (std::uint32_t i = 0; i < setups; ++i) {
+            const auto *w = b.setups.data() + i * kSetupWords;
+            if (!(w[0] & 2u) || !mipmap::levels(w[31])) continue;
+            const auto target = uniform_detail_for(w, true);
+            if (target.source || (w[14] == PSMT8 && ((w[7] >> 24) & 10u) == 0 &&
+                                  replacement_for(w[14], w[15], true).source)) {
+                g_uniform_lod[i] = UniformLod::distant;
+                has_candidates = true;
+            }
+        }
+        if (has_candidates) {
+            for (std::uint32_t i = 0; i < prims; ++i) {
+                const auto *rec = b.prims.data() + i * kPrimWords;
+                auto &lod = g_uniform_lod[rec[0]];
+                if (lod == UniformLod::distant &&
+                    possibly_samples_base_mip(rec, b.setups.data() + rec[0] * kSetupWords))
+                    lod = UniformLod::base_possible;
+            }
+        }
+    }
+    if (decode && g_decode_min_coverage) {
+        // A full texture decode can cost more than direct sampling when a
+        // setup covers few pixels. Use the clipped boxes as an upper bound.
+        g_decode_coverage.assign(setups, 0);
+        for (std::uint32_t i = 0; i < prims; ++i) {
+            const auto lo = b.boxes[2 * i], hi = b.boxes[2 * i + 1];
+            const auto width = (hi & 0xffffu) - (lo & 0xffffu) + 1;
+            const auto height = (hi >> 16u) - (lo >> 16u) + 1;
+            g_decode_coverage[b.prims[i * kPrimWords]] += static_cast<std::uint64_t>(width) * height;
+        }
+    }
     static const int kKey[] = {12, 13, 14, 15, 16, 17, 20, 22};
+    const auto same_source = [](const std::uint32_t *a, const std::uint32_t *b) {
+        if ((a[0] ^ b[0]) & 32768u) return false;
+        for (int word : kKey) if (a[word] != b[word]) return false;
+        return true;
+    };
     for (std::uint32_t i = 0; i < setups; ++i) {
         std::uint32_t *w = b.setups.data() + i * kSetupWords;
         if (!(w[0] & 2u)) continue;
-        // Mip levels use direct reads until each level has a separate decode
-        // allocation and invalidation key. Never reuse the base-level decode.
-        if (mipmap::levels(w[31])) continue;
+        const bool mipmapped = mipmap::levels(w[31]) != 0;
+        if (mipmapped && g_uniform_offset && g_uniform_lod[i] == UniformLod::distant) {
+            ++g_uniform_lod_skips;
+            continue;
+        }
+        if (g_chalkboard || g_brand_offset || g_uniform_offset || g_mark_groups) {
+            auto replacement = ((w[7] >> 24) & 10u) == 0 ? replacement_for(w[14], w[15], mipmapped) : Replacement{};
+            if (!replacement.source && g_uniform_offset) replacement = uniform_detail_for(w, mipmapped);
+            const auto tw = w[15] & 255u, th = w[15] >> 8;
+            if (!replacement.source && g_mark_groups && tw < kMarkSizeCount && th < kMarkSizeCount) {
+                const auto levels = mipmapped ? std::min({3u, mipmap::maximum(w[31]) + 1u, tw + 1u, th + 1u}) : 1u;
+                for (unsigned level = 0; level < levels; ++level) {
+                    if (team_art_size(w[14], tw - level, th - level))
+                        replacement = {1, 1u << tw, 1u << th, 2, 0, 0, 0, mipmapped ? level + 1u : 0u};
+                }
+            }
+            if (replacement.source) {
+                if (replacement.field_levels)
+                    replacement.field_levels = std::min(replacement.field_levels, mipmap::maximum(w[31]) + 1u);
+                const auto levels = std::max(1u, replacement.field_levels);
+                // Matching is independent of blend, scissor and other draw
+                // state. Identical sources in this batch read the same VRAM.
+                const auto shared = std::find_if(g_decodes.begin(), g_decodes.end(), [&](const Decode &d) {
+                    return d.replacement.source == replacement.source &&
+                        d.replacement.field_levels == replacement.field_levels &&
+                        (!replacement.field_levels || std::equal(w + 25, w + 24 + levels,
+                            b.setups.data() + d.setup * kSetupWords + 25)) &&
+                        same_source(w, b.setups.data() + d.setup * kSetupWords);
+                });
+                if (shared != g_decodes.end() || g_decoded_used + 3 * levels <= kDecodedWords) {
+                    const auto offset = shared == g_decodes.end() ? g_decoded_used : shared->offset;
+                    w[24] = kReplacementCheck | offset;
+                    if (shared == g_decodes.end()) {
+                        g_decodes.push_back({i, offset, 0, replacement});
+                        g_decoded_used += 3 * levels;
+                        if (replacement.field_levels) {
+                            g_field_match_jobs += levels;
+                            for (unsigned level = 1; level < levels; ++level) {
+                                replacement.source += replacement.width * replacement.height * 5u;
+                                replacement.width >>= 1;
+                                replacement.height >>= 1;
+                                replacement.mip_level = level;
+                                g_decodes.push_back({i, offset + level * 3u, 0, replacement});
+                            }
+                        }
+                        else if (replacement.uniform_detail) ++g_detail_match_jobs;
+                        else if (mipmapped) ++g_uniform_match_jobs;
+                    }
+                    continue;
+                }
+            }
+        }
+        // Lower mip levels retain their own VRAM reads and texture addresses.
+        if (!decode || mipmapped) continue;
+        // A cached decode contains only the declared texture dimensions.
+        // Check each setup before sharing that decode across clamp modes.
+        const std::uint32_t tw = w[15] & 0xFFu, th = w[15] >> 8;
+        const std::uint32_t mu = (w[7] >> 24) & 3u, mv = (w[7] >> 26) & 3u;
+        const auto inside = [](std::uint32_t mode, std::uint32_t region, std::uint32_t size) { return mode < 2 || ((region & 0x3FFu) < (1u << size) && (region >> 16) < (1u << size)); };
+        if (!inside(mu, w[18], tw) || !inside(mv, w[19], th)) continue;
         bool shared = false;
         for (const Decode &d : g_decodes) {
+            if (!d.words) continue;
             const std::uint32_t *o = b.setups.data() + d.setup * kSetupWords;
-            bool same = (o[0] & 32768u) == (w[0] & 32768u);
-            for (int k : kKey) same = same && o[k] == w[k];
-            if (same) {
+            if (same_source(w, o)) {
                 w[24] = d.offset;
                 shared = true;
                 break;
             }
         }
         if (shared) continue;
-        const std::uint32_t tw = w[15] & 0xFFu, th = w[15] >> 8;
-        const std::uint32_t mu = (w[7] >> 24) & 3u, mv = (w[7] >> 26) & 3u;
-        const auto inside = [](std::uint32_t mode, std::uint32_t region, std::uint32_t size) { return mode < 2 || ((region & 0x3FFu) < (1u << size) && (region >> 16) < (1u << size)); };
-        if (!inside(mu, w[18], tw) || !inside(mv, w[19], th)) continue;
         const std::uint32_t words = 1u << (tw + th);
+        if (g_decode_min_coverage && g_decode_coverage[i] * 100 * g_scale * g_scale <
+                static_cast<std::uint64_t>(words) * g_decode_min_coverage) continue;
         if (g_decoded_used + words > kDecodedWords) continue;
         if (g_scale > 1 && rendered(pages(w[12], w[13], w[14], 0, 0, (1 << tw) - 1, (1 << th) - 1))) continue;
         w[24] = g_decoded_used;
-        g_decodes.push_back({i, g_decoded_used, words});
+        g_decodes.push_back({i, g_decoded_used, words, {}});
         g_decoded_used += words;
+    }
+}
+
+void emit_decodes(const Batch &b, std::uint32_t setup_offset) {
+    // These jobs all read the same pre-raster VRAM and CLUT and write
+    // disjoint ranges of the decode buffer. Dispatch equal-size jobs together.
+    static std::array<std::vector<std::array<std::uint32_t, 2>>, std::bit_width(kDecodedWords)> groups;
+    static std::vector<std::array<std::uint32_t, 9>> matches;
+    for (const Decode &d : g_decodes) {
+        const auto at = setup_offset + d.setup * kSetupWords;
+        if (d.words) {
+            groups[std::countr_zero(d.words)].push_back({at, d.offset});
+        } else {
+            const auto &r = d.replacement;
+            const auto psm = b.setups[d.setup * kSetupWords + 14u];
+            const bool team_art = std::has_single_bit(r.width) && std::has_single_bit(r.height) &&
+                team_art_size(psm, std::countr_zero(r.width), std::countr_zero(r.height));
+            matches.push_back({at, d.offset, r.count, r.source, r.width, r.height,
+                               (team_art ? 0x10000u : 0u) | r.scale | (r.field_levels << 8u) | (r.mip_level << 12u) | (r.uniform_detail ? 0x8000u : 0u),
+                               r.last_match_rows, r.first_two_match_rows});
+        }
+    }
+    for (std::uint32_t size = 0; size < groups.size(); ++size) {
+        auto &jobs = groups[size];
+        if (jobs.empty()) continue;
+        const auto words = 1u << size;
+        const auto workgroups = (words + g_decode_threads - 1u) / g_decode_threads;
+        const auto base = arena_append(jobs.data(), jobs.size() * sizeof jobs.front());
+        const auto count = static_cast<std::uint32_t>(jobs.size());
+        if (workgroups <= 1024) {
+            for (std::uint32_t first = 0; first < count; first += 1024) {
+                const auto param = push_params({base + first * 2, words, 0});
+                g_commands.push_back({kDecode, workgroups, std::min(1024u, count - first), param});
+            }
+        } else {
+            for (std::uint32_t i = 0; i < count; ++i)
+                dispatch_linear(kDecode, words, push_params({base + i * 2, words, 1024}));
+        }
+        jobs.clear();
+    }
+    if (!matches.empty()) {
+        const auto base = arena_append(matches.data(), matches.size() * sizeof matches.front());
+        const auto count = static_cast<std::uint32_t>(matches.size());
+        g_commands.push_back({kMatchReplacement, std::min(count, 1024u), (count + 1023) / 1024, push_params({base, count})});
+        matches.clear();
     }
 }
 
@@ -620,9 +985,12 @@ void flush_batch() {
     g_touched.clear();
     g_spans.clear();
     g_span_start.resize(prims + 1);
+    std::uint32_t kinds = 0;
     for (std::uint32_t i = 0; i < prims; ++i) {
+        const std::uint32_t *primitive = b.prims.data() + i * kPrimWords;
+        kinds |= 1u << primitive[1];
         g_span_start[i] = static_cast<std::uint32_t>(g_spans.size());
-        add_spans(b.prims.data() + i * kPrimWords, b.boxes[i * 2], b.boxes[i * 2 + 1]);
+        add_spans(primitive, b.boxes[i * 2], b.boxes[i * 2 + 1]);
         for (std::size_t k = g_span_start[i]; k < g_spans.size(); ++k) {
             const Span &sp = g_spans[k];
             std::uint32_t t = static_cast<std::uint32_t>(sp.ty * g_tiles_per_row + sp.tx0);
@@ -634,7 +1002,7 @@ void flush_batch() {
     plan_decodes(prims);
     const std::uint32_t prim_offset = arena_append(b.prims.data(), b.prims.size() * 4);
     const std::uint32_t setup_offset = arena_append(b.setups.data(), b.setups.size() * 4);
-    for (const Decode &d : g_decodes) dispatch_linear(kDecode, d.words, push_params({setup_offset + d.setup * kSetupWords, d.offset, d.words}));
+    emit_decodes(b, setup_offset);
     std::uint32_t total = 0;
     for (std::uint32_t t : g_touched) total += g_tile_count[t];
     const std::uint32_t tiles = static_cast<std::uint32_t>(g_touched.size());
@@ -667,7 +1035,13 @@ void flush_batch() {
     const std::uint32_t snapshot = snapshot_batch(prims, snapshot_lo, snapshot_hi, snapshot_stride, snapshot_run);
     const std::uint32_t param = push_params({tile_offset, prim_offset, setup_offset, tiles, list_offset, snapshot_lo, snapshot_hi, snapshot_stride, snapshot_run});
     note_raster(prims, tiles, total, snapshot);
-    g_commands.push_back({kRaster, std::min(tiles, 1024u), (tiles + 1023) / 1024, param});
+    // Specialize whole batches without splitting mixed batches or changing draw order.
+    Pipeline pipeline = kinds == 1u ? kRasterTriangles : kinds == 2u ? kRasterSprites : kRaster;
+    if (b.fpsm == PSMCT32 && b.zpsm == PSMZ16S) {
+        if (pipeline == kRaster) pipeline = kRasterCt32Z16s;
+        if (pipeline == kRasterTriangles) pipeline = kRasterTrianglesCt32Z16s;
+    }
+    g_commands.push_back({pipeline, std::min(tiles, 1024u), (tiles + 1023) / 1024, param});
     mark_rendered(pages(b.fbp, b.fbw, b.fpsm, b.minx, b.miny, b.maxx, b.maxy));
     if (b.zwrite) mark_rendered(pages(b.zbp, b.fbw, b.zpsm, b.minx, b.miny, b.maxx, b.maxy));
     b.prims.clear();
@@ -742,7 +1116,7 @@ void queue_pre(const PreOp &op) {
     g_pre.push_back(op);
 }
 
-void submit(WGPUTextureView present_view);
+void submit(WGPUTextureView present_view = nullptr, WGPURenderPipeline present_pipeline = nullptr);
 
 std::uint64_t queue_upload(const std::uint8_t *bytes, std::size_t size, std::uint32_t lead_bits) {
     Image &im = g_image;
@@ -929,7 +1303,7 @@ void profile_submit() {
         std::size_t info = 0;
         for (std::uint32_t i = 0; t && i < n; ++i) {
             while (info < g_command_info.size() && g_command_info[info].index < i) ++info;
-            std::fprintf(g_profile_out, "%llu %u %s %llu %u %u", static_cast<unsigned long long>(frame_count()), i, kEntryPoints[g_commands[i].pipeline],
+            std::fprintf(g_profile_out, "%llu %u %s %llu %u %u", static_cast<unsigned long long>(frame_count()), i, kPipelineNames[g_commands[i].pipeline],
                          static_cast<unsigned long long>(t[i * 2 + 1] > t[i * 2] ? t[i * 2 + 1] - t[i * 2] : 0), g_commands[i].x, g_commands[i].y);
             if (info < g_command_info.size() && g_command_info[info].index == i)
                 for (std::uint32_t v : g_command_info[info].values) std::fprintf(g_profile_out, " %u", v);
@@ -948,7 +1322,7 @@ void profile_submit() {
 }
 
 // Browsers copy writes above about 1 MiB through a slower path, so large uploads go in pieces.
-void submit(WGPUTextureView present_view = nullptr) {
+void submit(WGPUTextureView present_view, WGPURenderPipeline present_pipeline) {
     if (g_commands.empty() && !present_view) return;
     if (g_profile_out && g_timestamps && frame_count() >= g_profile_from && frame_count() < g_profile_to) {
         profile_submit();
@@ -1014,7 +1388,7 @@ void submit(WGPUTextureView present_view = nullptr) {
         const float aspect = ps2::widescreen() ? 16.0f / 9.0f : 4.0f / 3.0f;
         const float vw = std::min(w, h * aspect), vh = vw / aspect;
         wgpuRenderPassEncoderSetViewport(rp, (w - vw) * 0.5f, (h - vh) * 0.5f, vw, vh, 0.0f, 1.0f);
-        wgpuRenderPassEncoderSetPipeline(rp, g_blit);
+        wgpuRenderPassEncoderSetPipeline(rp, present_pipeline);
         wgpuRenderPassEncoderSetBindGroup(rp, 0, g_blit_group, 0, nullptr);
         wgpuRenderPassEncoderDraw(rp, 3, 1, 0, 0);
         wgpuRenderPassEncoderEnd(rp);
@@ -1072,6 +1446,7 @@ void read_back(WGPUBuffer source, std::uint64_t bytes, void *out, std::uint64_t 
 
 std::uint32_t make_setup(const State &st, std::uint64_t attr, std::uint32_t *w) {
     const Context &c = st.ctx[(attr >> 9) & 1u];
+    const std::uint32_t fpsm = static_cast<std::uint32_t>(c.frame >> 24) & 0x3Fu;
     std::uint32_t flags = 0;
     if (attr & 0x8u) flags |= 1u;
     if (attr & 0x10u) flags |= 2u;
@@ -1080,7 +1455,7 @@ std::uint32_t make_setup(const State &st, std::uint64_t attr, std::uint32_t *w) 
     if (attr & 0x100u) flags |= 16u;
     if ((c.zbuf >> 32) & 1u) flags |= 32u;
     if (c.test & 1u) flags |= 64u;
-    if ((c.test >> 14) & 1u) flags |= 128u;
+    if (((c.test >> 14) & 1u) && fpsm != PSMCT24) flags |= 128u;
     if ((c.test >> 15) & 1u) flags |= 256u;
     if ((c.test >> 16) & 1u) flags |= 512u;
     if (st.pabe & 1u) flags |= 1024u;
@@ -1090,10 +1465,13 @@ std::uint32_t make_setup(const State &st, std::uint64_t attr, std::uint32_t *w) 
     if ((c.tex1 >> 5) & 1u) flags |= 16384u;
     if ((st.texa >> 15) & 1u) flags |= 32768u;
     const std::uint32_t zpsm = 0x30u | (static_cast<std::uint32_t>(c.zbuf >> 24) & 0xFu);
+    const std::uint64_t dimx = (st.dthe & 1u) && (fpsm == PSMCT16 || fpsm == PSMCT16S)
+        ? st.dimx & 0x7777777777777777ull : 0;
+    if (dimx) flags |= 1u << 16;
     w[0] = flags;
     w[1] = (static_cast<std::uint32_t>(c.frame) & 0x1FFu) * 32u;
     w[2] = static_cast<std::uint32_t>(c.frame >> 16) & 0x3Fu;
-    w[3] = static_cast<std::uint32_t>(c.frame >> 24) & 0x3Fu;
+    w[3] = fpsm;
     w[4] = static_cast<std::uint32_t>(c.frame >> 32);
     w[5] = (static_cast<std::uint32_t>(c.zbuf) & 0x1FFu) * 32u;
     w[6] = zpsm;
@@ -1110,7 +1488,7 @@ std::uint32_t make_setup(const State &st, std::uint64_t attr, std::uint32_t *w) 
     w[14] = static_cast<std::uint32_t>(c.tex0 >> 20) & 0x3Fu;
     w[15] = std::min<std::uint32_t>(static_cast<std::uint32_t>(c.tex0 >> 26) & 0xFu, 10u) | (std::min<std::uint32_t>(static_cast<std::uint32_t>(c.tex0 >> 30) & 0xFu, 10u) << 8);
     w[16] = static_cast<std::uint32_t>(c.tex0 >> 51) & 0xFu;
-    w[17] = static_cast<std::uint32_t>(c.tex0 >> 56) & 0x1Fu;
+    w[17] = (static_cast<std::uint32_t>(c.tex0 >> 56) & 0x1Fu) | (clut_i8_base(c.tex0) << 8);
     w[18] = (static_cast<std::uint32_t>(c.clamp >> 4) & 0x3FFu) | ((static_cast<std::uint32_t>(c.clamp >> 14) & 0x3FFu) << 16);
     w[19] = (static_cast<std::uint32_t>(c.clamp >> 24) & 0x3FFu) | ((static_cast<std::uint32_t>(c.clamp >> 34) & 0x3FFu) << 16);
     w[20] = (static_cast<std::uint32_t>(st.texa) & 0xFFu) | ((static_cast<std::uint32_t>(st.texa >> 32) & 0xFFu) << 8);
@@ -1120,6 +1498,8 @@ std::uint32_t make_setup(const State &st, std::uint64_t attr, std::uint32_t *w) 
     w[24] = 0xFFFFFFFFu;
     for (unsigned i = 0; i < 6; ++i) w[25 + i] = mipmap::descriptor(c.miptbp1, c.miptbp2, i + 1);
     w[31] = mipmap::config(c.tex1);
+    w[32] = static_cast<std::uint32_t>(dimx);
+    w[33] = static_cast<std::uint32_t>(dimx >> 32);
     return flags;
 }
 
@@ -1282,20 +1662,230 @@ bool init(Mode m) {
     }
     if (const char *scale = std::getenv("PS2_SCALE")) g_scale = std::clamp<std::uint32_t>(static_cast<std::uint32_t>(std::atoi(scale)), 1u, 3u);
     g_copy_words = (1u << 20) * g_scale * g_scale;
-    g_tiles_per_row = (2048 * static_cast<int>(g_scale) + 15) / 16;
+    if (const char *tile = std::getenv("PS2_RASTER_TILE")) {
+        if (std::strcmp(tile, "8") == 0) g_tile_size = 8;
+    }
+    g_tiles_per_row = (2048 * static_cast<int>(g_scale) + g_tile_size - 1) / g_tile_size;
     g_tile_count.assign(static_cast<std::size_t>(g_tiles_per_row) * g_tiles_per_row, 0);
     g_tile_fill.assign(static_cast<std::size_t>(g_tiles_per_row) * g_tiles_per_row, 0);
     g_field_words = (1u << 19) * g_scale * g_scale;
     g_vram = make_buffer(static_cast<std::uint64_t>(kMemorySize) * g_scale * g_scale, WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc | WGPUBufferUsage_CopyDst);
     std::vector<std::uint32_t> tables;
     swizzle_tables(tables);
+    std::uint32_t registry_base = 0;
+    bool tiled_team_art = false;
+    g_mark_groups = 0;
+    g_mark_sizes = {};
+#ifdef __EMSCRIPTEN__
+    const char *marks_path = "/game/team-art.bin";
+#else
+    const char *marks_path = std::getenv("PS2_HD_TEAM_ART");
+#endif
+    if (marks_path) {
+        if (auto *file = std::fopen(marks_path, "rb")) {
+            char magic[8]{};
+            std::uint32_t groups = 0, header[4]{};
+            if (std::fread(magic, 1, 8, file) == 8 &&
+                (std::memcmp(magic, "N11MARK1", 8) == 0 || std::memcmp(magic, "N11MARK2", 8) == 0) &&
+                std::fread(&groups, 4, 1, file) == 1 && groups > 0 && groups <= 7 &&
+                std::fread(header, 4, 4, file) == 4 && header[0] == 4096 && header[1] <= 4096 &&
+                header[2] == 4 + 2 * header[0] + 6 * header[1]) {
+                const std::uint64_t words = static_cast<std::uint64_t>(header[2]) + header[3];
+                if (words <= (128u << 18) && (tables.size() + words + 2) * 4 <= supported.maxStorageBufferBindingSize) {
+                    const auto start = tables.size();
+                    tables.insert(tables.end(), std::begin(header), std::end(header));
+                    tables.resize(start + words);
+                    if (std::fread(tables.data() + start + 4, 4, words - 4, file) == words - 4 &&
+                        std::fgetc(file) == EOF && !std::ferror(file)) {
+                        registry_base = static_cast<std::uint32_t>(start);
+                        g_mark_groups = groups;
+                        tiled_team_art = std::memcmp(magic, "N11MARK2", 8) == 0;
+                        const auto *registry = tables.data() + start;
+                        const auto descriptors = 4u + 2u * header[0];
+                        for (unsigned mark = 0; mark < header[1]; ++mark) {
+                            const auto *desc = registry + descriptors + 6u * mark;
+                            const auto width = desc[1] & 0xffffu, height = desc[1] >> 16u;
+                            if (!(desc[5] & groups) || desc[2] < header[2] || desc[2] >= words ||
+                                !std::has_single_bit(width) || !std::has_single_bit(height)) continue;
+                            const auto tw = std::countr_zero(width), th = std::countr_zero(height);
+                            const auto bits = registry[desc[2]];
+                            if ((bits == 4 || bits == 8) && tw < static_cast<int>(kMarkSizeCount) &&
+                                th < static_cast<int>(kMarkSizeCount)) g_mark_sizes[bits == 8][tw][th] = true;
+                        }
+                        std::fprintf(stderr, "[gpu] NCAA team artwork ready (%u texture keys)\n", header[1]);
+                    } else tables.resize(start);
+                }
+            }
+            std::fclose(file);
+        }
+    }
+    tables.push_back(g_mark_groups);
+    tables.push_back(registry_base);
     g_tables = make_buffer(tables.size() * 4, WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
     wgpuQueueWriteBuffer(g_queue, g_tables, 0, tables.data(), tables.size() * 4);
     g_clut = make_buffer(static_cast<std::uint64_t>(kClutSlots) * kClutEntries * 4, WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc | WGPUBufferUsage_CopyDst);
     g_scratch = make_buffer((static_cast<std::uint64_t>(g_copy_words) + 2ull * g_field_words) * 4, WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc);
     g_cache = make_buffer(static_cast<std::uint64_t>(kCacheWords) * 4, WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
-    g_decoded = make_buffer(static_cast<std::uint64_t>(kDecodedWords) * 4, WGPUBufferUsage_Storage);
+    std::uint32_t brand_count = 0;
+    const auto load_replacement = [&brand_count](const char *path, std::size_t words, bool brand,
+                                                 std::initializer_list<std::uint32_t> extensions = {}) {
+        std::vector<std::uint32_t> result;
+        if (!path) return result;
+        if (std::FILE *file = std::fopen(path, "rb")) {
+            char header[8];
+            bool valid = !brand;
+            if (brand && std::fread(header, 1, sizeof header, file) == sizeof header) {
+                constexpr std::string_view prefix = "N11BRND";
+                if (std::string_view(header, prefix.size()) == prefix) {
+                    if (header[7] == '4') {
+                        std::uint8_t count[4];
+                        if (std::fread(count, 1, sizeof count, file) == sizeof count &&
+                            !count[1] && !count[2] && !count[3] && count[0] && count[0] <= kMaxBrandLogos) {
+                            brand_count = count[0];
+                            valid = true;
+                        }
+                    } else if (header[7] >= '1' && header[7] <= '3') {
+                        brand_count = 3;
+                        valid = true;
+                        if (header[7] >= '2') words += kMenuWords;
+                        if (header[7] == '3') words += kPlayCallWords;
+                    }
+                    words += brand_count * kBrandTextureWords;
+                }
+            }
+            if (valid) {
+                const auto max_extra = extensions.size() ? std::ranges::max(extensions) : 0;
+                result.resize(words + max_extra);
+                const auto bytes = std::fread(result.data(), 1, result.size() * 4, file);
+                const bool valid_length = bytes == words * 4 || std::ranges::any_of(extensions,
+                    [bytes, words](auto extra) { return bytes == (words + extra) * 4; });
+                if (valid_length && std::fgetc(file) == EOF && !std::ferror(file)) {
+                    result.resize(bytes / 4);
+                } else result.clear();
+            }
+            std::fclose(file);
+        }
+        return result;
+    };
+#ifdef __EMSCRIPTEN__
+    const char *chalkboard_path = "/game/chalkboard.rgba", *brand_path = "/game/branding.n11brand";
+    const char *ui_path = "/game/ui.rgba";
+    const char *uniform_path = "/game/uniforms.n11unif";
+#else
+    const char *chalkboard_path = std::getenv("PS2_HD_CHALKBOARD"), *brand_path = std::getenv("PS2_HD_BRAND");
+    const char *ui_path = std::getenv("PS2_HD_UI");
+    const char *uniform_path = std::getenv("PS2_HD_UNIFORMS");
+#endif
+    const auto chalkboard = load_replacement(chalkboard_path, kChalkboardSourceWords + kChalkboardImageWords, false);
+    auto branding = load_replacement(brand_path, 0, true);
+    g_chalkboard = !chalkboard.empty();
+    g_logo_count = branding.empty() ? 0 : brand_count;
+    const auto brand_words = g_logo_count * kBrandTextureWords;
+    g_play_call_upscale = branding.size() == brand_words + kMenuWords + kPlayCallWords;
+    g_menu_upscale = g_play_call_upscale || branding.size() == brand_words + kMenuWords;
+    g_iso_ui = false;
+    g_team_fonts = false;
+    g_bumper_icons = false;
+    g_replay_ui = false;
+    g_mode_ui = false;
+    g_title_ui = false;
+    g_receiver_ui = false;
+    if (!g_menu_upscale) {
+        constexpr auto base_ui_words = kMenuWords + kPlayCallWords;
+        constexpr auto bumper_extra_words = kTeamFontExtraWords + kBumperButtonWords;
+        const auto ui =
+#ifndef __EMSCRIPTEN__
+            hd_ui::requested() ? hd_ui::load() :
+#endif
+            load_replacement(ui_path, base_ui_words, false,
+                             {kTeamFontExtraWords, bumper_extra_words, kReplayLayoutWords - base_ui_words,
+                              kModeLayoutWords - base_ui_words, kTitleLayoutWords - base_ui_words,
+                              kReceiverLayoutWords - base_ui_words});
+        g_receiver_ui = ui.size() == kReceiverLayoutWords;
+        g_title_ui = g_receiver_ui || ui.size() == kTitleLayoutWords;
+        g_mode_ui = g_title_ui || ui.size() == kModeLayoutWords;
+        g_replay_ui = g_mode_ui || ui.size() == kReplayLayoutWords;
+        g_bumper_icons = g_replay_ui || ui.size() == base_ui_words + bumper_extra_words;
+        g_team_fonts = g_bumper_icons || ui.size() == base_ui_words + kTeamFontExtraWords;
+        if (g_team_fonts || ui.size() == base_ui_words) {
+            branding.insert(branding.end(), ui.begin(), ui.end());
+            g_iso_ui = g_menu_upscale = g_play_call_upscale = true;
+        }
+    }
+    g_brand_offset = branding.empty() ? 0 : kDecodedWords + static_cast<std::uint32_t>(chalkboard.size());
+    g_uniform_offset = 0;
+    g_uniform_counts = {};
+    g_detail_counts = {};
+    g_detail_offsets = {};
+    g_field_offset = 0;
+    std::vector<std::uint32_t> uniforms;
+    if (uniform_path) {
+        if (std::FILE *file = std::fopen(uniform_path, "rb")) {
+            std::uint8_t header[10];
+            if (std::fread(header, 1, sizeof header, file) == sizeof header &&
+                std::memcmp(header, "N11UNIF", 7) == 0 && header[8] <= kUniformMaxPerSize &&
+                header[9] <= kUniformMaxPerSize) {
+                const bool has_details = header[7] == '3';
+                const int field = header[7] == '2' || has_details ? std::fgetc(file) : header[7] == '1' ? 0 : -1;
+                decltype(g_detail_counts) counts{};
+                const bool valid_details = !has_details ||
+                    (std::fread(counts.data(), 1, counts.size(), file) == counts.size() &&
+                     std::all_of(counts.begin(), counts.end(), [](auto count) { return count <= kUniformMaxPerSize; }));
+                auto uniform_words = header[8] * kUniformImageWords[0] + header[9] * kUniformImageWords[1];
+                decltype(g_detail_offsets) offsets{};
+                if (valid_details && (field == 0 || field == 1)) {
+                    for (unsigned i = 0; i < counts.size(); ++i) {
+                        offsets[i] = uniform_words;
+                        uniform_words += counts[i] * kUniformDetails[i].words();
+                    }
+                    uniforms.resize(uniform_words + (field ? kFieldPackWords : 0u));
+                }
+                if (!uniforms.empty() &&
+                    std::fread(uniforms.data(), sizeof(uniforms.front()), uniforms.size(), file) == uniforms.size() &&
+                    std::fgetc(file) == EOF && !std::ferror(file)) {
+                    g_uniform_counts = {header[8], header[9]};
+                    g_uniform_offset = kDecodedWords + static_cast<std::uint32_t>(chalkboard.size() + branding.size());
+                    g_detail_counts = counts;
+                    if (has_details) {
+                        for (unsigned i = 0; i < counts.size(); ++i) g_detail_offsets[i] = g_uniform_offset + offsets[i];
+                    }
+                    if (field) g_field_offset = g_uniform_offset + uniform_words;
+                } else uniforms.clear();
+            }
+            std::fclose(file);
+            if (!g_uniform_offset) std::fprintf(stderr, "[gpu] Invalid NCAA uniform texture pack\n");
+        }
+    }
+    g_decoded = make_buffer((static_cast<std::uint64_t>(kDecodedWords) + chalkboard.size() + branding.size() + uniforms.size()) * 4,
+                            WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
+    if (g_chalkboard) {
+        wgpuQueueWriteBuffer(g_queue, g_decoded, static_cast<std::uint64_t>(kDecodedWords) * 4,
+                             chalkboard.data(), chalkboard.size() * 4);
+        std::fprintf(stderr, "[gpu] HD chalkboard ready\n");
+    }
+    if (g_brand_offset) {
+        wgpuQueueWriteBuffer(g_queue, g_decoded, static_cast<std::uint64_t>(g_brand_offset) * 4,
+                             branding.data(), branding.size() * 4);
+        if (g_logo_count) std::fprintf(stderr, "[gpu] NCAA branding pack ready\n");
+        if (g_iso_ui) std::fprintf(stderr, "[gpu] NCAA HD UI from ISO ready\n");
+        if (g_menu_upscale) std::fprintf(stderr, "[gpu] NCAA menu textures ready\n");
+        if (g_play_call_upscale) std::fprintf(stderr, "[gpu] NCAA play-call textures ready\n");
+    }
+    if (g_uniform_offset) {
+        wgpuQueueWriteBuffer(g_queue, g_decoded, static_cast<std::uint64_t>(g_uniform_offset) * 4,
+                             uniforms.data(), uniforms.size() * 4);
+        if (g_uniform_counts[0] || g_uniform_counts[1]) std::fprintf(stderr, "[gpu] NCAA HD uniform textures ready\n");
+        if (std::any_of(g_detail_counts.begin(), g_detail_counts.end(), [](auto count) { return count != 0; }))
+            std::fprintf(stderr, "[gpu] NCAA HD uniform accessories ready\n");
+        if (g_field_offset) std::fprintf(stderr, "[gpu] NCAA HD field textures ready\n");
+    }
     if (const char *decode = std::getenv("PS2_DECODE")) g_decode = std::atoi(decode) != 0;
+    if (const char *coverage = std::getenv("PS2_DECODE_MIN_COVERAGE")) {
+        char *end = nullptr;
+        const long percent = std::strtol(coverage, &end, 10);
+        if (end != coverage && *end == '\0')
+            g_decode_min_coverage = static_cast<std::uint32_t>(std::clamp(percent, 0L, 1000L));
+    }
     if (const char *threads = std::getenv("PS2_DECODE_THREADS")) {
         if (!std::strcmp(threads, "128")) g_decode_threads = 128;
         else if (!std::strcmp(threads, "256")) g_decode_threads = 256;
@@ -1338,16 +1928,28 @@ bool init(Mode m) {
     md.nextInChain = &source.chain;
     WGPUShaderModule module = wgpuDeviceCreateShaderModule(g_device, &md);
     for (int i = 0; i < kPipelines; ++i) {
+        if (i == kMatchReplacement && !g_chalkboard && !g_brand_offset && !g_uniform_offset && !g_mark_groups) continue;
         WGPUComputePipelineDescriptor cd = WGPU_COMPUTE_PIPELINE_DESCRIPTOR_INIT;
         cd.layout = g_pipeline_layout;
         cd.compute.module = module;
-        cd.compute.entryPoint = view(kEntryPoints[i]);
-        WGPUConstantEntry constants[2] = {WGPU_CONSTANT_ENTRY_INIT, WGPU_CONSTANT_ENTRY_INIT};
+        const bool triangles = i == kRasterTriangles || i == kRasterTrianglesCt32Z16s;
+        const bool ct32_z16s = i == kRasterCt32Z16s || i == kRasterTrianglesCt32Z16s;
+        const bool raster = i == kRaster || triangles || i == kRasterSprites || ct32_z16s;
+        cd.compute.entryPoint = view(raster ? "raster" : kPipelineNames[i]);
+        WGPUConstantEntry constants[5] = {WGPU_CONSTANT_ENTRY_INIT, WGPU_CONSTANT_ENTRY_INIT,
+                                          WGPU_CONSTANT_ENTRY_INIT, WGPU_CONSTANT_ENTRY_INIT,
+                                          WGPU_CONSTANT_ENTRY_INIT};
         constants[0].key = view("SCALE");
         constants[0].value = static_cast<double>(g_scale);
-        constants[1].key = view("DECODE_THREADS");
-        constants[1].value = static_cast<double>(g_decode_threads);
-        cd.compute.constantCount = i == kDecode ? 2 : 1;
+        constants[1].key = view(raster ? "TILE_SIZE" : "DECODE_THREADS");
+        constants[1].value = raster ? g_tile_size : g_decode_threads;
+        constants[2].key = view("RASTER_KIND");
+        constants[2].value = triangles ? 0 : i == kRasterSprites ? 1 : 4;
+        constants[3].key = view("RASTER_CT32_Z16S");
+        constants[3].value = ct32_z16s ? 1 : 0;
+        constants[4].key = view("TILED_TEAM_ART");
+        constants[4].value = tiled_team_art ? 1 : 0;
+        cd.compute.constantCount = raster ? 5 : i == kDecode || i == kMatchReplacement ? 2 : 1;
         cd.compute.constants = constants;
         g_pipelines[i] = wgpuDeviceCreateComputePipeline(g_device, &cd);
         if (!g_pipelines[i]) return false;
@@ -1420,9 +2022,9 @@ void draw(const State &st, const Vertex *v, int count) {
     }
     case 6: {
         const float x0 = sx(v[0]), y0 = sy(v[0]), x1 = sx(v[1]), y1 = sy(v[1]);
-        minx = std::max(scax0, static_cast<int>(std::ceil(std::min(x0, x1))));
+        minx = std::max(scax0, first(std::min(x0, x1)));
         maxx = std::min(scax1, static_cast<int>(std::ceil(std::max(x0, x1))) - 1);
-        miny = std::max(scay0, static_cast<int>(std::ceil(std::min(y0, y1))));
+        miny = std::max(scay0, first(std::min(y0, y1)));
         maxy = std::min(scay1, static_cast<int>(std::ceil(std::max(y0, y1))) - 1);
         rec[1] = 1;
         rec[4] = f2u(x0);
@@ -1436,7 +2038,7 @@ void draw(const State &st, const Vertex *v, int count) {
     }
     case 1: case 2: {
         const float x0 = sx(v[0]), y0 = sy(v[0]), x1 = sx(v[1]), y1 = sy(v[1]);
-        const int steps = static_cast<int>(std::max(std::fabs(x1 - x0), std::fabs(y1 - y0)));
+        const int steps = static_cast<int>(samples * std::max(std::fabs(x1 - x0), std::fabs(y1 - y0)));
         minx = std::max(scax0, static_cast<int>(std::floor(std::min(x0, x1))) - 1);
         maxx = std::min(scax1, static_cast<int>(std::ceil(std::max(x0, x1))) + 1);
         miny = std::max(scay0, static_cast<int>(std::floor(std::min(y0, y1))) - 1);
@@ -1710,6 +2312,7 @@ void read_state(std::vector<std::uint32_t> &vram, std::uint32_t &scale, std::vec
 
 void write_state(const std::vector<std::uint32_t> &vram, std::uint32_t scale, const std::vector<std::uint32_t> &clut) {
     wait_idle();
+    g_have_previous = false;
     const std::size_t words = kMemorySize / 4;
     const std::uint32_t from = scale * scale, to = g_scale * g_scale;
     std::fill(std::begin(g_rendered), std::end(g_rendered), from == to && to > 1);
@@ -1728,8 +2331,16 @@ void write_state(const std::vector<std::uint32_t> &vram, std::uint32_t scale, co
 void stats() {
     if (g_mode == Mode::off) return;
     std::fprintf(stderr, "[gpu] %llu submits, dispatches:", static_cast<unsigned long long>(g_submits));
-    for (int i = 0; i < kPipelines; ++i) std::fprintf(stderr, " %s %llu", kEntryPoints[i], static_cast<unsigned long long>(g_dispatches[i]));
+    for (int i = 0; i < kPipelines; ++i) std::fprintf(stderr, " %s %llu", kPipelineNames[i], static_cast<unsigned long long>(g_dispatches[i]));
     std::fprintf(stderr, "\n");
+    if (g_uniform_offset)
+        std::fprintf(stderr, "[gpu] uniform match jobs %llu, distant setups skipped %llu\n",
+                     static_cast<unsigned long long>(g_uniform_match_jobs),
+                     static_cast<unsigned long long>(g_uniform_lod_skips));
+    if (g_field_offset)
+        std::fprintf(stderr, "[gpu] field match jobs %llu\n", static_cast<unsigned long long>(g_field_match_jobs));
+    if (g_detail_match_jobs)
+        std::fprintf(stderr, "[gpu] uniform accessory match jobs %llu\n", static_cast<unsigned long long>(g_detail_match_jobs));
 }
 
 void configure_surface() {
@@ -1826,6 +2437,12 @@ bool attach_surface(const SurfaceTarget &target) {
     rd.vertex.entryPoint = view("vs");
     rd.fragment = &fragment;
     g_blit = wgpuDeviceCreateRenderPipeline(g_device, &rd);
+    WGPUConstantEntry paired = WGPU_CONSTANT_ENTRY_INIT;
+    paired.key = view("PAIRED_MINIFICATION");
+    paired.value = 1.0;
+    fragment.constantCount = 1;
+    fragment.constants = &paired;
+    g_blit_paired = wgpuDeviceCreateRenderPipeline(g_device, &rd);
     wgpuShaderModuleRelease(module);
     wgpuPipelineLayoutRelease(pipeline_layout);
     g_blit_params = make_buffer(32, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst);
@@ -1854,23 +2471,13 @@ void resize_surface(std::uint32_t width, std::uint32_t height) {
 
 bool has_surface() { return g_surface != nullptr; }
 
-bool present(const DisplaySource &src) {
-    if (!g_surface) return false;
-    flush_all();
-    const std::uint32_t current = field_base(g_field), previous = field_base(g_field + 1);
-    static const bool weave_off = std::getenv("PS2_NO_DEINTERLACE") != nullptr;
-    const bool blend = src.halved && g_have_previous && g_last_width == src.width && g_last_height == src.height && !weave_off;
-    const std::uint32_t param = push_params({src.fbp, src.fbw, src.psm, src.dbx, src.dby, src.width, src.height, src.halved ? 1u : 0u, current});
-    g_commands.push_back({kDisplay, (src.width * g_scale + 7) / 8, (src.height * g_scale + 7) / 8, param});
+static bool paint_surface(std::uint32_t width, std::uint32_t height, std::uint32_t current,
+                          std::uint32_t previous, bool blend) {
     const float sw = static_cast<float>(g_surface_width), sh = static_cast<float>(g_surface_height);
     const float aspect = ps2::widescreen() ? 16.0f / 9.0f : 4.0f / 3.0f;
     const float vw = std::min(sw, sh * aspect), vh = vw / aspect;
-    const std::uint32_t blit[8] = {src.width * g_scale, src.height * g_scale, current, previous, blend ? 1u : 0u, static_cast<std::uint32_t>(vw), static_cast<std::uint32_t>(vh), ps2::video_options()};
+    const std::uint32_t blit[8] = {width * g_scale, height * g_scale, current, previous, blend ? 1u : 0u, static_cast<std::uint32_t>(vw), static_cast<std::uint32_t>(vh), ps2::video_options()};
     wgpuQueueWriteBuffer(g_queue, g_blit_params, 0, blit, sizeof blit);
-    ++g_field;
-    g_have_previous = true;
-    g_last_width = src.width;
-    g_last_height = src.height;
     WGPUSurfaceTexture st = WGPU_SURFACE_TEXTURE_INIT;
     wgpuSurfaceGetCurrentTexture(g_surface, &st);
     if (st.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal && st.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
@@ -1880,13 +2487,36 @@ bool present(const DisplaySource &src) {
         return true;
     }
     WGPUTextureView target = wgpuTextureCreateView(st.texture, nullptr);
-    submit(target);
+    const bool reducing = blit[5] < blit[0] || blit[6] < blit[1];
+    submit(target, g_blit_paired && blend && reducing ? g_blit_paired : g_blit);
 #ifndef __EMSCRIPTEN__
     wgpuSurfacePresent(g_surface);
 #endif
     wgpuTextureViewRelease(target);
     wgpuTextureRelease(st.texture);
     return true;
+}
+
+bool present(const DisplaySource &src) {
+    if (!g_surface) return false;
+    flush_all();
+    const std::uint32_t current = field_base(g_field), previous = field_base(g_field + 1);
+    static const bool weave_off = std::getenv("PS2_NO_DEINTERLACE") != nullptr;
+    const bool blend = src.halved && g_have_previous && g_last_width == src.width && g_last_height == src.height && !weave_off;
+    const std::uint32_t param = push_params({src.fbp, src.fbw, src.psm, src.dbx, src.dby, src.width, src.height, src.halved ? 1u : 0u, current});
+    g_commands.push_back({kDisplay, (src.width * g_scale + 7) / 8, (src.height * g_scale + 7) / 8, param});
+    ++g_field;
+    g_have_previous = src.halved;
+    g_last_width = src.width;
+    g_last_height = src.height;
+    g_last_blend = blend;
+    return paint_surface(src.width, src.height, current, previous, blend);
+}
+
+bool redraw_surface() {
+    if (!g_surface || !g_last_width || !g_last_height) return false;
+    // Keep the displayed GS field and its blend history when only the output changes.
+    return paint_surface(g_last_width, g_last_height, field_base(g_field - 1), field_base(g_field), g_last_blend);
 }
 
 double busy_ms() {

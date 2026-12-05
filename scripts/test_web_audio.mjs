@@ -16,13 +16,15 @@ vm.runInNewContext(source, {
 
 function session(counter = 0) {
   const capacity = 16384;
-  const buffer = new SharedArrayBuffer(16 + capacity * 4);
+  const buffer = new SharedArrayBuffer(20 + capacity * 4);
   const ring = new Uint32Array(buffer, 0, 4);
-  const samples = new Int16Array(buffer, 16);
+  const samples = new Int16Array(buffer, 16, capacity * 2);
+  const pause = new Uint32Array(buffer, 16 + capacity * 4, 1);
   ring.set([counter, counter, capacity, 0]);
   const processor = new Processor({ processorOptions: { buffer, base: 0 } });
   return {
     ring,
+    pause,
     processor,
     push(frames) {
       let write = ring[0];
@@ -39,6 +41,23 @@ function session(counter = 0) {
       return channels;
     },
   };
+}
+{
+  const s = session();
+  s.push(4096);
+  s.render(); s.render();
+  s.pause[0] = 1;
+  const fade = s.render()[0];
+  assert.ok(fade[0] > 0.49 && fade.at(-1) < 0.25, 'pausing fades the last sample out');
+  s.push(128);
+  s.render();
+  assert.ok(s.render().every(channel => channel.every(value => value === 0)), 'a paused game is silent');
+  assert.equal(s.ring[0], s.ring[1], 'the consumer drops late PCM while paused');
+  assert.equal(s.processor.underruns, 0);
+  assert.equal(s.processor.missingPcmFrames, 0);
+  s.pause[0] = 0;
+  s.push(2880);
+  assert.ok(Math.abs(s.render()[0][0] - 0.5 / 240) < 1e-8, 'resuming fades in fresh PCM');
 }
 
 for (const counter of [0, 0xfffffff0]) {
@@ -73,10 +92,45 @@ for (const counter of [0, 0xfffffff0]) {
   assert.ok(Math.abs(s.render()[0][0] - 0.5 / 240) < 1e-8, 'recovery fades in again');
 }
 {
+  const s = session();
+  s.push(2880);
+  for (let i = 0; i < 96; ++i) { s.render(); s.push(128); }
+  const before = s.ring[1];
+  for (let i = 0; i < 23; ++i) s.render();
+  assert.equal(s.processor.underruns, 1);
+  assert.equal(s.processor.missingPcmFrames, 64);
+  s.push(256);
+  const resumed = s.render()[0];
+  assert.equal(s.ring[1] - before, 3008, 'an isolated gap can recover before the full prebuffer refills');
+  assert.ok(resumed[0] >= 0.36 && resumed[0] < 0.38, 'recover from the current fade gain');
+  assert.equal(s.processor.missingPcmFrames, 64);
+  assert.equal(s.processor.underruns, 1);
+  s.render(); s.render();
+  const stopped = s.ring[1];
+  s.push(256);
+  s.render();
+  assert.equal(s.ring[1], stopped, 'repeated shortages use the full prebuffer');
+}
+{
   const s = session(); s.push(2880); s.render(); s.render();
   s.processor.port.onmessage({ data: 'reset' });
   assert.equal(s.processor.playing, false);
   assert.equal(s.processor.left, 0, 'device recovery clears the previous output');
+}
+{
+  const s = session(0xfffffff0);
+  s.push(4096);
+  s.render();
+  const oldWrite = s.ring[0];
+  Atomics.store(s.ring, 3, 2);
+  assert.ok(s.render().every(channel => channel.every(value => value === 0)), 'returning device clears stale PCM');
+  assert.equal(s.ring[1], oldWrite, 'consumer advances its own cursor to the producer');
+  assert.equal(s.ring[3], 1, 'the emulator can switch back to audio pacing');
+  s.push(2879);
+  assert.ok(s.render().every(channel => channel.every(value => value === 0)), 'recovery waits for new PCM');
+  assert.equal(s.ring[1], oldWrite);
+  s.push(1);
+  assert.ok(Math.abs(s.render()[0][0] - 0.5 / 240) < 1e-8, 'fresh prebuffer fades in');
 }
 {
   const s = session(); s.push(2880);
@@ -84,6 +138,7 @@ for (const counter of [0, 0xfffffff0]) {
   const report = s.processor.port.messages.at(-1);
   assert.ok(report.renderedFrames >= 48000 && report.nonSilentFrames > 47000);
   assert.equal(report.underruns, 0, 'steady output diagnostics do not invent starvation');
+  assert.equal(report.missingPcmFrames, 0);
 }
 
 // Exercise real lifecycle handlers: suspension releases producer pacing,

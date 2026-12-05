@@ -30,6 +30,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -68,7 +69,10 @@ std::uint64_t g_iop_synced = 0;
 bool g_state_request = false;
 bool g_resumed = false;
 std::atomic<int> g_state_operation{0};
+std::atomic<bool> g_pause_requested{false};
+std::atomic<bool> g_paused{false};
 std::mutex g_state_mutex;
+std::condition_variable g_execution_wake;
 std::string g_state_path;
 void (*g_state_complete)(bool, bool) = nullptr;
 
@@ -257,7 +261,8 @@ std::uint64_t scheduled_at(int event) {
 bool preempt(Cpu &c) {
     run_due_events();
     refill(c);
-    return g_halted || g_state_request || g_state_operation.load(std::memory_order_relaxed) || kernel::must_unwind();
+    return g_halted || g_state_request || g_state_operation.load(std::memory_order_relaxed) ||
+           g_pause_requested.load(std::memory_order_relaxed) || kernel::must_unwind();
 }
 
 void halt(const std::string &reason, HaltStatus status) {
@@ -278,8 +283,17 @@ bool request_state_operation(bool loading, const char *path, void (*complete)(bo
     g_state_path = path;
     g_state_complete = complete;
     g_state_operation.store(loading ? 2 : 1, std::memory_order_release);
+    g_execution_wake.notify_one();
     return true;
 }
+
+void set_execution_paused(bool paused) {
+    std::lock_guard<std::mutex> lock(g_state_mutex);
+    g_pause_requested.store(paused, std::memory_order_relaxed);
+    g_execution_wake.notify_one();
+}
+
+bool execution_paused() { return g_paused.load(std::memory_order_relaxed); }
 
 void set_video_options(std::uint32_t options) { g_video_options.store(options, std::memory_order_relaxed); }
 std::uint32_t video_options() { return g_video_options.load(std::memory_order_relaxed); }
@@ -533,6 +547,17 @@ int run() {
                 break;
             }
         }
+        if (g_pause_requested.load(std::memory_order_relaxed)) {
+            // Wait here at a dispatch boundary so quick saves and loads can
+            // still run on this thread without executing another EE slice.
+            std::unique_lock<std::mutex> lock(g_state_mutex);
+            g_paused.store(true, std::memory_order_relaxed);
+            g_execution_wake.wait(lock, [] {
+                return !g_pause_requested.load(std::memory_order_relaxed) || g_state_operation.load(std::memory_order_acquire);
+            });
+            g_paused.store(false, std::memory_order_relaxed);
+            continue;
+        }
         c.pc &= ~kUnwind;
         run_due_events();
         kernel::service(c);
@@ -586,6 +611,7 @@ int run() {
 bool display_frame(std::vector<std::uint32_t> &rgba, std::uint32_t &width, std::uint32_t &height) { return gs::display(rgba, width, height); }
 bool attach_window(const WindowTarget &t) { return gs::attach_window(static_cast<int>(t.kind), t.display, t.window, t.surface, t.selector, t.width, t.height); }
 void resize_window(std::uint32_t width, std::uint32_t height) { gs::resize_window(width, height); }
+bool redraw_window() { return gs::redraw_window(); }
 bool present_frame() { return gs::present(); }
 void init_graphics() { gs::init(); }
 void start_render_thread() { gs::start_thread(); }
@@ -634,7 +660,8 @@ void run_vu_thread() {
 void post_present() { gs::post_present(); }
 
 Rendered render_pending(bool surface, const std::function<void(const std::uint32_t *, std::uint32_t, std::uint32_t)> &copy,
-                        const std::function<void()> &before_present, double budget_ms) {
+                        const std::function<void()> &before_present, double budget_ms,
+                        std::uint64_t *submitted_field) {
     static std::vector<std::uint32_t> frame;
     return gs::render_pending([&](const gs::DisplayRegs &regs) {
         if (before_present) before_present();
@@ -644,7 +671,7 @@ Rendered render_pending(bool surface, const std::function<void(const std::uint32
         }
         std::uint32_t width = 0, height = 0;
         if (copy && gs::copy_frame(regs, frame, width, height)) copy(frame.data(), width, height);
-    }, budget_ms);
+    }, budget_ms, submitted_field);
 }
 
 void wait_render_work(int timeout_ms) { gs::queue::render().wait_for_work(timeout_ms); }

@@ -1,11 +1,141 @@
 # NCAA Football 11 implementation status
 
-The current objective is native execution/native-speed play, 99% rendering
-accuracy, audio accuracy, then readiness for modern logos/uniforms and 720p menu
-art. Online play is excluded. The goal remains active. Existing offline-mode
-coverage remains regression evidence. See the [fidelity gates](ncaa-football-11-fidelity.md),
+The current focus is smooth, stable gameplay and continuous audio in the
+native and web players. The rendering fidelity and 720p asset work are tracked
+in the existing plans. Existing offline-mode coverage remains regression
+evidence. See the [fidelity gates](ncaa-football-11-fidelity.md),
 [machine-readable baseline](ncaa-football-11-fidelity-baseline.json) and earlier
 [audit and plan](ncaa-football-11.md).
+
+## GS dithering and software raster timing
+
+The software and WebGPU renderers apply the GS's signed 4×4 DIMX matrix to
+16-bit framebuffer writes when DTHE is enabled. The guest pixel coordinates
+select the RGB offset, which applies after blending and before clamping or
+wrapping. The new tests cover both 16-bit layouts, matrix updates between
+queued draws, and 24-bit and 32-bit control cases.
+Both renderers also ignore destination-alpha tests on 24-bit framebuffers,
+where the GS has no stored destination alpha bit to test.
+
+The software renderer also tests destination alpha and depth before sampling
+the texture. On the Apple M1, two matched headless kickoff trials per build
+averaged 114.42 ms/field before that change and 108.74 afterward. The WebGPU
+renderer averaged 22.74 ms/field on the earlier build and 22.89 on this build
+over a longer kickoff sample, which leaves that segment above the 16.68 ms
+NTSC field budget.
+
+The final Chromium build's 720p comparison measured 48.82 fields/s on the
+kickoff and 43.01 on the defensive drive, versus 50.32 and 42.47 on the earlier
+build in the same test session. Both builds reported audio underruns.
+
+## 480p output fallback
+
+The browser's Display settings can cap output at 480p while keeping native
+1× rendering and the game's widescreen format. The 720p default remains.
+Two matched Chromium WebGPU runs per resolution on the Apple M1 averaged
+52.24 fields/s at 720p and 52.16 at 480p for the kickoff route. The defensive
+drive averaged 45.05 at 720p and 45.33 at 480p. Both resolutions continued to
+show audio underruns. The runs capture the field ID attached to each render
+submission so the final screenshot can wait for the exact replay field.
+The desktop's `PS2_OUTPUT_HEIGHT=480` option produced an 854×480 drawable.
+The first four statistics intervals of the kickoff averaged 30.60 fields/s at
+480p and 30.59 at 720p in unfocused desktop windows.
+
+## Kickoff return playability check
+
+The desktop window defaults to its logical resolution. The NCAA browser
+launcher caps the presentation buffer at 1280×720. The presentation shader
+also skips samples whose interpolation weight is zero, and SDL waits for
+60 ms of PCM before starting the audio device. The desktop can request its
+full Retina drawable with `PS2_HIDPI=1`.
+
+The Apple M1 route restores a widescreen Oregon–LSU kickoff return at field
+9194 and advances to field 9900, through the first defensive play-call screen.
+Both runtimes use internal 1× and stock art. The final 1280×720 frame in
+Chromium matches the earlier build pixel for pixel. The desktop moves from
+37.83 to 39.24 fields/s in the first four reported intervals, with the drawable
+reduced from 2560×1440 to 1280×720. The updated desktop build at 2560×1440
+measures 37.92 fields/s in those same early intervals.
+
+Chromium measures 30–35 fields/s during the slow part of the return and
+approaches 60 when play calling starts. In the matched Retina runs, reducing
+the backing buffer helps the 95th-percentile frame callback gap slightly
+(40.25 to 38.52 ms) and leaves observed audio starvation in the same range.
+The 80, 120, and 160 ms audio targets still record 22–23 underrun transitions
+on the candidate. A 128-thread texture decode trial gains about one field per
+second over the 64-thread run, which is insufficient evidence to change the
+default. Diagnostics and raw logs are in `build/playability`.
+
+### Raster and audio follow-up
+
+The field-9220 profile records about 19.6 ms of instrumented raster work,
+4.4 ms of texture decoding, and 2.2 ms of palette loading per field. Most of
+the raster time is in textured triangle batches. A fast path for bilinear
+samples with a zero-weight axis preserved all 15 sampled game images but
+raised completed-GPU time from 24.38–24.70 ms to 26.06 ms. It was dropped.
+Grouping independent texture decode jobs reduced 54,831 dispatches to 10,654
+on this route. Its timing overlapped the control. An opaque blend fast path
+also overlapped the control. Both remain private experiments.
+
+At 1× on Apple M1, the 8×8 tile experiment reduced fenced kickoff time from
+23.91–24.37 ms to 23.00–23.11 ms. In matched native window runs, the early
+interval rate was 39.91 fields/s with 16×16 and 46.04 with 8×8. Nine GPU and
+texture checks passed at 8×8. Sixteen remains the default. In the separate
+stadium replay, 8×8 ranged from 27.85 to 36.64 ms against 27.38 to 27.88 ms
+with the original tile size. Browser kickoff runs at both tile sizes
+produce the same final 1280×720 pixels.
+
+The worklet now measures frames without fresh PCM after playback starts.
+It can bridge an isolated short producer delay during the underrun fade
+after at least 250 ms of steady PCM, when two output blocks are ready.
+Repeated or longer gaps refill the full prebuffer. The synthetic regression
+checks both branches and verifies steady stereo PCM stays exact.
+In the headed Chromium kickoff comparison, both refill policies recorded 21
+underruns. About 2.5 seconds of output lacked fresh PCM in each run. The
+isolated-gap fix is in place and the sustained gameplay audio gate remains
+open. Measurements are in `build/playability/raster-profile/tile-audio-summary.json`.
+
+The rebuilt native and browser players also restore the defensive play-call
+checkpoint, select the formation through controller input, and advance through
+the snap into a pass in flight at field 10740. Headed Chromium reaches 42.29
+fields/s across the 900-field measurement window and records 78 audio underruns.
+The final 1280×720 frame and callback log are in
+`build/playability/raster-profile/browser-defensive-drive`.
+
+### Native-speed measurements
+
+The gameplay cadence probe reports the slowest rolling 60-field window
+alongside the mean, worklet underruns, and missing PCM. Native NTSC's
+60000/1001 cadence corresponds to about 16.68 ms per field. The prior
+720p browser results drop to 25.46 fields/s during the kickoff route and
+32.36 during the defensive route, even when their overall means are higher.
+Run `scripts/check_ncaa_display_probe.py --gameplay-cadence` against a browser
+gameplay report to reproduce those measurements.
+
+`PS2_DECODE_MIN_COVERAGE=50` is an optional renderer experiment. A texture with
+an estimated clipped screen footprint below half its texel count stays on the
+original direct sampling path. The kickoff range improves from 24.30–24.42 ms
+to 23.24–23.60 ms per field, while decode dispatches fall from 54,831 to 1,428.
+The defensive and separate stadium timing ranges overlap their controls.
+The threshold stays at zero by default. Testing two pixels per GPU invocation
+made the kickoff slower. Precomputing the texture format on the host and using
+a separate shader for batches without framebuffer feedback provided no
+repeatable gain. Raw results are in `build/playability/sixty`.
+
+In the matched headed Chromium run, the stock kickoff route averaged
+50.03 fields/s and the defensive route averaged 37.01. At 50% decode coverage
+they averaged 49.23 and 35.54, with more reported audio underruns. The native
+build produces identical output at all 15 sampled kickoff fields and at the
+exact defensive capture field 10740. All nine targeted graphics checks pass
+with the optional filter enabled. The browser timing evidence does not
+support making it the default.
+
+The browser defensive screenshots can capture different presentation fields
+at the same emulated stop field. A repeat with decoding unchanged produced a
+different image, and a repeat with the filter enabled matched the original
+unfiltered image byte for byte. Timing and screenshot parity therefore use
+separate evidence. The defensive pixel check uses the native exact-field
+readback at 10740. The browser kickoff images also match pixel for pixel.
 
 ## Launcher recovery and deployment candidate audit
 

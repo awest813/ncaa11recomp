@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta id="original-uniforms" content="">
+<meta id="bundled-field-logos" content="">
+<meta id="bundled-logo-pack" content="">
+<meta id="bundled-heading-font" content="">
+<meta id="bundled-score-font" content="">
+<meta id="bundled-menu-font" content="">
+<meta id="bundled-controller-prompts" content="">
+<meta id="bundled-title-pack" content="">
 <title>PS2 Web Player</title>
 <style>
   :root { color-scheme: dark; }
@@ -28,6 +36,13 @@
     background: #141418; border: 1px solid #2a2a33; border-radius: 8px; max-height: 70vh; overflow-y: auto; }
   #menu[hidden] { display: none; }
   #keyboard-help, #screen-help { max-width: min(290px, 75vw); margin: 0; line-height: 1.5; font-size: 12px; color: #9ad; }
+  #keyboard-help { display: grid; gap: 5px; }
+  #keyboard-help div { margin: 0; }
+  #keyboard-help kbd { color: #e1ebfc; font: inherit; font-weight: 600; }
+  .lettered-label, body.use-lettered-prompts .symbol-label { display: none; }
+  .bumper-label, body.use-lettered-bumpers .bumper-symbol { display: none; }
+  body.use-lettered-bumpers .bumper-label { display: inline; }
+  body.use-lettered-prompts .lettered-label { display: inline; }
   body.touch #keyboard-help { display: none; }
   body.touch #menu button, body.touch #menu select { padding: 8px 12px; font-size: 14px; }
   #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at top, #24304b 0, #0c1019 70%); padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); z-index: 5; overflow-y: auto; box-sizing: border-box; }
@@ -48,11 +63,14 @@
   #panel button, #menu button, #menu select { min-height: 40px; }
   body.touch #panel button, body.touch #menu button, body.touch #menu select { min-height: 44px; }
   #start { background: #bdcff5; color: #111c32; font-size: 16px; font-weight: 700; padding: 12px 18px; }
-  #launch-settings { background: transparent; border: 1px solid #52617b; }
-  #menu { width: min(350px, calc(100vw - 16px)); box-sizing: border-box; }
+  .launch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .launch-actions button { flex: 1; background: transparent; border: 1px solid #52617b; }
+  #menu { width: min(350px, calc(100vw - 16px)); box-sizing: border-box; scroll-padding-top: 54px; }
+  #settings-close { position: sticky; top: 0; z-index: 1; }
+  #uniform-upscale-controls:not([hidden]) { display: contents; }
   #menu fieldset { min-width: 0; display: grid; gap: 9px; border: 0; border-top: 1px solid #364053; padding: 10px 0 0; margin: 0; }
   #menu legend { color: #b6c8e8; padding: 0 6px 0 0; font-size: 12px; font-weight: 700; }
-  #menu label.setting { display: grid; gap: 5px; }
+  #menu label.setting:not([hidden]) { display: grid; gap: 5px; }
   #menu .muted { line-height: 1.45; margin: 0; }
   #menu select { width: 100%; min-width: 0; text-overflow: ellipsis; }
   body:has(#overlay) #menu { z-index: 6; }
@@ -88,6 +106,11 @@
   .small { padding: 0 calc(var(--cell) * 0.3); height: calc(var(--cell) * 0.75); border-radius: calc(var(--cell) * 0.375); font-size: calc(var(--cell) * 0.3); font-weight: 500; }
   .face { display: grid; grid-template-columns: repeat(3, var(--face)); grid-template-rows: repeat(3, var(--face)); }
   .face .ctl { border-radius: 50%; font-size: calc(var(--face) * 0.4); }
+  body.use-lettered-prompts .face .tri { --face-accent: #ffdc6a; }
+  body.use-lettered-prompts .face .sq { --face-accent: #82bdff; }
+  body.use-lettered-prompts .face .ci { --face-accent: #ff8080; }
+  body.use-lettered-prompts .face .cr { --face-accent: #73df72; }
+  body.use-lettered-prompts .face .ctl { color: var(--face-accent); border-color: var(--face-accent); }
   .face .tri { grid-area: 1 / 2; } .face .sq { grid-area: 2 / 1; }
   .face .ci { grid-area: 2 / 3; } .face .cr { grid-area: 3 / 2; }
   .dpad { width: calc(var(--cell) * 3); height: calc(var(--cell) * 3); display: grid; grid-template-columns: repeat(3, var(--cell)); grid-template-rows: repeat(3, var(--cell)); }
@@ -136,7 +159,7 @@
 <div id="stage"><canvas id="canvas" tabindex="0"></canvas><video id="remote" playsinline></video></div>
 <div id="touch" class="controls" aria-hidden="true">
   <div class="cluster left">
-    <div class="shoulders"><div class="ctl shoulder" data-btn="256">L2</div><div class="ctl shoulder" data-btn="1024">L1</div></div>
+    <div class="shoulders"><div class="ctl shoulder" data-btn="256"><span class="symbol-label">L2</span><span class="lettered-label">LT</span></div><div class="ctl shoulder" data-btn="1024"><span class="bumper-symbol">L1</span><span class="bumper-label">LB</span></div></div>
     <div class="dpad" data-dpad>
       <span class="up" data-dir="16">▲</span><span class="left" data-dir="128">◀</span><span class="hub"></span>
       <span class="right" data-dir="32">▶</span><span class="down" data-dir="64">▼</span>
@@ -144,18 +167,18 @@
     <div class="stick" data-stick="left" aria-label="Left analog stick"><div class="knob" id="knob">L</div></div>
   </div>
   <div class="cluster mid">
-    <div class="ctl small" data-btn="1">Select</div>
-    <div class="ctl small" data-btn="8">Start</div>
-    <div class="ctl small" data-btn="2">L3</div>
-    <div class="ctl small" data-btn="4">R3</div>
+    <div class="ctl small" data-btn="1"><span class="symbol-label">Select</span><span class="lettered-label">View</span></div>
+    <div class="ctl small" data-btn="8"><span class="symbol-label">Start</span><span class="lettered-label">Menu</span></div>
+    <div class="ctl small" data-btn="2"><span class="symbol-label">L3</span><span class="lettered-label">LS</span></div>
+    <div class="ctl small" data-btn="4"><span class="symbol-label">R3</span><span class="lettered-label">RS</span></div>
   </div>
   <div class="cluster right">
-    <div class="shoulders"><div class="ctl shoulder" data-btn="2048">R1</div><div class="ctl shoulder" data-btn="512">R2</div></div>
+    <div class="shoulders"><div class="ctl shoulder" data-btn="2048"><span class="bumper-symbol">R1</span><span class="bumper-label">RB</span></div><div class="ctl shoulder" data-btn="512"><span class="symbol-label">R2</span><span class="lettered-label">RT</span></div></div>
     <div class="face">
-      <div class="ctl tri" data-btn="4096">△</div>
-      <div class="ctl sq" data-btn="32768">□</div>
-      <div class="ctl ci" data-btn="8192">○</div>
-      <div class="ctl cr" data-btn="16384">✕</div>
+      <div class="ctl tri" data-btn="4096"><span class="symbol-label">△</span><span class="lettered-label">Y</span></div>
+      <div class="ctl sq" data-btn="32768"><span class="symbol-label">□</span><span class="lettered-label">X</span></div>
+      <div class="ctl ci" data-btn="8192"><span class="symbol-label">○</span><span class="lettered-label">B</span></div>
+      <div class="ctl cr" data-btn="16384"><span class="symbol-label">✕</span><span class="lettered-label">A</span></div>
     </div>
     <div class="stick" data-stick="right" aria-label="Right analog stick"><div class="knob" id="knob-right">R</div></div>
   </div>
@@ -164,16 +187,24 @@
   <button id="reload-player" type="button" hidden>Reload player</button>
   <button id="report" type="button" hidden title="Copy what the game printed when it stopped, to paste into an issue">Copy report</button>
   <button id="invite" class="host-only" type="button" disabled title="Make a room and copy a link that lets a friend watch and play as player 2">Invite</button>
-  <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">Menu ▴</button>
+  <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" title="Player settings (press both stick buttons on a gamepad)">Menu ▴</button>
   <button id="fullscreen" type="button" title="Fullscreen (F or double click)">Fullscreen</button></div>
 <div id="menu" aria-label="Player settings" hidden>
   <button id="settings-close" type="button">Close settings</button>
+  <p id="settings-pause-status" class="muted" role="status" hidden>Game paused</p>
+  <p id="pad-settings-help" class="muted" hidden>D-pad moves or changes a setting. A/✕ selects, B/○ closes.</p>
   <fieldset class="host-only"><legend>Display</legend>
   <label class="setting" for="scale">Internal resolution
   <select id="scale" class="host-only" aria-label="Resolution" title="Internal resolution, the page reloads to apply it">
-    <option value="1">Native (1×) · best performance</option>
-    <option value="2">Sharper (2×)</option>
-    <option value="3">Sharpest (3×) · more demanding</option>
+    <option value="1">Original resolution (1×) · fastest</option>
+    <option value="2">HD rendering (2×)</option>
+    <option value="3">Extra detail (3×) · most demanding</option>
+  </select>
+  </label>
+  <label class="setting" id="output-height-label" for="output-height" hidden>Output resolution
+  <select id="output-height" title="Changes the display resolution immediately">
+    <option value="720">720p</option>
+    <option value="480">480p</option>
   </select>
   </label><label class="setting" for="aspect">Screen format
   <select id="aspect" class="host-only" aria-label="Screen format" title="Match the screen format in the game's Visual Settings. Reloads the player.">
@@ -181,9 +212,65 @@
     <option value="4:3">Standard (4:3)</option>
   </select>
   </label>
-  <p class="muted">Resolution and screen format require a reload during play.</p>
+  <label id="hd-chalkboard-label" hidden title="Upscale the original Game Modes chalkboard from your ISO">
+    <input id="hd-chalkboard" type="checkbox"> HD chalkboard
+  </label>
+  <label id="hd-ui-label" hidden>
+    <input id="hd-ui" type="checkbox"> HD text, icons, and menu art from ISO
+  </label>
+  <label id="field-logos-label" hidden>
+    <input id="field-logos" type="checkbox"> HD field logos and stadium textures
+  </label>
+  <p id="field-logos-status" role="status" hidden></p>
+  <label id="open-heading-font-label" hidden>
+    <input id="open-heading-font" type="checkbox"> Open-font team headings
+  </label>
+  <label id="open-menu-font-label" hidden>
+    <input id="open-menu-font" type="checkbox"> HD menu lettering
+  </label>
+  <label id="open-score-font-label" hidden>
+    <input id="open-score-font" type="checkbox"> Open-font scoreboard numbers
+  </label>
+  <label id="lettered-prompts-label" hidden>
+    <input id="lettered-prompts" type="checkbox"> Xbox button prompts
+  </label>
+  <p id="hd-ui-status" role="status" hidden></p>
+  <div id="hd-branding-setting" hidden>
+    <label id="bundled-logos-label" hidden>
+      <input id="bundled-logos" type="checkbox"> Supplied school and conference logos
+    </label>
+    <label for="hd-branding">Modern logos and HD menu pack</label>
+    <input id="hd-branding" type="file" accept=".n11brand">
+    <button id="hd-branding-clear" type="button" hidden>Remove display pack</button>
+    <p id="hd-branding-status" role="status" hidden></p>
+    <label><input id="field-markings" type="checkbox"> HD field markings from ISO</label>
+    <div id="uniform-upscale-controls">
+    <fieldset><legend>HD uniforms from ISO</legend>
+      <label for="uniform-first-school">First school</label>
+      <select id="uniform-first-school"></select>
+      <label for="uniform-first">First uniform</label>
+      <select id="uniform-first"></select>
+      <label for="uniform-second-school">Second school</label>
+      <select id="uniform-second-school"></select>
+      <label for="uniform-second">Second uniform</label>
+      <select id="uniform-second"></select>
+      <p class="muted">Choose up to two uniforms that match your in-game selections.</p>
+    </fieldset>
+    <label for="hd-uniforms">HD uniform and field pack</label>
+    <input id="hd-uniforms" type="file" accept=".n11unif">
+    <button id="hd-uniforms-clear" type="button" hidden>Remove texture pack</button>
+    </div>
+    <p id="hd-uniforms-status" role="status" hidden></p>
+  </div>
+  <p class="muted">Internal resolution, screen format, and asset packs take effect when the game starts.</p>
   <p id="screen-help" class="host-only" hidden>For widescreen, also choose Widescreen in the game's Visual Settings.</p>
   <label id="aa-label" title="Smooth jagged edges, applied immediately"><input id="aa" type="checkbox" disabled> Smooth edges</label>
+  <label class="setting" id="interlace-label" for="interlace">Interlaced video
+    <select id="interlace" disabled>
+      <option value="blend">Blend fields</option>
+      <option value="adaptive">Reduce motion ghosting</option>
+    </select>
+  </label>
   </fieldset><fieldset class="host-only"><legend>Audio</legend>
   <label class="setting" for="audio-buffer">Sound buffering
     <select id="audio-buffer">
@@ -200,8 +287,15 @@
     <option value="keys">Keys/touch P1, pad P2</option>
   </select>
   </label>
+  <p id="pad-status" class="muted" role="status"></p>
   <button id="controls-toggle" type="button" hidden>Hide controls</button>
-  <p id="keyboard-help">Keyboard: arrows = D-pad; I/J/K/L = left stick; T/G = right stick up/down, R/Y = left/right (or numpad 8/2/4/6). Z/X/A/S = ✕/○/□/△; Q/W/1/2 = L1/R1/L2/R2; 3/4 = L3/R3; Enter/Backspace = Start/Select. F = fullscreen.</p>
+  <div id="keyboard-help" role="group" aria-label="Keyboard controls">
+    <div><kbd>Arrow keys</kbd> D-pad · <kbd>I J K L</kbd> Left stick</div>
+    <div><kbd>T G R Y</kbd> Right stick up, down, left, right · <kbd>Numpad 8 2 4 6</kbd> also works</div>
+    <div><kbd>Z X A S</kbd> <span class="symbol-label">✕ ○ □ △</span><span class="lettered-label">A B X Y</span></div>
+    <div><kbd>Q W 1 2</kbd> <span class="bumper-symbol">L1 R1</span><span class="bumper-label">LB RB</span> <span class="symbol-label">L2 R2</span><span class="lettered-label">LT RT</span> · <kbd>3 4</kbd> <span class="symbol-label">L3 R3</span><span class="lettered-label">LS / RS click</span></div>
+    <div><kbd>Enter</kbd> <span class="symbol-label">Start</span><span class="lettered-label">Menu</span> · <kbd>Backspace</kbd> <span class="symbol-label">Select</span><span class="lettered-label">View</span> · <kbd>F</kbd> Fullscreen</div>
+  </div>
   </fieldset><fieldset class="host-only"><legend>Quick saves</legend>
   <p class="muted">Resume a captured moment. Quick load also restores its saved memory card.</p>
   <button id="save-state" class="host-only" type="button" disabled title="Capture this moment in the game on this device">Quick save</button>
@@ -221,7 +315,7 @@
 </div>
 <button id="exit-fullscreen" type="button">Exit fullscreen</button>
 <div id="overlay"><section id="panel" aria-labelledby="game-title">
-  <div><p class="muted">PS2 WEB PLAYER</p><h1 id="game-title">PS2 Web Player</h1></div>
+  <div><p class="muted" id="player-edition">PS2 WEB PLAYER</p><h1 id="game-title">PS2 Web Player</h1></div>
   <p id="launch-progress" class="muted" role="status">Preparing the player…</p>
   <div id="disc-drop" class="host-only" role="group" aria-label="Game disc">
     <span id="disc-name">Choose your game disc</span>
@@ -232,8 +326,12 @@
   </div>
   <p id="help" role="alert" hidden></p>
   <button id="start" disabled>Preparing…</button>
+  <p id="pad-launch-hint" class="muted" hidden></p>
   <button id="launch-retry" type="button" hidden>Reload player</button>
-  <button id="launch-settings" type="button">Player settings</button>
+  <div class="launch-actions">
+    <button id="launch-settings" type="button">Player settings</button>
+    <button id="launch-controls" type="button">Controller settings</button>
+  </div>
   <p class="muted host-only">Your in-game memory card is kept in this browser. Back it up from Settings.</p>
 </section></div>
 <template id="engine">{{{ SCRIPT }}}</template>
@@ -403,22 +501,36 @@ statsToggle.addEventListener('change', () => {
   try { localStorage.setItem('ps2web-stats', showStats ? '1' : '0'); } catch (e) {}
 });
 const menu = document.getElementById('menu'), menuToggle = document.getElementById('menu-toggle');
+let menuOpener = null;
+let settingsPaused = false;
+function syncSettingsPause() {
+  const pause = !menu.hidden && !guestRoom && !room && !!Module.running && !!Module._ps2web_pause;
+  if (pause === settingsPaused) return;
+  settingsPaused = pause;
+  Module._ps2web_pause(pause ? 1 : 0);
+  document.getElementById('settings-pause-status').hidden = !pause;
+  const executionStatus = pause ? 'Paused' : 'Running';
+  if (statusEl.textContent === 'Running' || statusEl.textContent === 'Paused') statusEl.textContent = executionStatus;
+  if (noteTimer && (noteRestore === 'Running' || noteRestore === 'Paused')) noteRestore = executionStatus;
+}
 function positionMenu() {
   const barHeight = document.getElementById('bar').offsetHeight;
   menu.style.bottom = barHeight + 8 + 'px';
   menu.style.maxHeight = Math.max(100, innerHeight - barHeight - 24) + 'px';
 }
-function setMenu(open) {
-  if (open) positionMenu();
+function setMenu(open, opener = menuToggle, focusId = 'settings-close') {
+  if (open) { positionMenu(); menuOpener = opener; }
   menu.hidden = !open;
   menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   menuToggle.textContent = open ? 'Menu ▾' : 'Menu ▴';
-  if (open) { releaseInput(); document.getElementById('settings-close').focus(); }
+  if (open) { releaseInput(); document.getElementById(focusId).focus(); }
+  syncSettingsPause();
 }
+function closeMenu() { setMenu(false); menuOpener?.focus(); }
 menuToggle.addEventListener('click', () => setMenu(menu.hidden));
-document.getElementById('settings-close').addEventListener('click', () => { setMenu(false); (document.getElementById('overlay') ? document.getElementById('launch-settings') : menuToggle).focus(); });
+document.getElementById('settings-close').addEventListener('click', closeMenu);
 document.addEventListener('pointerdown', (e) => {
-  if (!menu.hidden && !menu.contains(e.target) && !menuToggle.contains(e.target) && !document.getElementById('launch-settings')?.contains(e.target)) setMenu(false);
+  if (!menu.hidden && !menu.contains(e.target) && !menuToggle.contains(e.target) && !e.target.closest?.('.launch-actions')) setMenu(false);
 });
 const canvas = document.getElementById('canvas');
 const params = new URLSearchParams(location.search);
@@ -487,6 +599,36 @@ async function readDiscBytes(file, url, offset, size, signal) {
   } catch (error) { await reader.cancel(); throw error; } finally { reader.releaseLock(); }
   return bytes;
 }
+async function prepareFieldLogos() {
+  const path = '/game/team-art.bin';
+  const status = document.getElementById('field-logos-status');
+  status.hidden = true;
+  if (FS.analyzePath(path).exists) FS.unlink(path);
+  const groups = (bundledLogosEnabled ? 1 : 0) | (fieldLogos.checked ? 2 : 0) |
+    (Module.hdLetteredPrepared ? 4 : 0);
+  if (!groups || !document.getElementById('bundled-field-logos')?.content ||
+      Module.discBoot?.id !== 'SLUS_219.32' || !navigator.gpu) return;
+  try {
+    const response = await fetch('team-art.n11gz');
+    if (!response.ok) throw Error('Could not load team artwork');
+    const raw = new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const view = new DataView(raw.buffer);
+    const version = new TextDecoder().decode(raw.subarray(0,8));
+    if ((version !== 'N11MARK1' && version !== 'N11MARK2') || raw.length < 28 ||
+        raw.length > 128*1024*1024 || view.getUint32(12,true) !== 4096 ||
+        view.getUint32(20,true) !== 8196+6*view.getUint32(16,true) ||
+        12+4*(view.getUint32(20,true)+view.getUint32(24,true)) !== raw.length)
+      throw Error('Invalid team artwork');
+    const enabledGroups = view.getUint32(8,true) & groups;
+    if (!enabledGroups) return;
+    view.setUint32(8,enabledGroups,true);
+    FS.writeFile(path,raw,{canOwn:true});
+    status.textContent = 'Team artwork ready';
+  } catch (error) {
+    status.textContent = 'Team artwork unavailable. ' + error.message;
+  }
+  status.hidden = false;
+}
 async function inspectDisc(file, url, size, signal) {
   if (size < 17 * 2048 || size > 9 * 1024 ** 3) throw Error('Choose a complete, uncompressed PS2 ISO (up to 9 GB).');
   const read = async (at, count) => {
@@ -536,6 +678,1007 @@ async function prepareDiscBoot() {
   FS.writeFile('/game/core.elf', bytes);
   FS.writeFile('/game/boot.txt', source.boot + '\n');
 }
+// Source identity for SLUS_219.32 UIS_MMBG.DAT slot 18 on the audited disc.
+const chalkboardSource = Object.freeze({
+  offset: 2200379888, length: 30572,
+  sha256: 'f8e97b955cc3312eea009fafb791e6d1adf0573a71be51abd4d9cd30edc4bd6a',
+});
+function decodeMmapIndices(record, start, end, size) {
+  if (start >= end || end > record.length || record[start] !== 0) throw Error('Invalid indexed image');
+  const indices = new Uint8Array(size);
+  let used = 0, at = start + 1;
+  while (at < end) {
+    const command = record[at++];
+    if (!command) break;
+    const count = command & 127;
+    if (!count || used + count > indices.length) throw Error('Invalid indexed image run');
+    if (command & 128) {
+      if (at + count > end) throw Error('Truncated indexed image literals');
+      indices.set(record.subarray(at, at + count), used);
+      at += count; used += count;
+    } else {
+      if (at + 2 > end) throw Error('Truncated indexed image match');
+      const distance = record[at] | record[at + 1] << 8;
+      at += 2;
+      if (!distance || distance > used) throw Error('Invalid indexed image match');
+      for (let i = 0; i < count; i++, used++) indices[used] = indices[used - distance];
+    }
+  }
+  if (used !== indices.length || at !== end || record[end - 1] !== 0) throw Error('Incomplete indexed image');
+  return indices;
+}
+function decodeChalkboard(record) {
+  const width = 300, height = 210;
+  if (record.length !== chalkboardSource.length) throw Error('Invalid chalkboard record');
+  const indices = decodeMmapIndices(record, 64, 30457, width * height / 2);
+  const rgba = new Uint8Array(width * height * 4);
+  for (let pixel = 0; pixel < width * height; pixel++) {
+    const index = (indices[pixel >> 1] >> ((pixel & 1) * 4)) & 15;
+    const palette = 30480 + index * 4;
+    rgba.set(record.subarray(palette, palette + 4), pixel * 4);
+  }
+  return rgba;
+}
+async function prepareHdChalkboard() {
+  const path = '/game/chalkboard.rgba';
+  Module.hdChalkboardPrepared = false;
+  if (FS.analyzePath(path).exists) FS.unlink(path);
+  if (!hdChalkboard.checked || !Module.buildInfo?.isoBoot || Module.discBoot?.id !== 'SLUS_219.32' || !navigator.gpu) return;
+  try {
+    const { offset, length, sha256 } = chalkboardSource;
+    if (offset + length > Module.discSize) return;
+    const record = await readDiscBytes(Module.discFile, Module.discUrl, offset, length);
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', record)),
+                              byte => byte.toString(16).padStart(2, '0')).join('');
+    if (digest !== sha256) throw Error('The ISO chalkboard differs from the supported source');
+    const original = decodeChalkboard(record);
+    const canvasSource = document.createElement('canvas'), canvasHd = document.createElement('canvas');
+    canvasSource.width = 300; canvasSource.height = 210;
+    canvasHd.width = 1800; canvasHd.height = 1260;
+    const source = canvasSource.getContext('2d', { alpha: false });
+    const hd = canvasHd.getContext('2d', { alpha: false, willReadFrequently: true });
+    const pixels = new Uint8ClampedArray(original);
+    for (let at = 3; at < pixels.length; at += 4) pixels[at] = 255;
+    source.putImageData(new ImageData(pixels, 300, 210), 0, 0);
+    hd.imageSmoothingQuality = 'high';
+    hd.drawImage(canvasSource, 0, 0, 1800, 1260);
+    const scaled = hd.getImageData(0, 0, 1800, 1260).data;
+    for (let at = 3; at < scaled.length; at += 4) scaled[at] = 128;
+    const asset = new Uint8Array(original.length + scaled.length);
+    asset.set(original);
+    asset.set(scaled, original.length);
+    FS.writeFile(path, asset);
+    Module.hdChalkboardPrepared = true;
+  } catch (error) {
+    console.warn('HD chalkboard unavailable. Using original texture.', error.message);
+  }
+}
+function brandPackVersion(bytes, size) {
+  const logoWords = 128 * 128 + 512 * 512;
+  const logos = 3 * logoWords;
+  const menu = (256 * 184 + 256 * 96 + 64 * 512) * 5 + 3 * 32 * 32 * 17;
+  const playCall = (128 * 128 + 4 * 32 * 32 + 64 * 64) * 17;
+  const words = { N11BRND1: logos, N11BRND2: logos + menu, N11BRND3: logos + menu + playCall };
+  const header = new TextDecoder().decode(bytes.subarray(0, 8));
+  if (header === 'N11BRND4' && bytes.length >= 12) {
+    const count = new DataView(bytes.buffer, bytes.byteOffset, 12).getUint32(8, true);
+    if (count >= 1 && count <= 30 && size === 12 + count * logoWords * 4) return header;
+  }
+  if (Object.hasOwn(words, header) && size === 8 + words[header] * 4) return header;
+  throw Error('Invalid NCAA 11 display pack. Choose an intact .n11brand file.');
+}
+async function validateHdBranding(file) {
+  return brandPackVersion(new Uint8Array(await file.slice(0, 12).arrayBuffer()), file.size);
+}
+async function readBundledLogoPack() {
+  const response = await fetch('branding.n11brand', { cache: 'no-store' });
+  if (!response.ok) throw Error('Could not load the supplied logo pack');
+  return new Uint8Array(await response.arrayBuffer());
+}
+async function prepareHdBranding() {
+  const path = '/game/branding.n11brand';
+  Module.hdBrandPrepared = false;
+  Module.hdBrandIncludesUi = false;
+  Module.hdBrandLoadError = false;
+  if (FS.analyzePath(path).exists) FS.unlink(path);
+  const file = hdBranding.files[0];
+  if ((!file && !bundledLogosEnabled) || !Module.buildInfo?.isoBoot ||
+      Module.discBoot?.id !== 'SLUS_219.32' || !navigator.gpu) return;
+  try {
+    let bytes, version;
+    if (file) {
+      version = await validateHdBranding(file);
+      bytes = new Uint8Array(await file.arrayBuffer());
+    } else {
+      statusEl.textContent = document.getElementById('launch-progress').textContent = 'Loading supplied logos…';
+      bytes = await readBundledLogoPack().catch(readBundledLogoPack);
+      version = brandPackVersion(bytes, bytes.length);
+    }
+    FS.writeFile(path, bytes);
+    Module.hdBrandPrepared = true;
+    Module.hdBrandIncludesUi = version === 'N11BRND2' || version === 'N11BRND3';
+  } catch (error) {
+    Module.hdBrandLoadError = true;
+    console.warn('Display pack unavailable. Using original art.', error.message);
+  }
+}
+async function validateHdUniforms(file) {
+  const header = new Uint8Array(await file.slice(0, 17).arrayBuffer());
+  const version = new TextDecoder().decode(header.subarray(0, 8));
+  const headerSize = ({N11UNIF1: 10, N11UNIF2: 11, N11UNIF3: 17})[version];
+  const field = headerSize > 10 ? header[10] : 0;
+  const fieldPixels = 4096 + 1024 + 256 + 64 + 8192 + 2048 + 512 + 128 + 32 + 8;
+  const counts = [...header.subarray(8, 10), ...(headerSize === 17 ? header.subarray(11, 17) : [])];
+  const pixels = [256 * 256, 256 * 128, 32 * 32, 64 * 64, 128 * 64, 128 * 128, 256 * 256, 256 * 128];
+  const uniformPixels = counts.reduce((sum, count, index) => sum + count * pixels[index], 0);
+  if (!headerSize || header.length < headerSize || (field !== 0 && field !== 1) ||
+      !(uniformPixels || field) || counts.some(count => count > 8) ||
+      file.size !== headerSize + (uniformPixels + field * fieldPixels) * 5 * 4)
+    throw Error('Invalid NCAA 11 texture pack. Choose an intact .n11unif file.');
+  return {headerSize, field};
+}
+// Mode-zero EA method 5 Huffman/LZ blocks shared by field and uniform records.
+function decodeTextureBlock(bytes, size) {
+  let bit = 0;
+  function read(n) {
+    if (bit + n > bytes.length * 8) throw Error('Truncated texture');
+    let value = 0;
+    while (n--) {
+      value = value * 2 + ((bytes[bit >> 3] >> (7 - (bit & 7))) & 1);
+      bit++;
+    }
+    return value;
+  }
+  function tree(count) {
+    const lengths = Array.from({length:count}, () => read(4));
+    const codes = Array.from({length:16}, () => new Map());
+    let next = 0;
+    for (let width = 1; width <= 15; width++) {
+      next *= 2;
+      lengths.forEach((length, symbol) => {
+        if (length === width) codes[width].set(next++, symbol);
+      });
+      if (next > 2 ** width) throw Error('Invalid texture code lengths');
+    }
+    return codes;
+  }
+  function symbol(codes) {
+    let code = 0;
+    for (let width = 1; width <= 15; width++) {
+      code = code * 2 + read(1);
+      if (codes[width].has(code)) return codes[width].get(code);
+    }
+    throw Error('Invalid texture code');
+  }
+  const result = new Uint8Array(size);
+  const bases = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227];
+  let at = 0;
+  do {
+    if (read(1)) throw Error('Unsupported texture compression');
+    const literals = tree(285), distances = tree(30);
+    for (;;) {
+      const value = symbol(literals);
+      if (value === 256) break;
+      if (at >= size) throw Error('Texture exceeds its record');
+      if (value < 256) {
+        result[at++] = value;
+        continue;
+      }
+      const code = value - 257;
+      const length = bases[code] + read(code === 27 ? 0 : Math.max(0, (code >> 2) - 1));
+      const d = symbol(distances), extra = Math.max(0, (d >> 1) - 1);
+      const distance = 1 + (d < 4 ? d : (2 + (d & 1)) << extra) + read(extra);
+      if (at + length > size) throw Error('Invalid texture match');
+      for (let i = 0; i < length; i++, at++) result[at] = at < distance ? 0 : result[at - distance];
+    }
+  } while (at < size);
+  return result;
+}
+
+async function fieldPackFromDisc() {
+  const bytes = await readDiscBytes(Module.discFile, Module.discUrl, 119344768, 6924);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  if (Array.from(digest, b => b.toString(16).padStart(2,'0')).join('') !==
+      'c1e952e5fbbd9e6b61259396ee024eaaba15ccfd34d9630d20de348925e591b1')
+    throw Error('Field textures differ from the supported disc.');
+  const records = [[0,1858,2220],[1920,632,684],[2560,290,300],[2880,204,0],
+    [3136,1935,4268],[5120,651,1196],[5824,332,428],[6208,236,0],[6464,204,0],[6720,204,0]];
+  const pack = new Uint8Array(327211);
+  pack.set([78,49,49,85,78,73,70,50,0,0,1]);
+  let at = 11;
+  for (const [index, [start, length, decoded]] of records.entries()) {
+    const stored = bytes.subarray(start, start + length);
+    const data = decoded ? decodeTextureBlock(stored, decoded) : stored;
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    const stride = view.getUint16(40, true), pixels = view.getUint32(52, true);
+    const palette = view.getUint32(view.getUint32(28,true) + 8,true);
+    const tile = index < 4, level = tile ? index : index - 4;
+    const w = (tile ? 64 : 128) >> level, h = 64 >> level;
+    const base = at;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const pos = y * stride + x;
+      const color = palette + 4 * ((data[pixels + (pos >> 1)] >> ((pos & 1) * 4)) & 15);
+      pack.set(data.subarray(color, color + 4), at);
+      at += 4;
+    }
+    // Filter in native GS alpha. Both markings repeat across U. The strip clamps across V.
+    for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) {
+      const nearX = x >> 1, nearY = y >> 1;
+      const adjX = (nearX + (x % 2 ? 1 : -1) + w) % w;
+      const v = nearY + (y % 2 ? 1 : -1);
+      const adjY = tile ? (v + h) % h : Math.max(0, Math.min(h - 1, v));
+      const positions = [nearY*w+nearX, nearY*w+adjX, adjY*w+nearX, adjY*w+adjX];
+      for (let c = 0; c < 4; c++) {
+        const read = i => pack[base + positions[i] * 4 + c];
+        pack[at++] = (9*read(0) + 3*read(1) + 3*read(2) + read(3) + 8) >> 4;
+      }
+    }
+  }
+  return pack;
+}
+
+// Verified standard-layout MMAP records in the US disc's UNIFORM.DAT.
+const uniformRecords = {
+  1: [2243102976, 125755, '68209b7517c5d9c46f5a87b2e5f60a5268564f84ed067eca65849b121ab1ae1e', "Air Force · Home"],
+  0: [2242970624, 132290, '32ee13fbf48b6e54c1c5eb3efb4099047a0b1b2224478ddea4ee5ae7faf6b7d2', "Air Force · Away"],
+  2: [2243228736, 163850, '4c27c770db780dc8e496f569227c4b4a26f1d8e97fdc453490a2bf481993d71d', "Air Force · Alternate H1"],
+  3: [2243392640, 168034, '5d13e5c6ebef2614c9efa5d3ad4ed9155f1bd0afb740bd664f5a471acc104dc3', "Air Force · Alternate A2"],
+  5: [2243750528, 169674, '5f68da8c5631f47fa438c4c75b3d141fd241834459d162764b9ff076491fa58b', "Akron · Home"],
+  4: [2243560704, 189820, '946db0e356be0db784db52b9732b0c71d268c5cf93ed89b907986c2ae1757e84', "Akron · Away"],
+  9: [2244443392, 153973, '08bf9cfc0aaf5a55884d227b8db8109bd91a27146b1b8e6a6a98ef7d1d0c8c79', "Alabama · Home"],
+  8: [2244276672, 166714, '208fc7f15891486dfe513a8e8f5243c9f3f39fbe855ba88ccdb29729bf38cc22', "Alabama · Away"],
+  21: [2246349760, 136135, '2e5222db50ef1d5ee108c50fb2d2a74a5b4033957beee0f057698163f6f06ee6', "Arizona · Home"],
+  20: [2246177984, 171748, '242a88430a180b647cebd6c1b2413159ae96f79986157bfc61772ee895878912', "Arizona · Away"],
+  22: [2246485952, 168813, 'ed75135fb7be7bdc049d39225af8d35476967170dc7634ec4615a1666782c180', "Arizona · Alternate H1"],
+  23: [2246654784, 178181, '6d888eaf8c28f6bde799b4648f38e4883e89b27ebb7515aef3266340470bb49c', "Arizona · Alternate A2"],
+  39: [2249159936, 160936, '63f390f89f428c31ed13852a0b01dcb5c7bbfb1960e993d76f0587846319ea32', "Arizona State · Home"],
+  38: [2248990784, 169127, '817e6f207d774159f5d55c0a17ffdbe38525cd1d5d7cffffecba05475dd26bdc', "Arizona State · Away"],
+  25: [2246959680, 115356, '62ab88574d5f368c8dde89c04cf922dc02eec5111533b08e12cfb2f914e06074', "Arkansas · Home"],
+  24: [2246833024, 126611, '6aaf340944942558acb5958e160ee516d399a07701d70d2b899bc2fd5da2c6c9', "Arkansas · Away"],
+  31: [2247886592, 152316, 'ba236ea559b31fd2d6ea378d154a55692e140e803790b3dbe49c915a2a09265a', "Arkansas State · Home"],
+  30: [2247708672, 177887, 'b7e3b3ac2471411328f6de154726889ef82e13d5fe6fdd32670b26e062a75c5f', "Arkansas State · Away"],
+  33: [2248213696, 162249, 'f462dc99b5e1352dae2e029a9c4f4ef41bf7b1cc4323ed7480965a81b2333789', "Army · Home"],
+  32: [2248038912, 174771, 'ca7537b9861fb3fb5dec09c8116ea432184e80885e42f41527f9b50ae5deaa27', "Army · Away"],
+  37: [2248832832, 157929, 'bbd82fc9153baac754e49106c32211150c1ce3b3cb24c7c24c7b361fe2d623c6', "Auburn · Home"],
+  36: [2248662784, 169995, '19607d4ead61fe1093c3824a859010c1ca097c3469ac9c19a07cedf6909315b1', "Auburn · Away"],
+  43: [2249780224, 153631, 'e27ebebec29300209b912fcb85bce1e3ab1334be4c33e74f2e391fb4dd185b90', "Ball State · Home"],
+  42: [2249620096, 160122, 'db0b5c924605ce56f5b76b512b8e21103dbce06fd1ef170a05e7d9cb1ced1b02', "Ball State · Away"],
+  44: [2249933888, 121278, '0befbe28865f2efbc0309e0807dc5b5233b794aa28239f3c07d012bb3e41188c', "Ball State · Alternate H1"],
+  45: [2250055168, 130698, 'd78a018daf9f1a64064d9dae9040c993ca2a57223ccb6335d85cd71cb6bb352f', "Ball State · Alternate A2"],
+  47: [2250358656, 159392, 'ba12d070b339d9b2ce0a4620c91eb011561ce76ff48f7f0cd10d49a5c7f24a37', "Baylor · Home"],
+  46: [2250185920, 172682, 'bcd87294572dd66971c9306503d238076f0a5c2093bf109569dc83b2a48a9d3b', "Baylor · Away"],
+  48: [2250518080, 163114, 'aa11c1e82450d4d6a6283480c19f32dae3d89f1ef82e575a4c633ba1c995ec17', "Baylor · Alternate H1"],
+  49: [2250681216, 181625, '1d7d1bd3ff691893e11b7bd8d5510a765ff8ab5076f92437e65ff127ea4f9bb3', "Baylor · Alternate A2"],
+  55: [2251730560, 159784, '6448a8f29884f01f36d44ba5eed3b2343e71640c8fb1d46581c8e602735195b0', "Boise State · Home"],
+  54: [2251551424, 179102, '28d9ff242fea72a9524982ef74259d6b353617b80036b55c9a69f79be738f4df', "Boise State · Away"],
+  811: [2366495744, 165594, '0626378580b2801424b3e91115b0f77e9c70d0ae8fe79ccf621f89c6d42e696a', "Boise State · Alternate H1"],
+  818: [2367587328, 172018, '3a99cf5bb395175c3545a763ba03ae65d98aa1d86cb6619f98bcbfb541108878', "Boise State · Alternate A2"],
+  57: [2252052288, 160425, '44c162b79eb6b37b76e74824f2dce5b5b67d882b6d09b677c11da1e7460dcca7', "Boston College · Home"],
+  56: [2251890368, 161869, '49e525757d639df27386f21dee64e5fc44afb95f20bba053bc5003263a705b65', "Boston College · Away"],
+  812: [2366661376, 160140, 'bd88c61b29815fa977ff2b051636a6af3b0aa857a823e672aed5679fe6b967f7', "Boston College · Alternate H1"],
+  813: [2366821568, 170685, 'd50690cfe6fe5bed2de0ce9ad32b33902f5e8adbd0c22849c195a51d2f9a6308', "Boston College · Alternate A2"],
+  59: [2252367616, 140219, 'b440639f40d6795c5cc0d82618f455a5a7ba535a76c4dfeec50d51a8bc8038e0', "Bowling Green · Home"],
+  58: [2252212736, 154841, 'c1230657772ce13fa6f6660e17fbd543c8288c99d015849483d1070f956340a7', "Bowling Green · Away"],
+  63: [2252955840, 148727, 'a1cc88db362b01cb6c6e361e247448851dbc5c0c66d6997a320b64d83bf4b2e3', "Buffalo · Home"],
+  62: [2252793216, 162616, 'a1a176ab427ca6e252ac7ca8b098d2f07557e50a7e801be4a322a0497b7ab34c', "Buffalo · Away"],
+  744: [2356040384, 168451, '2a099dc477ac871b101da093e0604032e7d328712b892949da6bea87e8820c55', "Buffalo · Alternate H1"],
+  745: [2356208896, 171482, 'e3b4d162f7af652371d8f2f292387ed87a56ababbc9ab96f13653ee1081d0284', "Buffalo · Alternate A2"],
+  65: [2253271744, 167195, '05e30acf432f976e772aff1c436d1818134807cbc31039c91776dca8ac1791f1', "BYU · Home"],
+  64: [2253104576, 167124, '49ea21438778c5dcf267796f061e7473fb9b88d7ec7d162e410e96e691ade093', "BYU · Away"],
+  67: [2253610496, 149092, 'f092ba2e40567da2b5486a46d85ba1656a37f3a4198e3454d9f9d53e2ce73afd', "Cal · Home"],
+  66: [2253438976, 171475, '9846b6df993e73ed81bdf0dc286a18fcfb52b2e88ebce551252c2ea5c50e332f', "Cal · Away"],
+  68: [2253759616, 166904, '5d18f73aea074b0b95c717335ceea7e428b9661f44cc0ddc1662c5616b6f4951', "Cal · Alternate H1"],
+  69: [2253926528, 171351, '57699fa4fe1720e1a8ef43791e3ff8781cebb48f19c49689a6e290dcec1b65ec', "Cal · Alternate A2"],
+  84: [2256224064, 152125, '49a20ea2d6f5c621a7e0440ce189bcddd930812af028f7dfc928e7c011b034be', "Central Michigan · Home"],
+  83: [2256057792, 166229, 'd3b7cf095a320b18513dac9403f59d01f22711e8b19733a9eb5c6736a80c1a72', "Central Michigan · Away"],
+  85: [2256376192, 131666, '8b58e2050f0a8322f30a45e03fa0593d17ac3ecfcb486cf9e1d0ff6c33d46d38', "Central Michigan · Alternate H1"],
+  86: [2256507904, 150764, '81f025241f8bb285682296931699bc430051bf5138528b7a34cc8744bdb2de6d', "Central Michigan · Alternate A2"],
+  73: [2254517056, 109780, '66a46a4472fa6ec8c1ba9336fd5810887ca8b9626b1fadf412936260ad8ecd60', "Cincinnati · Home"],
+  72: [2254372032, 144998, '30cee9e0114967f5b55084fc5e040f9be4b81bb78239991a1b240247b19c6b66', "Cincinnati · Away"],
+  74: [2254626880, 155734, '14af107c2edc5a11e3cf6e6091cea3269bca5241d0b641bb9c6ee5dbed6bdc0c', "Cincinnati · Alternate H1"],
+  75: [2254782656, 120100, '66e3898fdfe535bd1f7d2d4b2560d4c890b996036af218a000862de227257506', "Cincinnati · Alternate A2"],
+  79: [2255405696, 164303, 'cc4fade399af740acc895ec13abb3d896c9e47f508a736ae8f0eb0404a9b1279', "Clemson · Home"],
+  78: [2255229760, 175915, 'e9bf948004c4afe66a13b2d8e90a1f70c3765589ed48aa1f3dd64aa9db15c96e', "Clemson · Away"],
+  80: [2255570048, 156005, '449bc5b3decb532f10c8daf44e5642f4f5fc755f377c9e45e5e07483bea7a2ec', "Clemson · Alternate H1"],
+  81: [2255726080, 162552, '8382ea83c4c6ab4ae9ee8224998035e0fa739554c1b9c1082d519af679f5845a', "Clemson · Alternate A2"],
+  82: [2255888640, 169135, '0ab931c472bdf4c07bed2bda6428abb42f3db5bbd248585bc99e6065fb096275', "Clemson · Alternate H3"],
+  805: [2365510208, 175534, '79a2e738bbbd40a5125207d1dd65b6ebc1379411b6c90154e9925ca204f9d016', "Clemson · Alternate A4"],
+  88: [2256800384, 147480, '1670a433a604b71536e727e4eef30f071cfd0956502a7a01e0b70ec445acb09d', "Colorado · Home"],
+  87: [2256658688, 141636, '47f8709072d313520227e362538112a265c5b9f41b8a62193b745b930d1ff1e3', "Colorado · Away"],
+  89: [2256947904, 106969, '53584b0b9242fafa96d10d03ebfe057bf8f690b8e986823f0b50f01e91c55f06', "Colorado · Alternate H1"],
+  90: [2257054912, 169343, 'bb6843d3690992c1a7dc6bc021622319d9ecc2003ea1c95e6675840c20d2c337', "Colorado · Alternate A2"],
+  94: [2257720256, 142123, 'fcc67c86d79f0e2649ab8145dc834e3f40bfb5eb5f35a7176a3124d7880db4ad', "Colorado State · Home"],
+  93: [2257569664, 150592, 'd6732653d8b66c82a842d216bae466d5390fa8a8da159dccba2a14d1f69215c7', "Colorado State · Away"],
+  95: [2257862400, 169139, 'dab301b90fa131526814181b19c1e5aeb3f91f420b0eaeb12c6975bdcc67d705', "Colorado State · Alternate H1"],
+  96: [2258031552, 176037, '43988b16708bd57da2c616c2ec92f920c5da788b954918b021ebd95693d6e187', "Colorado State · Alternate A2"],
+  465: [2314917120, 148531, '2e1e1b1c278f32ab49b32456d9f7132cc04432377fb6a892c0cca25fe875595d', "Connecticut · Home"],
+  464: [2314748416, 168695, 'd24db493eef93068b425cc9b2f5253a6d9b9dd02ad231443332574af96c9ee29', "Connecticut · Away"],
+  466: [2315065664, 163570, '6702f1861ef34a484ccdd258126ee1cefcf96ac5c06cd7db33035cfbe19c05bb', "Connecticut · Alternate H1"],
+  467: [2315229248, 173865, '809ac0540debf0d0d14a855a1f0859e25ceb673fee435e01bd0b43099995d424', "Connecticut · Alternate A2"],
+  120: [2261446080, 157864, '38eacd670dad85bf67e08176b91739bd2732c0d847f371a037a141f8a69e2152', "Duke · Home"],
+  119: [2261295616, 150453, 'c7c52ae31d00ce10deae69dde2c41f01154448afe97ed3f2a1d3e3fe0cd87a7f', "Duke · Away"],
+  121: [2261603968, 167903, '470b2774dfe2a07885586e992d710d41173a84692f6d3b456ec521dd7dc77544', "Duke · Alternate H1"],
+  122: [2261771904, 174396, '82eeab1ce8bfa2688514e4bfcbdbec8171ecde1c617f755e7bfa7530548b8110', "Duke · Alternate A2"],
+  130: [2263046080, 168298, 'f272d9b3630fdcc63455746b0b8882e820185ee7997c4f1033f8779372b05c9f', "Eastern Michigan · Home"],
+  129: [2262864512, 181538, '27d769198d39583016afdbbbab671c09d8f481fa8d47e2e07ebea0b79e86c4ed', "Eastern Michigan · Away"],
+  131: [2263214400, 172161, 'b08dcf1d9700c1abd989890963178f2b7b9848e1081ef409a82f0ac6ad2c29f8', "Eastern Michigan · Alternate H1"],
+  132: [2263386624, 177263, '9d2fb3ca7e675c6a3c73b1ae74e4c710bef46722d441327cea606f9bd2d25027', "Eastern Michigan · Alternate A2"],
+  124: [2262118208, 169600, '89eca8ec72166f745badb254137dc543ae4b2ffa106a5d13603c418bd721a807', "ECU · Home"],
+  123: [2261946304, 171842, 'b9c77f81a127c19af8e4bc04ce3a602cf73612854c2b0dd4e1e961df03f8da60', "ECU · Away"],
+  125: [2262287808, 162614, '5fc914bc2cea24b5eeb53c4e1b6da8ca8e35ce1232eae2445b1262394d66bd45', "ECU · Alternate H1"],
+  126: [2262450432, 172716, '92e8c395ca57bdd3492ff620e7ea2c4130b7d0c3275da36a515900eae9d2e1c3', "ECU · Alternate A2"],
+  787: [2362731648, 123544, '9c3636097ebe1209c00b2976ed57973a16d4ccc97de1f3ac447a974d5597c1c2', "FIU · Home"],
+  786: [2362591104, 140527, 'bf37c28ac0b1f516c9d952dac890de9f7dd8ecc37229790b530a640e34bfe23c', "FIU · Away"],
+  140: [2264782336, 156053, '1b826d44bcf26fc1c757159d3f4ccb43ac8bccba2eed4cd693450df7d1d8a07b', "Florida · Home"],
+  139: [2264619968, 162353, '86b0ff8f006f5444d79ad38eb48e74a23bf8163a638f836829ae3f2284b9aadb', "Florida · Away"],
+  141: [2264938432, 151567, '8ec8a8155f7532425f5452545aea6bf11505a22896cd807c9babf5c6c0fb1de4', "Florida · Alternate H1"],
+  142: [2265090048, 162273, 'ddb500135696d8216ebfd6cf91ad887cce18ee37c7905cab8eee62ebd6e1f38f', "Florida · Alternate A2"],
+  143: [2265252352, 153466, '6ce1d279cb6fc202603c751bcdda7b6636f72bf77adc85cd0c5b8996b0fd9fe2', "Florida · Alternate H3"],
+  144: [2265405824, 175305, 'ef343793a72a636e92ebad982d4b62ef592e38faea48ae4f1d5fb72c9d3790ce', "Florida · Alternate A4"],
+  785: [2362435584, 155484, 'fd0a18742ebedc82eb6c25c3d4ee19d30b561f1468b3cc435cac662b6580c0d5', "Florida Atlantic · Home"],
+  784: [2362291392, 144164, 'c332a2c237765d2b12655c4918707325e70c622c626f47f3130248cbc7ddeff8', "Florida Atlantic · Away"],
+  146: [2265756672, 168261, 'b6ac231f54e2939f08d7587a061d98b75f7b41084303c36760913f117eaca3d2', "Florida State · Home"],
+  145: [2265581184, 175484, '571c00f459c8ec790c97f7d3daea72b556e2738363dca9171e1b906218948fe8', "Florida State · Away"],
+  147: [2265924992, 148890, '7ea4195a67b5065749c186fc028021f4563ad5d1eadb156b26e47010711f551c', "Florida State · Alternate H1"],
+  148: [2266073920, 158226, '5e32b18767e9665f9a69c757a7a7272eece594a6227873830bfe5cf83172b154', "Florida State · Alternate A2"],
+  795: [2363944320, 158850, 'dd1adcb95f2db5362514dcf61036a3f0977870737092ce3f6307fd65049dbe87', "Florida State · Alternate H3"],
+  796: [2364103232, 166977, '8026d134e5111aa7d9a26539d4cef66b7559a5588f9289a2e29d771b5f075eaa', "Florida State · Alternate A4"],
+  150: [2266376896, 154025, '82b00ea59e994d6a4c37980cae1008d581bdd3e0df82488b5d31e89dc472b669', "Fresno State · Home"],
+  149: [2266232192, 144660, 'a5c1ad4050dc2cc09ec85ebb0eae419e35459d9fbd85075acc0ecb1e0f21654c', "Fresno State · Away"],
+  151: [2266530944, 157108, '1b0c635a299925032d0ec881d7727a4aa40c64f8969a50a213a3cddeb19c30eb', "Fresno State · Alternate H1"],
+  152: [2266688064, 162358, 'f58fbcc3b456374c06700733b062418cbecf165159009850759afd5ba3768353', "Fresno State · Alternate A2"],
+  160: [2268006656, 151494, '9b622e30909a111bdeeed30db4cc2658bc5437f5b7b98de5ec685bbf16bf6203', "Georgia · Home"],
+  159: [2267849280, 157342, '80cbbb51db7ab78ef0acd670be89e7dcf8ae1d9a193180487c7dbb93007918c3', "Georgia · Away"],
+  156: [2267354304, 136418, '4a9ab3ed8aa60c9b796bd87f0ad0b98a3584a29e1fe6d69852b6f49e7712e27a', "Georgia Tech · Home"],
+  155: [2267186432, 167814, '152a1f7ca4a75423492d394e410151d73c0933d7df42c24c1aac2e8f5127540d', "Georgia Tech · Away"],
+  172: [2269748544, 101872, '8b582b48549bf27f3cb34a382e0a9a1f889a0d50efcb3ee25f1a099c89c67a3f', "Hawai'i · Home"],
+  171: [2269619136, 129361, 'd709538855538626fec2bbfcdac69d71877cf16d8734e8273d289049da040020', "Hawai'i · Away"],
+  178: [2270521856, 124534, 'b7e56561baec201f632d2fc14cf1c70c1b8f99b4e1ac43e79b8d134255e64366', "Houston · Home"],
+  177: [2270392064, 129769, '2143a8431060ced9b879d12a7d73a3ba6879b70a79e85a2fa3127ba9b083f6fc', "Houston · Away"],
+  746: [2356380416, 136794, 'bcc2f847e9ec846f766b4cc68422f3ac1117fc118c258329eb7e566c47e8f828', "Houston · Alternate H1"],
+  747: [2356517248, 138281, '8fb61a3c5d2dc7a713cd307a3657ff37b2246c55b4507284680be31c41af561e', "Houston · Alternate A2"],
+  187: [2271737728, 107017, '68b121640785b6b4df8a0cfd5e09996e9e6d2689ec80fd095505fcb3e92838d1', "Idaho · Home"],
+  186: [2271612864, 124852, '55c2c0cd79b970bd7be6cc007d05a9cb3993bba7635446ea7109851554162a4a', "Idaho · Away"],
+  191: [2272260864, 163845, '9513d657f0effa6e476de0706497940efa0a49f0abe692f1f888f1b7d8e61800', "Illinois · Home"],
+  190: [2272083904, 176940, '51e6fac738fc148c8a1743fabf662ee9d39e6795d78dc2af31a87ab8512b99d4', "Illinois · Away"],
+  192: [2272424768, 165639, 'b3a5f99bf0481231a795a3201e58e2c9aacc0d53dedbe2825d92b2aeb26798ea', "Illinois · Alternate H1"],
+  193: [2272590464, 179292, 'f69d2941ca879bd5ddef54a0f1e25a3e4ae0b166c1fb0bbadf4f9b07a276f353', "Illinois · Alternate A2"],
+  197: [2273214208, 154165, 'b368d3a21519276dd489c3334a8686fb02748f991a8bb66a43ccbdbd17a4bfb4', "Indiana · Home"],
+  196: [2273067456, 146690, '5d1f0191de91e7d40efe14994383cd89991d5c43c5dcaca8c8b679a5a8ec09b7', "Indiana · Away"],
+  205: [2274463872, 151380, '20d718155268c586d14fd18ca80e0f1810c6b29d92178a47ec7c921c8d666a4b', "Iowa · Home"],
+  204: [2274297600, 166209, '5a92619769ff1316ba8fdd01d465fd96bf4eb615ef32b7bcb1ec4dea8ddd1b53', "Iowa · Away"],
+  806: [2365685760, 148159, '9c9440cc62d752afe28d5c16e7b2877f003f8ad6b5239209d78f58fcd7361969', "Iowa · Alternate H1"],
+  201: [2273837632, 132222, 'a81e3a4a05c1248b7c270aecabab593b2e377e80f75f91be0fcc4b8a75c604d9', "Iowa State · Home"],
+  200: [2273700992, 136578, '7ca928fe28cf88e69545cbb0179d177a796eb07276b6d234aed61754b7c999ea', "Iowa State · Away"],
+  202: [2273969856, 165073, 'd648610bd476d197f450e82f3e65bcf8e5285f4d76d0aa77fa6b43e45acde735', "Iowa State · Alternate H1"],
+  203: [2274134976, 162615, 'cc59bcbde48f1e443220aaad4104dc72410baa856357beef9b259f93e23d7571', "Iowa State · Alternate A2"],
+  213: [2275724032, 153161, 'b6b54c6600be03da4344a84f39457133eea9f9032066f76f6ef199debe2359e9', "Kansas · Home"],
+  212: [2275552192, 171837, '14f0ecbddf6aaee09a4f355fb335f7037d897d55906c0db12b4ffa53f51e06b6', "Kansas · Away"],
+  214: [2275877248, 149621, '5feb4dcb878fd0ff829c7d0f94452aed0410e7ffac7443f1f75492b2c5f8a9a4', "Kansas · Alternate H1"],
+  215: [2276026880, 160080, '49c149fdd36df231253fb8279591df705464e08ed0384c6cb60729ea5a69335a', "Kansas · Alternate A2"],
+  217: [2276353728, 159496, 'cb753855895c962cf9920a65246c60f22009073519a6bf036875fa13fd7777df', "Kansas State · Home"],
+  216: [2276187008, 166683, '95fd9483bbf7ba8ddc12a1b7b80e3a567161f85bbef5c1ff801562caa9b56f25', "Kansas State · Away"],
+  223: [2277240896, 154418, '640c40b74cdb6ca34429488ad3ebbdf3b7ed30925b856472bb5ba6ebce6b33d9', "Kent State · Home"],
+  222: [2277076224, 164663, 'c1792495318f9140b188923cd56f9114e4d41cb7d2b23ae04e620c1e5a6755c7', "Kent State · Away"],
+  224: [2277395328, 135394, 'b4a18bf3e1e72b48c99c53e8419f86d35e11a0a5c674952df2c08b7ee3235abb', "Kent State · Alternate H1"],
+  225: [2277530752, 137753, 'fcc28a5fc12e699093cc990df268a49ff291f4065a53f3d361c9196f92c54b5b', "Kent State · Alternate A2"],
+  219: [2276642944, 130547, 'cd5fabb85d78320d3a86954afbd4da0c6de6d743f7a93f0947d005fc1ec7a55a', "Kentucky · Home"],
+  218: [2276513280, 129657, '3ddaa8568ae2e0cfab64f5ba584ba6664210624db2b8d361d604462c33ecbf7e', "Kentucky · Away"],
+  227: [2277821184, 144259, 'cfef4c62e2d3d70811e9a322d1e231dae51a7ebc9d9b34f8cbd6e71adcf57b51', "Louisiana Tech · Home"],
+  226: [2277668544, 152607, 'd7c8ad8facc7090d36356a31dc0df9aa2efe3e95bb29af475cc4336901be2b55', "Louisiana Tech · Away"],
+  228: [2277965504, 157811, '7fe2d5d49f9ce3a1be6b13290b136e09c730b7de474bcde1975f1c6fae0ef16d', "Louisiana Tech · Alternate H1"],
+  230: [2278293888, 170042, 'dea59f4bb4a1c6678944f0569b7a0b34f54b85a5eb681782489641038b913489', "Louisville · Home"],
+  229: [2278123328, 170534, 'e63eb6ee3ee824c29edb9619d827a7bea40d71f1dba3f1df74fa2b3aaf6d6a1d', "Louisville · Away"],
+  231: [2278463936, 153374, '344aba8d9adf6c4b1d9556430f6715587f9a044eb1edb31c7455595a8856af26', "Louisville · Alternate H1"],
+  232: [2278617344, 165641, '5b85813421d3534b5dcdc14019dd014ad582fdb0372c996e31c5514f947b88d5', "Louisville · Alternate A2"],
+  233: [2278783040, 153774, '30cbceb4c8bf24fba983407504b159e657fdb6377edf36780d62871cb50a9d69', "LSU · Home"],
+  234: [2278936832, 145590, '3e9e4b8b98fdcbe0c5e46699982168747babefcecb8b2874e5d1989dd2055ff8', "LSU · Away"],
+  238: [2279512704, 178564, 'da1a0585e022afd5ee8fea9240e696900372e4d7a85c8a2749edfec6f9773c96', "Marshall · Home"],
+  237: [2279337216, 175475, 'ca68121fe9c69cf9726e9a90719024e2d649b601d3ceeada36f1bbf8b57b8a0d', "Marshall · Away"],
+  239: [2279691328, 170825, 'c6d2ba74028827789d538b897ffdb6b20da06b0be451bf2e5d66edc418226025', "Marshall · Alternate H1"],
+  240: [2279862208, 182746, '1a1dd06ca0517931438ce7af7940b641ba842ca4eb3f0f9806fcbc4bac613e92', "Marshall · Alternate A2"],
+  242: [2280211392, 168675, '15429ef599d4654e86e95add3d960203b22bfd768d93b7443f8fd7fcbac68370', "Maryland · Home"],
+  241: [2280044992, 166377, '7e753ba13ed2e3ddac1f6edfedb9d9628896e6576f69a33e1747442d162bdc83', "Maryland · Away"],
+  750: [2356951040, 155998, '570d7f36231c088a34b6a3ade9b85ac34f55448ebcafcbe66e143c5470d2bb36', "Maryland · Alternate H1"],
+  751: [2357107072, 172234, 'fb501c9b3e3d215f93d004cf1c8462f3c1f3e6d9ccd97549cd4f19f87bb18730', "Maryland · Alternate A2"],
+  246: [2280756672, 154953, '1fefcb5f0568c5900bb04c32b5f0e156b0e1a584bf6a568a8f2bd06e1aa11876', "Memphis · Home"],
+  245: [2280583104, 173519, '8cff7c469f3eab0a96fd201e1171355808937d37cb8783389cf671e01d63edb8', "Memphis · Away"],
+  247: [2280911680, 159953, 'df288a675dff8872228f115d3fb7414413d77f3f9261fa22399524da5ea273be', "Memphis · Alternate H1"],
+  248: [2281071680, 168790, '212611db42d7aad44de00795a72d83f9b7217a3802a41ddfff4440b088024588', "Memphis · Alternate A2"],
+  250: [2281412928, 169525, '3c2c08e123bc0d811259e72e60b843e48799048410ce75da5978aeb4d7a45854', "Miami · Home"],
+  249: [2281240512, 172412, 'a8cbb834ebe4c51759b44fc451944d0d5fb3b917fab1ff225652b8ba3e5bcfde', "Miami · Away"],
+  251: [2281582464, 162509, '9a6923878772f2743fc69c49d85455c42e94282b27d083ab7d3f6b8bfa40bc6f', "Miami · Alternate H1"],
+  252: [2281745024, 175797, 'd0d4e01776a607da58d9acd3784b571048a3203c38825c266ce1dca26a00a42b', "Miami · Alternate A2"],
+  253: [2281920832, 154935, 'bc8a860d621ab05232a04dfbc6de91e5ff1158955a1477216cca4e1193d63824', "Miami · Alternate H3"],
+  254: [2282075776, 166801, 'ae5670face98757c648280973cc112352b330fdfa4dd7dd493ba3aa9ff338f8c', "Miami · Alternate A4"],
+  256: [2282401344, 151156, '1499981f662883c070e34dc91182c9a9d22e64155ffb013f266cdf99eee1d49c', "Miami University · Home"],
+  255: [2282242624, 158681, 'e32f9bda98466a6a6cbdebcb76815a213017d3fa6f892b2b8a44934fd1694af3', "Miami University · Away"],
+  257: [2282552512, 151731, '2c5f6b5d87591f751f4327d11f6cc03e8e05f50d11cc07c154f8486841637410', "Miami University · Alternate H1"],
+  258: [2282704256, 159067, '9c4f5eeb084b1982412fe847fa19ecb2767f269d6bae25827efc4edfc5db3259', "Miami University · Alternate A2"],
+  260: [2283020928, 142130, '3161881e626a282374124400bbbe0daaea006c530b7f5620f8ba9ce6afae4b61', "Michigan · Home"],
+  259: [2282863360, 157514, '89cede0b7e7cc1cd8646152d49ea3e74c932191809e89cedfc4ab5df961eed11', "Michigan · Away"],
+  262: [2283311360, 139536, '962fd32fe707d6306efaf5d268cc9c47a0cf87946ef828b05ba6e4bfb6f9d8e0', "Michigan State · Home"],
+  261: [2283163072, 148263, '4b6e0fa6a8d762758ffda01492cd637a5f7a0c23cf76486bc1adbfd8b9912f05', "Michigan State · Away"],
+  807: [2365833920, 147108, '97b810d81c38db49a9a00e624071ee6e30f4654c62007d230bace0f42cab67a0', "Michigan State · Alternate H1"],
+  808: [2365981056, 174542, 'dabeee3ed4041226c841f468fb3c7605dd6e7c7b1d490504c6c1ec81f7c93312', "Michigan State · Alternate A2"],
+  264: [2283622528, 170453, '0417f05e16fbd870fb08f93cc525dca458cee60d325ab5329a8abe3aa04f5c43', "Mid Tenn State · Home"],
+  263: [2283450944, 171538, '8844020e936787a1627b24f3eef3544d426c563e02b91ed456f8c22fcbf1edb2', "Mid Tenn State · Away"],
+  265: [2283793024, 168797, '288057248ac3abfb21a25a7fe955a87f257b23dd061ff842a8396d92a417a12b', "Mid Tenn State · Alternate H1"],
+  266: [2283961856, 175388, 'c51a13c912f40f4c7dc0be272c24d7bca5c1b6c8dfff783256d1a629cc829739', "Mid Tenn State · Alternate A2"],
+  268: [2284295168, 153400, 'eed6dda8d961b5f7ac2f5783e27a78a952509aae0b32833bc896353a6dd8f7ff', "Minnesota · Home"],
+  267: [2284137280, 157883, 'a9004ba52c67f3d1371ed1e046fb27aa887210c424ddd07e7d7c4cc647764bc9', "Minnesota · Away"],
+  274: [2285170688, 115343, '7c0cbdfc94c133050f4c201c1a915a4a18430eccb9d4541a79b53be18334df3f', "Mississippi State · Home"],
+  273: [2285043584, 127087, '7609b2cdf00d84401ad646b756d60e4d7deb88cacf766279100de4d6dd30d0e3', "Mississippi State · Away"],
+  275: [2285286080, 172185, '4f461281132f95910c3a8abea64a65bafbd836bbba9f04012a660d04c9a0d5dd', "Mississippi State · Alternate H1"],
+  270: [2284609600, 133989, 'aa724c339d9fcd5331115b7bf99f9e63933bd99c958e0271d4f96e6951b84e03', "Missouri · Home"],
+  269: [2284448576, 160991, '7546678d37469bfb0e902b22d66e185ff57277bd511092e4725290824761cc92', "Missouri · Away"],
+  290: [2287685056, 140664, '91e017a0c1fe835319821d5cbb33792a78ea167bb6d4dfa8cdb651e76604d3ff', "Navy · Home"],
+  289: [2287532736, 152289, '8e2f57d09fee6d4a1836d23039ca5313bed8da93c20f93d2c7c22465e336ad9c', "Navy · Away"],
+  291: [2287825728, 122020, '71adb1be6e0bbd4610f4dc4659e652c190027fea164a27adbdb71d7087d3c308', "Navy · Alternate H1"],
+  292: [2287947776, 149058, 'bd268d97b77e9153b7e8f3c7dca6be9f607f1c202c9d192603dbb0004f267e88', "Navy · Alternate A2"],
+  302: [2289600256, 162122, '457211d75f2119ed510817544b6a1977e87754b5ee7e40de70ec55fc24263537', "NC State · Home"],
+  301: [2289453696, 146506, 'ca2845e7a76e780f31609b2009971bd1e3ab2ba71844ea32125d1473c0e3b059', "NC State · Away"],
+  303: [2289762432, 162106, 'f064c6829351ac62134ec0047744797b7d69d039821d19e4433912a3f9d731ea', "NC State · Alternate H1"],
+  304: [2289924544, 167304, '5acc81b4017796dd19677957003f38c9ad6cabb61d95211ea5ef59d2bcd0759d', "NC State · Alternate A2"],
+  306: [2290255232, 161978, '690c1676ea9958de085378241990a47669ba1a26f13f050b7c1587fb47bea417', "Nebraska · Home"],
+  305: [2290091904, 163300, 'a36bc2bbd6586efcdd2a0cffe1ef78791e04e2910d8b7eb8187dabf3851a73c3', "Nebraska · Away"],
+  310: [2290888640, 111455, '9d0483bb6fafd37e483b86a5158f164dc9baa663045073cffc8ef3ffd46d6c00', "Nevada · Home"],
+  309: [2290757696, 130944, '7bb328ba15f835f6cac0727db84bec4ee9f63bf57720b81145716dee7c8d55d5', "Nevada · Away"],
+  311: [2291000128, 110757, '0e1ce07d3aaa797f680e045f5339758d043bfda9c76d884927d8ba802fdddd8b', "Nevada · Alternate H1"],
+  316: [2291745984, 157042, '47929167d2418bcf0a8d0e3d266dee5d20bab809e52b48a00e543e22eed0e111', "New Mexico · Home"],
+  315: [2291581568, 164401, 'e352b4a867edcbb20df49dc848ff5dad2611ebd2e3e83b8e0c003d9a2dadab17', "New Mexico · Away"],
+  326: [2293218048, 149241, '1920b6dbeda6636851558599af00e60bf759e2a0f0f71e45e33b0ab382bce2f9', "New Mexico State · Home"],
+  325: [2293063424, 154581, '36579e5621d8407a4a839316a795996512494bfedc86b579a5c85152ed930028', "New Mexico State · Away"],
+  298: [2288951616, 171807, 'bb07aadf6e86a876067c61eff7d9e5abfd13e511a3ef495055cae65ed6f80eb4', "North Carolina · Home"],
+  297: [2288776576, 175002, 'ff82e53053fd219ca7f2498b77a682fb467cc8ca179e5b6a37680294e4b7ded7', "North Carolina · Away"],
+  299: [2289123456, 153940, 'c04235c70070a1c0faea7c9583ccf2d237dfdad748d3d6c9e6007aad9063c32a', "North Carolina · Alternate H1"],
+  300: [2289277440, 176248, 'b34ae9299e0f871e5443a4ee5d4eee6fdd3fe17915fee8d9b35a357db9568f1e', "North Carolina · Alternate A2"],
+  339: [2295246784, 141929, 'f834e890a1d3315da1ffb84a8c7d4b978539c005b29b80ffde6e02576278e39b', "North Texas · Home"],
+  338: [2295092160, 154601, 'efdd96284ad15a59d1a78a5ccfa171479e60ed3bbd5ebffe0a0561e3b8b45ede', "North Texas · Away"],
+  320: [2292357504, 121759, '1418b14e0c8ade2c3d29dceb8f8794f07d75c182aaaeeb71e982e9b06d20fe7d', "Northern Illinois · Home"],
+  319: [2292234496, 122974, '45d031a825a7502c9c899cfeb968fa755ecea5353ced5e75c7b26ba6e26291fa', "Northern Illinois · Away"],
+  321: [2292479296, 160541, '67a257a09cb16c10f7c73359a130561f1c858f85206e154bde58d656b68abb2c', "Northern Illinois · Alternate H1"],
+  322: [2292639872, 164931, '2ca9c64e73f840fc818974b2dbe81fcfc7fc0e8a831ac3c97e90d1ec223e5919', "Northern Illinois · Alternate A2"],
+  334: [2294409344, 171058, '5fc0b0c107340d19ef2a5fc5048e99ba20158218c17012959331b80c3f3e9426', "Northwestern · Home"],
+  333: [2294231360, 177953, '90ec9cfe69f6dfa689256a1701305fcacbe9f8f63a4e900f7c82e464d1196c52', "Northwestern · Away"],
+  336: [2294760832, 159135, '3f97b774175634e1ca60b2e0b1f3131238c6a4efe8d460fd7d8b223767577d2c', "Notre Dame · Home"],
+  335: [2294580416, 180358, 'dda4207f145c2020678044d849bdf797bced6c5c7bc1f21409d079b07d8c0c59', "Notre Dame · Away"],
+  337: [2294920000, 172113, '7c13343ffdb76d83779b7d4b331c2d3c003f12fded39467b83e4b21bbf51c074', "Notre Dame · Alternate H1"],
+  343: [2295832000, 155684, '5133f02f5191ed9c4546185d190e3a562b8a49fce701c42fe359800c6fbfec88', "Ohio · Home"],
+  342: [2295698432, 133555, '0283d3228855a313cb3b300c8d053934820ef4204966d4efcef9371da3f81000', "Ohio · Away"],
+  797: [2364270272, 131097, '9b3d5665534b892b4a9b4729886676f1a4f6a44b5f4c54ca1a874db17dee0562', "Ohio · Alternate H1"],
+  798: [2364401408, 142905, '2d2570a736c7e22bb5c36e8aac4877127ff7cac496b6f608d7f0f877816f4d92', "Ohio · Alternate A2"],
+  341: [2295547136, 151256, '7721e2d783c1a4c891e57397c35cf9eaa2aaf054167a35bd6542fee3074ce8af', "Ohio State · Home"],
+  340: [2295388736, 158397, 'a11e6010e0da1a1faf1947332c3b2152273f8799f5f0e4c24a497656cae6934f', "Ohio State · Away"],
+  345: [2296131136, 132577, 'a39e45af12463851d38ba2e2c8e378d451b62e4cf0ca0c48e728dc521b9bd90b', "Oklahoma · Home"],
+  344: [2295987712, 143386, '4dc1502f40d5e35f42cefc6c31fc2953822aaf85e9009c83a861a0c986abf884', "Oklahoma · Away"],
+  347: [2296422144, 162836, '41c40f4b4708e4d8e51275f6af08c467fcadbe08264e512094c933c32c49f148', "Oklahoma State · Home"],
+  346: [2296263744, 158366, '642564ebd2f6365d1de531b5e0bb07c41608dfbb0d9b69ff7034550a3f9cc7f9', "Oklahoma State · Away"],
+  349: [2296747776, 154417, 'a709b453fb8b253b2b4932dd06a6abfb0c88134abfe1efedeade53ff83405118', "Ole Miss · Home"],
+  348: [2296585024, 162744, 'f018322da7a327e74dce494db94fa614df83488d9c59288dbea8525a060f875e', "Ole Miss · Away"],
+  350: [2296902208, 170688, '89675074ba17cdf25cb339f5a058520553d38665de04976111578bbd6094723f', "Ole Miss · Alternate H1"],
+  352: [2297245632, 156532, '487a7724850c1bd55f01f9c9c0505d77d2c1fa09d44709e220b63c67ac5072e8', "Oregon · Home"],
+  351: [2297072896, 172687, 'a031c1ec6758f4fc5333e68a571b6caede7012dac6e41cad98444c3b8fd71199', "Oregon · Away"],
+  353: [2297402176, 147447, '9bef02fc2342db8544741ad8eb3da5bac80f2ff865308cb4e7864d97c8135a76', "Oregon · Alternate H1"],
+  354: [2297549632, 179753, '06221691e91576d822a636e0b7fef3d1824d47990ab46facc93eef6211ff3860', "Oregon · Alternate A2"],
+  355: [2297729408, 160047, 'aea9693b63cd48bf42268c1a4b8cb1f6f574d54cf0fc6ed9374a96650bd3dbbd', "Oregon · Alternate H3"],
+  356: [2297889472, 147725, 'b67247a41df6c91d71a7a43737445ff7845bd93a27d0c76f6271be085345d182', "Oregon · Alternate A4"],
+  358: [2298205056, 133949, 'bc858763b5e6a431ddcafe89f7b259b2c737da4715d18328d993952a164c29ca', "Oregon State · Home"],
+  357: [2298037248, 167778, '0243c922fda9ffa3e188fb68bcc3165168e00ffda24039cfc7385eac5a8f7bb2', "Oregon State · Away"],
+  360: [2298485760, 137402, '30e84ea09f5f92ba6fba41d32d26f88237f4ea96c389d36ddd2fbd1daa4f3618', "Penn State · Home"],
+  359: [2298339008, 146737, 'fafed54176d29fd2b63d0da345d91b6e38f6b843355b3ea31303f19c97b85c3d', "Penn State · Away"],
+  364: [2299052480, 168234, 'b807bdb8497d69127d2a3ace3c016c2d1bfe51112772b42a95d112b5746b6e77', "Pittsburgh · Home"],
+  363: [2298871424, 181023, '05660fa923fc1fa2b7617efe7d0e429d003b3f7a297d797492946734ac73d318', "Pittsburgh · Away"],
+  365: [2299220736, 171672, 'd8f80ecde9eed71563c12943de3130ac002e521e679ba92dcff4557a6a3da0f9', "Pittsburgh · Alternate H1"],
+  366: [2299392448, 177986, '61359e80a9ed9ba6b69233dd1e15be0d315cbeba023a8fc798a97a1cb62f98cf', "Pittsburgh · Alternate A2"],
+  374: [2300594048, 160360, '7d9baca5afb041a3acb7f0af6891428b410c2dd103e0bf3b3f06ff55210a585d', "Purdue · Home"],
+  373: [2300436608, 157415, '8f9d90060ae7b89d9a38c9e0baabed88fddb78784d7339514f82e0faaaea85ec', "Purdue · Away"],
+  375: [2300754432, 142709, 'be10e0858156bdb8f6438b24dcab65ae111651b642156f9ab116f64798645ded', "Purdue · Alternate H1"],
+  376: [2300897152, 170682, '561817795408c9a7fbec275e90dd8446bba9f0b10b17fb8dc6ac838e5fd1db1a', "Purdue · Alternate A2"],
+  380: [2301567616, 145225, 'e7f2f596e1e2b5b8f4971ea1c0e4e2fb8fd50ba914a895d960e191168e933f72', "Rice · Home"],
+  379: [2301411904, 155708, 'e3164e28a9cf456c090ebaf077b5fa3c58b01595105aa58e71dffab33071a59e', "Rice · Away"],
+  381: [2301712896, 128532, 'c552b4df32f26ea19f3978708d905839550b2ad2a338471902f708fd25e163f5', "Rice · Alternate H1"],
+  382: [2301841472, 137955, 'aa32ad5cbe5da762610a2f286111e6375b163a90839f206f5ccfe7457896f822', "Rice · Alternate A2"],
+  386: [2302445248, 169379, 'c1f6ba6fb85ac2533b6378fed8e86f68d5d80acf6507cf73917c13ab5b4878ab', "Rutgers · Home"],
+  385: [2302275392, 169835, 'e1c2ae55ea269dd68201fdc2d41d07fe617668953dfe735b6046d47227109899', "Rutgers · Away"],
+  387: [2302614656, 165042, '3bf415d5772831a60ab82a6b77def55135d90ec62387d3ebf3194423fbb574a6', "Rutgers · Alternate H1"],
+  388: [2302779712, 178166, 'eab76079db5273592139f438af74f5754c2814eb7980467cd521e7fe3ff1d45e', "Rutgers · Alternate A2"],
+  402: [2305070336, 142551, 'cfd0fe5c556f58aa953ceffd7d3e78846ddbe3fa43a3a332b7643c4e6cfc5b4d', "San Diego State · Home"],
+  401: [2304912832, 157455, '60a92a764eada7a2bd91130111455547c70b64de7461e6e3267d033b9dac2402', "San Diego State · Away"],
+  392: [2303483328, 166430, '56e5a6013a23d5555a2cadc327a265f233d988110412971dc13f23f845fd668e', "San Jose State · Home"],
+  391: [2303312960, 170334, '64436eaed56d4547a0df17e941d1b7500e98f4b20b477094b77c7ac9f3fcbb02', "San Jose State · Away"],
+  410: [2306231744, 156547, 'b4c3fa4739662214526ebd0ece71494b457d96b4ca686a574f0e65b3b9bf9547', "SMU · Home"],
+  409: [2306064448, 167265, '4f0f11f729b0229dffe0a57c0e45cf1f41ade2580aef44b6dba41148c655c97d', "SMU · Away"],
+  396: [2304145920, 167800, '62c40c46e1d9a31e5b5512309a0daa517d539adf26aac79db51f04649ad733e1', "South Carolina · Home"],
+  395: [2303962560, 183317, '62b75109473393569061084682ecbc98d177e774be3ed2461d3a5c2ccff57ec5', "South Carolina · Away"],
+  397: [2304313728, 170073, 'cc6c26ed9a473eaea501c928f79b633dc9a2c74bcd828ac810de4eb01794bb0b', "South Carolina · Alternate H1"],
+  398: [2304483840, 178270, '4788409dd0eb06298239980f8202202dabe39481769a254e8919622846aa1a6e', "South Carolina · Alternate A2"],
+  406: [2305600192, 154749, 'f629740fa7641a0b501ee944078de552c7bcf7b7f0fe8c99677676dcbca37fa0', "Southern Miss · Home"],
+  405: [2305450496, 149636, '8f20905ff59fa3378e21f41aa75d5e592e91d6383e12d65b814b04ca538b67d4', "Southern Miss · Away"],
+  407: [2305754944, 133679, 'c5a22416fe973d1d0bea472f0145c4a16edeff19e76d6504045fc364ea1b481e', "Southern Miss · Alternate H1"],
+  408: [2305888640, 175803, 'bd07dcf26f2f6a61a3ad28864c7bb96ab4f71b7a326dd7e88c5346c3557dd288', "Southern Miss · Alternate A2"],
+  414: [2306856192, 113942, '6c2214b66d4e0e75677b09ac4986231b65f9d0effcae1d04414e536baf1b30b9', "Stanford · Home"],
+  413: [2306734656, 121501, 'd5f9cc429f7177bd49b40ced466b499b39f39dcbd8dc5ef956e439d5f1c5b479', "Stanford · Away"],
+  415: [2306970176, 150428, 'b9b42cae4ac0c39d39db282373c064c21fd5ad9f9fd242c5d9277afe8a5ad05c', "Stanford · Alternate H1"],
+  416: [2307120640, 156640, '5fe6914248fa3cc76b4e93d87eb56bc5496263a7b4e4ac48b0268c3e76cc69d7', "Stanford · Alternate A2"],
+  420: [2307773632, 154238, 'af4ac96ac0d46beaf64e7ca4b9bc763e3d784a33d7dcb651b39449b4b8efbd62', "Syracuse · Home"],
+  419: [2307596928, 176670, '2b1fef8fdb3ad65eaaed302c7564ce192f77c05ab6f9a868edd45c70e50e96ae', "Syracuse · Away"],
+  421: [2307927872, 158911, 'bf7e1608db758498a113a928b34861789f8eb140ee06fc2a15fbeb11cc9778ab', "Syracuse · Alternate H1"],
+  423: [2308266432, 164637, '9ce165eecd1145ccc48a267f68e3f6e80362045f3a7633eb928ca51bc99db576', "TCU · Home"],
+  422: [2308086784, 179613, 'cee72aa6b712cbf4cdf64a8370632e3b729e1b8c24adbf614a6c80cbc20d0840', "TCU · Away"],
+  425: [2308579008, 146727, '830eae39b992673c2a05448358b741217e677bed93e6da98a2ba4bd34ef4959d', "Temple · Home"],
+  424: [2308431104, 147882, '47b67c8a3a5c3d05bc86dff0164e4b6a8ade668d32b6ae74e73cee5f716567b1', "Temple · Away"],
+  429: [2309220352, 167717, '1a4c60751f5d38cf057ea808e71122ef4365791a630c77478e0ad00cf7a96e0a', "Tennessee · Home"],
+  428: [2309045632, 174705, 'b69a99db7cc1e1bb059e91583944d14562ad3d28e94451f357de8481cc52a0fb', "Tennessee · Away"],
+  430: [2309388096, 169797, 'b1553c34d39bc4b6832c0f15eca91871d27a43bd852f5334efb2f4916eeaf9e8', "Tennessee · Alternate H1"],
+  431: [2309557952, 174760, 'b73b19c3f3ebf71c4b7cf9bde822f3435ab9f3cabefa9189124feb6438d19b68', "Tennessee · Alternate A2"],
+  809: [2366155648, 168216, '1556936e8d1010e9490d88c74fcaa6b8bd6604c6f3a22a8bc0c8675afcbbeaa7', "Tennessee · Alternate H3"],
+  810: [2366323904, 171835, '65a995e273043bc86da6c4ccb13b20cc80132ef561165dec395101cc3a1d0760', "Tennessee · Alternate A4"],
+  437: [2310398400, 160866, '07d4452c90bb6d7669611d4cb2c58f935e02a1d3347624589aa44302e0ff72dc', "Texas · Home"],
+  436: [2310229056, 169281, 'bcb6f102235e8acd6f6594801bb5db9db42caf423318d2ba1657ba366f2e1654', "Texas · Away"],
+  433: [2309853632, 125040, '9619989ea48ec1894ffa7f24f551daa68516a294e36c59dffe733d01b9cc887d', "Texas A&M · Home"],
+  432: [2309732736, 120863, '0f9752abd979c54a6d0d1157b495db4e1fbe55984365e4cfdc03510b79d5e81c', "Texas A&M · Away"],
+  434: [2309978688, 108817, 'c70cbc247abb90b8db8fcc601b4be531824b904a74816ea791186366a12da4ac', "Texas A&M · Alternate H1"],
+  435: [2310087552, 141472, '3840869816b159494ea9a2654d49894c7bd0b41ef4a49469c4ac5f5ddf2a56fd', "Texas A&M · Alternate A2"],
+  453: [2312953920, 167557, '5d6db389f97302195037e8972e8af412f1b0eb35314b1e1312b9d75dbc18bfba', "Texas Tech · Home"],
+  452: [2312779328, 174584, 'bf61144c271d1977e76ee5b7b227e472a931fa742bae3f651c9f719b4f58ff71', "Texas Tech · Away"],
+  454: [2313121536, 146893, '23b499cc5ab8f951411257404578316ad55291615aef43204d4bcc76183ee265', "Texas Tech · Alternate H1"],
+  455: [2313268480, 175671, '284e16d6ec53ed2bc5050e204abbff30fa6ab86d3ca706ffb7727a0b6578f87b', "Texas Tech · Alternate A2"],
+  441: [2311035776, 131299, '148c1bcb1b363d031b81acfcfe2bedc96ccc6e25b03b24b101ece8333ba9b423', "Toledo · Home"],
+  440: [2310879360, 156416, 'a5b0c43d2da2e5df5398a96cb0ef8153f3c3fff2238a8978f64e8718861e5473', "Toledo · Away"],
+  443: [2311329344, 156115, '63f3c9bca6a58a18d7dd1fb524a3073aa1b3a9153086d29b983f258d49fc7dad', "Troy · Home"],
+  442: [2311167104, 162190, 'bc366a9ba8d4f315eeed4fccba74483ffd2bc24764e85e0e3cb4b56abb793647', "Troy · Away"],
+  445: [2311633984, 139310, 'e21b1452229994ef4495c94d45e8f79c6dbf22c5d7304ee0993357f6aea4685b', "Tulane · Home"],
+  444: [2311485504, 148435, 'ca416b1c5a27b3fd61fd00610a7753970aa074ffba66dacc697615cb935c6ab5', "Tulane · Away"],
+  449: [2312296640, 155016, 'd5488571c01488daaf7760daf8b4c90f8c7d1f5daaa0aed00b67499fae1fb105', "Tulsa · Home"],
+  448: [2312127616, 169009, 'db02e4be8a1390db17a21628b5d3ce2ec116a82e086994d635b272b013cc0a45', "Tulsa · Away"],
+  450: [2312451712, 165298, '2668c480f18c24d94d3da8624d4ae7e589a726f13a12a8fde8e61b6b451f1b77', "Tulsa · Alternate H1"],
+  451: [2312617024, 162293, '170528c512e0ce6e5d9fccfb38d2c48d1a005f8bc41744666332eb9a83d22f89', "Tulsa · Alternate A2"],
+  457: [2313620608, 135441, 'c5ec27c8678a33fc37587ea9e5ff0032f123d84d4b1721581e6c9569d53ff6b5', "UAB · Home"],
+  456: [2313444160, 176411, '90ce89cb4fa4f41c19bb489bf17124e50f338b32613f315e0b9bd9e760cf7aab', "UAB · Away"],
+  458: [2313756096, 173197, 'd2b734839d3ff1b0c1c85a20f3285465b61fc37012e4d5dd14dae396933b50f5', "UAB · Alternate H1"],
+  459: [2313929344, 175515, '3ea60dc0e574f5df6ce7cf43b31e5ad65ad4e2ad8f24f4ee4b467820fa4314f3', "UAB · Alternate A2"],
+  461: [2314262144, 154952, '4eda154757386efb00478e916af76f7ec6582d41c84762379350a7d319e653ff', "UCF · Home"],
+  460: [2314104896, 157238, '04bcb9aa3fdfb46b5f27348bfa75e2f43d55be9229a63fd7fbaf316bcf02b61b', "UCF · Away"],
+  463: [2314590272, 158094, 'b053583b762edbeac5805ad3d1d2ff59df543a5bd4ab90f626e1b27e444cf507', "UCLA · Home"],
+  462: [2314417152, 173097, '12510fd172f53861b28881c44d82f22400a3ebc0f4a98bd14e2046ca42f1eaf4', "UCLA · Away"],
+  469: [2315544128, 133483, 'c17728de4d665766ff921614aea9b26e52090cf1ed7801eb99758c69a16056d9', "UL Lafayette · Home"],
+  468: [2315403136, 140941, '579d11baa5a16a553fce2dfa2c0b1f03e66c356ccfcc3afe11fb58f4580644fa', "UL Lafayette · Away"],
+  816: [2367335680, 128599, '461e4ed6786da6e058fe1a5a070eae8d35f32c13f9ffd3b5d1dd3947b123cdcb', "UL Lafayette · Alternate H1"],
+  817: [2367464320, 122949, 'ea0c9e9e56c87784f3a15728da5d0de7358c0103717c269938a0852c17c3c4e9', "UL Lafayette · Alternate A2"],
+  471: [2315840576, 156334, 'c9e000835bda38c9c5818f060d263f30b7ce73fa83f56321aab1096d8d32b107', "UL Monroe · Home"],
+  470: [2315677632, 162907, '056cd7d529d53b12fe9a794094e79c31a6cf23528fddc162c9a75aa62abc5783', "UL Monroe · Away"],
+  472: [2315996928, 170717, '8d88281d34e60d0845606b0be0922f673daa02a92ac1ecc2d817968d128df428', "UL Monroe · Alternate H1"],
+  473: [2316167680, 173265, 'dea0bff46a6b6feb68a114e6ce7c9b44fa32012e2749dfd6c9821884cab3952d', "UL Monroe · Alternate A2"],
+  475: [2316466688, 111714, '2d5ab5c07b509e1b3535fa4fc865a165be23a0ac8ccc2623a3b0853c0332092a', "UNLV · Home"],
+  474: [2316340992, 125634, 'ae6098131361c9cdec6f5d59ff177d51465720eee722449d16354a83c463b63a', "UNLV · Away"],
+  477: [2316745728, 151931, '66cb7b5955be6647aa253b26f87729a16f9af1711b120ee794cb623175a69a6a', "USC · Home"],
+  476: [2316578432, 167294, '56b453ab45eae766f082f62924427ad04a0fe20764ce89686ca747d42a0658f8', "USC · Away"],
+  479: [2317057856, 137825, '5c3ee32dcc823e85de5412391cb248ce23df72cd36edd5b2e72070d1315ceb47', "USF · Home"],
+  478: [2316897664, 160136, '77d73a9f338d1a0942ab27602e5873308fae8eebbb7146af30864e9b0d5a3048', "USF · Away"],
+  480: [2317195712, 147646, '6ef8f8f4eb8cb49636a3bba3e1c7ee0a2b168baffff37bbd9624d9eb1f43f2ba', "USF · Alternate H1"],
+  481: [2317343360, 153805, 'edba6a35df83c13f9c1ab4d7bf22c294b1b045661f72f8335275b9ea723ba6c6', "USF · Alternate A2"],
+  487: [2318324352, 153534, '16606f28ad9372af1f999155939c56873ba8442a850f399049762a4183b375a4', "Utah · Home"],
+  486: [2318153216, 171114, '794f3875e9f9dacc00989b29f3e705d2ba19e019eaa91e2211ad5b03034b3374', "Utah · Away"],
+  488: [2318477888, 108976, '3bbd8c03a07e6e02fe471febc3b45082efa891a02272bd1029be2677ddb4a55f', "Utah · Alternate H1"],
+  483: [2317667776, 132754, '92b1ea6cc20f0ce15dd0a98075490c16b7fcb594b60794df0beb6ffa3fffb356', "Utah State · Home"],
+  482: [2317497216, 170537, '9a62e21172ab384500a7acd285849e8cf9f05b279ce4c00599c61dc6997e0c13', "Utah State · Away"],
+  484: [2317800576, 176403, '7e0431e5825c6440072116c399b585c35374b713ce563d418586d05827a24681', "Utah State · Alternate H1"],
+  485: [2317977024, 176136, 'b957014a6a237bdd3abd73633937ca36a3de312ae7331d26d0211c02ba65ec33', "Utah State · Alternate A2"],
+  491: [2318936256, 166499, 'a95ce24c3c20220e63a9543228d1a1e3466fc4462c54e9b327e2f356aa3f0f33', "UTEP · Home"],
+  490: [2318751552, 184660, 'afc98f4690ca8fa4cc8fe172c17cd588482e824d5b6e4def1f7d1935f6e44222', "UTEP · Away"],
+  793: [2363590528, 178812, '8ae8ea9079453f3ca30328657fe67feb11544c83e2f15d813ed4217f04acc936', "UTEP · Alternate H1"],
+  794: [2363769344, 174913, '09c251a71058730619a5b0c45dedbe8a45a03e8077091b454293318b2e3d7ff9', "UTEP · Alternate A2"],
+  493: [2319272128, 170842, '6480e011622976b5b86c5a3a6b842a1bcfaa12858d7ba524c85ac0b47fea715d', "Vanderbilt · Home"],
+  492: [2319102784, 169307, '4db0d14dba665f369090a92bdf4e3eb9566f7a29895b65d434fa9730d164f6d9', "Vanderbilt · Away"],
+  494: [2319443008, 134088, '12c1afac50d10ff25f515c3e56fb3aacda1e646bf0cbe9f3f8bcdd93713b8c37', "Vanderbilt · Alternate H1"],
+  495: [2319577152, 168790, '0b2cbbf92f6a419d49b4a1e8f86c7d1b4ab7c49b33088a7abda10809adb95ae6', "Vanderbilt · Alternate A2"],
+  496: [2319745984, 149847, '9c744c3bb133342e96e1e81221d7a38edfc0894cb0e9edc8b54dc45292c713f4', "Vanderbilt · Alternate H3"],
+  497: [2319895872, 182598, '8329c2e99859ead893e7087b14ec68f5d606368e7114fea51c5f08a0262f6fe5', "Vanderbilt · Alternate A4"],
+  504: [2320909056, 162665, '0fe2029d7cf3a23b913194b793367263467e9d874592f1feda3790b2a468bc4a', "Virginia · Home"],
+  503: [2320735680, 173313, '97ebc46d5b0c2b01878b133d101f46a492340c02e2a38f78c74ed9a0c907fe73', "Virginia · Away"],
+  499: [2320213120, 133248, 'f2d0eb2d9af32dc09ded39d34ce4842875057576ee1fcf882839546e1ab66a00', "Virginia Tech · Home"],
+  498: [2320078528, 134554, 'cd5a819369623f774aa2a84d206c1f2f57bb5f55026812690ad0351b6922dd43', "Virginia Tech · Away"],
+  506: [2321256576, 146886, '2e97b43065124a0ff3962ec8fb4e54409c7faf5caeab6ed51327d1e0a4ae5825', "Wake Forest · Home"],
+  505: [2321071744, 184787, 'f6f418083b97ee1f63a646e5a77a60d9a09677ad9cbe85f1fbe7fd3dc0e08369', "Wake Forest · Away"],
+  507: [2321403520, 174432, '0257c3abf36dc7e433dad5b1ad61b2025e15f5a17dae15c0d92227da6ebca2cc', "Wake Forest · Alternate H1"],
+  508: [2321577984, 158495, 'ec53f67ebf711d23604b3562a26670f4ab8ffe6c27be4ca77707e223876eb48d', "Wake Forest · Alternate A2"],
+  510: [2321908672, 173495, '4092fba35d1a9a737b6893d7af12afc33185744e90944e1f73dc795157419e1a', "Washington · Home"],
+  509: [2321736512, 172139, 'a12175e96d7d70f9946573ee4bf31ced08dfecbdcc1b77decbf1f24311674a32', "Washington · Away"],
+  511: [2322082176, 173800, '0771b73ad215d805d60de023a87a1019c9dd5680798b90f27ca0e07aa009964c', "Washington · Alternate H1"],
+  512: [2322256000, 172479, 'a5171a61fc03a4bd1769e85a1569b2fa4c467c24a1bd501501670c7f39d16b6d', "Washington · Alternate A2"],
+  514: [2322595648, 168966, 'b4e6541b60c9dddb40b73a1343d031caf306059846e0218bcd2ed2500d697099', "Washington State · Home"],
+  513: [2322428480, 167155, 'd72e50e9fadb6b68575e9cea7c021fcaae5dc28b3879acf682a4e05576972267', "Washington State · Away"],
+  534: [2325811712, 170217, '10c07bfdbb7c05e86111761a5c68e0f4522625e593ec2dbb3b0e45eccbf1ec5b', "West Virginia · Home"],
+  533: [2325628416, 183286, 'c0efb9ea2c77deb0c0f4e13fe941751035afeb66272cbca17036a09fd3e321f6', "West Virginia · Away"],
+  536: [2326147776, 165875, 'ef14f8cb59bdcae6c89733ea66f91b79dc489a27be1bdfe795dba01e15d14139', "West Virginia · Alternate H1"],
+  526: [2324526592, 144205, 'ee678cd749b41f3f8fd167948f139b013f2ca2da8353ae621d9f78f63afd4a6a', "Western Kentucky · Home"],
+  525: [2324368384, 158190, 'ad5f7a8a070be45e9de63bb2218c748d304eb1cdc1303eff28641786b0791cd4', "Western Kentucky · Away"],
+  528: [2324838912, 157571, 'f8181c7ed9716158eecf598c71e68b6180a5f45228b47ca2dd632fd6dbe3601c', "Western Michigan · Home"],
+  527: [2324670848, 168046, '7dc5dff320126650e3850a12807cc8184d02bf739c300e9c200f8758b5a95ce8', "Western Michigan · Away"],
+  522: [2323930176, 144218, '8ecd64fc578ed0027dcce0801dc3cbc3b2eb0b9cb187a8a90c2ae38a6736bd84', "Wisconsin · Home"],
+  521: [2323776960, 153171, '87ed83a5ba11a8788c3d421e10f6c2e4bd6eb70ba26e9c334c8ca706eb12342d', "Wisconsin · Away"],
+  523: [2324074432, 146310, '91b866d6cbd6b1e080bbab709c4e7bf7d7cd0153352ff1b6f63a52ec75ae0f9b', "Wisconsin · Alternate H1"],
+  524: [2324220800, 147573, '2bc4ae6b60dc18798e0d999b727b569e1f4903253f790c3d8c689615ad694091', "Wisconsin · Alternate A2"],
+  538: [2326470464, 149076, '935ed0809f7a84ff3f67a8b258752993ca35cac1adb4e1b5cd17c6684c128f78', "Wyoming · Home"],
+  537: [2326313664, 156790, '880677fea75839303caca451c6bb0b3446fa5dddb2909b903406ab97d1ee2431', "Wyoming · Away"],
+  26: [2247075072, 149502, '57532db960555bd77209c4b138e4377243dde1f959c8e65d27d91baf00832329', 'Arkansas · Second red'],
+};
+// Separable Lanczos-3 with renormalized edges. Resolve alpha before filtering
+// so transparent padding cannot bleed its hidden RGB into helmet outlines.
+function uniformScaleWeights(size, cell = size) {
+  const sinc = x => x ? Math.sin(Math.PI * x) / (Math.PI * x) : 1;
+  return Array.from({length: size * 2}, (_, index) => {
+    const center = (index + 0.5) / 2 - 0.5;
+    const cellStart = Math.floor(index / (2 * cell)) * cell;
+    const start = Math.max(cellStart, Math.ceil(center - 3));
+    const end = Math.min(cellStart + cell - 1, Math.floor(center + 3));
+    const weights = Array.from({length: end - start + 1}, (_, i) =>
+      sinc(start + i - center) * sinc((start + i - center) / 3));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    return {start, weights: weights.map(w => w / sum)};
+  });
+}
+function scaleUniformAtlas(source, width, height, numberCells, detail) {
+  const horizontal = new Float32Array(source.length * 2);
+  const output = new Uint8Array(source.length * 4);
+  const xs = uniformScaleWeights(width, numberCells ? 64 : width);
+  const ys = uniformScaleWeights(height, numberCells ? 128 : height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < xs.length; x++) {
+      const {start, weights} = xs[x];
+      const dest = (y * xs.length + x) * 4;
+      for (let i = 0; i < weights.length; i++) {
+        const pixel = (y * width + start + i) * 4, alpha = source[pixel + 3];
+        for (let c = 0; c < 3; c++) horizontal[dest + c] += weights[i] * alpha * source[pixel + c];
+        horizontal[dest + 3] += weights[i] * alpha;
+      }
+    }
+  }
+  for (let y = 0; y < ys.length; y++) {
+    const {start, weights} = ys[y];
+    for (let x = 0; x < xs.length; x++) {
+      const dest = (y * xs.length + x) * 4;
+      const first = (start * xs.length + x) * 4;
+      let alpha = 0;
+      for (let i = 0; i < weights.length; i++) alpha += weights[i] * horizontal[first + i * xs.length * 4 + 3];
+      output[dest + 3] = Math.max(0, Math.min(255, Math.round(alpha)));
+      if (detail) {
+        // Keep coverage between local GS alpha values, including number-cell boundaries.
+        const col = x >> 1, row = y >> 1;
+        const cw = numberCells ? 64 : width, ch = numberCells ? 128 : height;
+        const left = Math.floor(col / cw) * cw, top = Math.floor(row / ch) * ch;
+        const nx = Math.min(left + cw - 1, Math.max(left, col + (x % 2 ? 1 : -1)));
+        const ny = Math.min(top + ch - 1, Math.max(top, row + (y % 2 ? 1 : -1)));
+        output[dest + 3] = (9 * source[(row * width + col) * 4 + 3] + 3 * source[(row * width + nx) * 4 + 3] +
+          3 * source[(ny * width + col) * 4 + 3] + source[(ny * width + nx) * 4 + 3] + 8) >> 4;
+      }
+      if (!output[dest + 3] || alpha <= 0) continue;
+      for (let c = 0; c < 3; c++) {
+        let color = 0;
+        for (let i = 0; i < weights.length; i++) color += weights[i] * horizontal[first + i * xs.length * 4 + c];
+        output[dest + c] = Math.max(0, Math.min(255, Math.round(color / alpha)));
+      }
+    }
+  }
+  return output;
+}
+async function uniformPackFromDisc(matchup) {
+  const bodies = [[], []], details = Array.from({length: 6}, () => []);
+  const detailFormats = ['4/32/32','8/64/64','4/128/64','4/128/128','4/256/256','8/256/128'];
+  const detailMaterials = new Set(['FMASK','FMASKL','DECAL','DECAL1','DECAL2','SOCKS','NUM0','NUM2','HELMET']);
+  for (const slot of matchup.split(',')) {
+    const [offset, length, expected] = uniformRecords[slot];
+    const stored = await readDiscBytes(Module.discFile, Module.discUrl, offset, length);
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', stored));
+    if (Array.from(hash, b => b.toString(16).padStart(2, '0')).join('') !== expected)
+      throw Error('Uniform record differs from the supported disc.');
+    const data = decodeTextureBlock(stored, 375912);
+    const view = new DataView(data.buffer);
+    const table = view.getUint32(24, true), palettes = view.getUint32(28, true);
+    const names = view.getUint32(32, true), count = view.getUint16(12, true);
+    for (let group = 0; group < count; group++) {
+      const start = names + group * 16;
+      const name = String.fromCharCode(...data.subarray(start, start + 16)).split('\0')[0];
+      const footer = names + count * 16 + group * 12;
+      if (!view.getUint16(footer + 2, true)) continue;
+      const descriptor = table + view.getUint32(footer + 4, true) * 16;
+      const indices = view.getUint32(descriptor + 12, true);
+      const width = view.getUint16(descriptor, true), height = view.getUint16(descriptor + 2, true);
+      const bits = view.getUint16(descriptor + 4, true) ? 8 : 4;
+      const detail = detailMaterials.has(name) ? detailFormats.indexOf([bits,width,height].join('/')) : -1;
+      if (group >= 3 && detail < 0) continue;
+      const paletteStart = view.getUint32(footer + 8, true);
+      for (let entry = 0; entry < view.getUint16(footer, true); entry++) {
+        if (detail < 0 && entry) continue;
+        const palette = view.getUint32(palettes + (paletteStart + entry) * 12 + 8, true);
+        const rgba = new Uint8Array(width * height * 4);
+        for (let i = 0; i < width * height; i++) {
+          const v = data[indices + (bits === 8 ? i : i >> 1)];
+          const index = bits === 8 ? (v & 231) | ((v & 8) << 1) | ((v & 16) >> 1) : (v >> ((i & 1) * 4)) & 15;
+          for (let c = 0; c < 4; c++) rgba[i * 4 + c] = data[palette + index * 4 + c];
+        }
+        const atlases = group < 3 && entry === 0 ? [bodies[group === 2 ? 1 : 0]] : [];
+        if (detail >= 0) atlases.push(details[detail]);
+        const unique = atlases.filter(list => !list.some(([original]) => original.every((v,i) => v === rgba[i])));
+        if (unique.length) {
+          const scaled = scaleUniformAtlas(rgba, width, height, name === 'NUM0' || name === 'NUM2', detail >= 0);
+          for (const list of unique) list.push([rgba, scaled]);
+        }
+      }
+    }
+  }
+  const counts = [...bodies.map(g => g.length), 0, ...details.map(g => g.length)];
+  if (counts.some(n => n > 8)) throw Error('Uniform preset exceeds renderer capacity.');
+  return new Blob(['N11UNIF3', new Uint8Array(counts), ...[...bodies,...details].flat(2)]);
+}
+
+async function prepareHdUniforms() {
+  const path = '/game/uniforms.n11unif';
+  if (FS.analyzePath(path).exists) FS.unlink(path);
+  let file = originalUniforms ? null : hdUniforms.files[0];
+  let uniformError = '';
+  if (!Module.buildInfo?.isoBoot || Module.discBoot?.id !== 'SLUS_219.32' ||
+      !navigator.gpu || Module.presentCopy || Module.gpuHelp) return;
+  const matchup = [...new Set(uniformChoices.map(choice => choice.value).filter(Boolean))].join(',');
+  if (!originalUniforms && !file && matchup) {
+    uniformStatus.hidden = false;
+    try { file = await uniformPackFromDisc(matchup); }
+    catch (error) {
+      uniformError = 'Using original uniforms. ' + error.message;
+      uniformStatus.textContent = uniformError;
+    }
+  }
+  if (!file) {
+    if (!fieldMarkings.checked) return;
+    uniformStatus.hidden = false;
+    try {
+      FS.writeFile(path, await fieldPackFromDisc());
+      uniformStatus.textContent = [uniformError, 'HD field markings loaded from ISO.'].filter(Boolean).join(' ');
+    } catch (error) {
+      uniformStatus.textContent = [uniformError, 'Using original field markings. ' + error.message].filter(Boolean).join(' ');
+    }
+    return;
+  }
+  try {
+    const {headerSize, field} = await validateHdUniforms(file);
+    let pack = file;
+    let message = 'HD texture pack loaded.';
+    if (fieldMarkings.checked && !field) {
+      try {
+        const markings = await fieldPackFromDisc();
+        // Version 2 extends the version 1 body header by one field flag.
+        // Version 3 also carries six accessory counts after that flag.
+        pack = new Blob([headerSize === 10 ? 'N11UNIF2' : file.slice(0, 8),
+          file.slice(8, 10), new Uint8Array([1]), file.slice(headerSize === 10 ? 10 : 11),
+          markings.subarray(11)]);
+        message = 'HD texture pack and ISO field markings loaded.';
+      } catch (error) {
+        message = 'HD texture pack loaded with original field markings. ' + error.message;
+      }
+    }
+    FS.writeFile(path, new Uint8Array(await pack.arrayBuffer()));
+    uniformStatus.textContent = message;
+  } catch (error) {
+    uniformStatus.textContent = error.message;
+  }
+}
+// Audited SLUS_219.32 record spans. Keep the order of the GS replacement groups.
+const isoUiSources = [
+  ["play-call-text", 2176606368, 9796, "cc2b1dbfe5cd52592a212b7ea54d244070896b1a9e745f53a95a48e9365e1b19", 128, 125, 128, 4],
+  ["menu-text", 2176810592, 25100, "37321d59827c4ce19616f8e38078c1fe850b55e99cdd452c0157cc232d2e4ff3", 256, 184, 184, 2],
+  ["prompt-text", 2176673808, 14292, "f1463860d9d1979f52bfc6a63c1f3a023cdb7553c2d95e253587f9816ca4b585", 256, 96, 128, 2],
+  ["team-name-text", 2176757312, 15932, "206f074e700b17a281fb7918cafd52c6137ce67ec3f33d4d088090a842490b9c", 256, 101, 128, 2],
+  ["team-rating-text", 2176792224, 18356, "ba17292cfb22dd2c5bc879a312480d5e1105b4a723f7cb4f2e7dd0c63d055216", 256, 127, 128, 2],
+  ["cross-icon", 2172745248, 1644, "da3079db241bd49aeb66c5ce12c7218bde2ddc3771c311f00c2b2b6634d89373", 32, 32, 32, 4],
+  ["circle-icon", 2172740336, 1644, "cf935a8d53189ada028ea5f7dfb1c690361c8741473bcc85be3f2dae6b13b8e4", 32, 32, 32, 4],
+  ["square-icon", 2172741984, 1612, "d7e903aa41afb150b7062e1b3ba5c7bdca4d051a9b62d36466624d357989a957", 32, 32, 32, 4],
+  ["r2-icon", 2172762976, 1484, "84a7940c5cf9a828eca75d20e7373deff19922f18f3f1f0f0e8a8ebcd3ac8d9a", 32, 32, 32, 4],
+  ["l2-icon", 2172760032, 1468, "ba25473afa359832434ab04015fae481819fd913b479794d8254d5c6064f2b3c", 32, 32, 32, 4],
+  ["triangle-icon", 2172743600, 1644, "5ec4eedc9e3ed024fd54aefbf27b135a8ff8d2b54e4b9c17cedbce251f63c61f", 32, 32, 32, 4],
+  ["dpad-icon", 2172828640, 1260, "72d4399c43c7fb910817b90fc02d93df3dcf039a1ad5a53c3df4e94f084bbc57", 32, 32, 32, 4],
+  ["l1-icon", 2172758592, 1436, "c3b18fc642cbb4bccde17dd40d5ab06bbd4fca89967576eeaa15c2742add6fda", 32, 32, 32, 4],
+  ["r1-icon", 2172761504, 1468, "fc56db2f85b0c54270b3813c293d1bcaadb8255931d54091847d8e4b662e24da", 32, 32, 32, 4],
+  ["replay-ring", 2172746896, 1468, "9eb35df90a1be6d4c9b431363b7a32fc9f82dd9deee999946bef5ea605badbf4", 32, 32, 32, 4],
+  ["replay-dpad", 2172757296, 1292, "715900358eca5c783118fc23c68d87e508c87671a1e69bef2a019bf0fafb5dff", 32, 32, 32, 4],
+  ["replay-stop", 2172764464, 1228, "23b26392800cd0b0c009f9a66267da1d10fbe2f9cb795c6c9029ae260afe057c", 32, 32, 32, 4],
+  ["replay-play", 2172765696, 1372, "d14b4a7054ab6c86b48aba5d76147656ae9c2465344fbd9bd82d729a23758ef3", 32, 32, 32, 4],
+  ["replay-left-stick", 2172796960, 1468, "67a222732079da28513f836a1b1475ca2d716ebf125aa392a3bc73173cd0b7d8", 32, 32, 32, 4],
+  ["replay-right-stick", 2172798432, 1564, "ee21777c8fa95e357985cf83721078ffc9161ccd43aa429dbd3ec262414257fe", 32, 32, 32, 4],
+  ["replay-l3", 2172875920, 1660, "4acb95cc2ac60757d1905056da9c86cad9f6b15eaf049712d390bc7823d85008", 32, 32, 32, 4],
+  ["replay-arrow", 2184276384, 1244, "614148b47abb49f140a46b58c558e38a3aabd3e86d5ec5b21cfd7ba28fbceb59", 32, 32, 32, 4],
+  ["whistle", 2200410464, 9708, "7cf226d27298282039760c045f39c43a612ac8944c1330ce525a0ddc812c25ae", 64, 512, 512, 2],
+  ["scoreboard-badge", 2172753264, 4028, "1975d567643a9fa0262b5dcc3383267f4d2a25b05ee06427584af90281be90c5", 64, 64, 64, 4],
+  ["replay-camera-arrows", 2184274160, 2220, "9eca97c1372cbf79ec1c3720648ff5d04f7c23a5081fc5019933f5ee89fe48a9", 64, 64, 64, 4],
+  ["mode-highlight", 2172749744, 3516, "8291abd8b68ee8d533820abf89dcda8a61f9b26939c5316a8556aad42e30156a", 64, 64, 64, 4],
+  ["replay-panel-corner", 2172844304, 1244, "63a51a9679dacd46f1ca517c9a27c37d701fa3a72f8f219e1254dd6f3352de13", 16, 16, 16, 4],
+  ["mode-panel-corner", 2172838816, 1340, "5d163ce13e6b366450e3890d60fc6a942f6f574d64c65af0907ef3ff42b71fb0", 16, 16, 16, 4],
+  ["hud-panel-corner", 2172837616, 1196, "20a8837a23c2769f8c997d62f3430727d5939ba3577cb8f69df298f2641836af", 8, 8, 8, 4],
+  ["team-tab-outline", 2172883104, 508, "d68876ddfd3c8663521e44042e283066e2c0058d4c45c77f306a2051ef7a672a", 64, 32, 32, 4],
+  ["team-rule", 2172912160, 1356, "e6688f47ea541578a21c9a7a17f22c2335783d51be94276c37449e8c948a5d34", 256, 4, 4, 4],
+  ["hud-field-diagram", 2172919296, 6620, "c8c590f8f0754a216af660894ba92c16edc57adcbb759774b63cc588ad2612be", 512, 256, 256, 2],
+  ["team-title-art", 2200145088, 4604, "f23825a893b34c460c363a393082c8aac9d34e2e3025c4bc6155b121be3dc4da", 512, 256, 256, 2],
+  ["team-stadium-icon", 2176199728, 1884, "fc77842bf640da7d4c3d7cbff90c2a8279d469fb0302382473a2ee935924ec01", 64, 32, 32, 4],
+  ["mode-panel-gradient", 2176227824, 188, "fc6470cd2cbd513b431ebc4e7051d57664a94d757590c478ed2d8b756e758d36", 8, 8, 8, 4],
+  ["hud-player-marker", 2184300528, 1596, "c510c62ad820dac4f8a90a50d075ba0a0feadf51ada22ef57b7119cdf28861f3", 32, 16, 16, 4],
+  ["team-highlight-rule", 2200456800, 1564, "1af160f8916766c0dbfa6a4b12e33e880c7fb6f1c6c7d1b838e2ebbbffb8df94", 257, 33, 33, 2],
+  ["team-panel-rule", 2200460288, 1708, "201e677bde9de57b584039d801fa9b76ef9a425fecdc92fa50a3e63984c7d328", 256, 16, 16, 4],
+  ["dynasty-background", 2200580400, 6556, "98fe8407ec88ceb779e4ef9e609120ec70e0e6a827c81377ee8b9aac76526921", 150, 85, 85, 4],
+  ["start-screen-art", 2176296448, 73180, "e11a00c98823ffaf7e53f27d655f0dc3edba43627982de2956880f0a7792cc21", 512, 256, 256, 4],
+  ["start-screen-prompt", 2176195984, 3740, "252ac933441e24041d9a9fc08875a35c5f58c3a9db44ecfb8660d35cd8655e9c", 256, 32, 32, 4],
+];
+
+function hdAtlas(atlas) {
+  const words = ([, , , , width, , height, scale]) => width * height * (1 + scale * scale);
+  const index = isoUiSources.findIndex(([name]) => name === atlas);
+  if (index < 0) throw Error('Missing source atlas');
+  const [, , , , width, rows, height, scale] = isoUiSources[index];
+  const pixelCount = width * rows * scale * scale;
+  const offset = isoUiSources.slice(0, index).reduce((sum, record) => sum + words(record), width * height) * 4;
+  return { offset, pixelCount };
+}
+
+async function applyOpenFontMask(path, atlas, file, signature) {
+  const { offset, pixelCount } = hdAtlas(atlas);
+  const response = await fetch(file);
+  if (!response.ok) throw Error('Could not load the open-font artwork');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const alpha = bytes.subarray(8);
+  if (new TextDecoder().decode(bytes.subarray(0, 8)) !== signature ||
+      alpha.length !== pixelCount || alpha.some(value => value > 128 && value !== 255)) {
+    throw Error('Invalid open-font atlas');
+  }
+  const ui = FS.readFile(path);
+  if (offset + pixelCount * 4 > ui.length) throw Error('Missing HD atlas');
+  for (let pixel = 0; pixel < pixelCount; ++pixel)
+    if (alpha[pixel] !== 255) ui[offset + pixel * 4 + 3] = alpha[pixel];
+  FS.writeFile(path, ui);
+}
+
+async function applyLetteredPrompts(path) {
+  const names = ['cross-icon', 'circle-icon', 'square-icon', 'triangle-icon', 'l2-icon', 'r2-icon'];
+  const response = await fetch('lettered-prompts.n11pad');
+  if (!response.ok) throw Error('Could not load the lettered controller prompts');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const signature = new TextDecoder().decode(bytes.subarray(0, 8));
+  const cameraArrows = signature === 'N11PAD05';
+  const receivers = cameraArrows || signature === 'N11PAD04';
+  const replay = receivers || signature === 'N11PAD03';
+  const bumpers = replay || signature === 'N11PAD02';
+  if (bumpers) names.push('l1-icon', 'r1-icon');
+  if (replay) names.push('dpad-icon', 'replay-dpad', 'replay-stop', 'replay-play', 'replay-left-stick',
+    'replay-right-stick', 'replay-l3', 'replay-arrow', 'replay-ring', 'start-screen-prompt');
+  if (cameraArrows) names.push('replay-camera-arrows');
+  const atlases = names.map(hdAtlas);
+  const receiverBytes = receivers ? 5 * 64 * 64 * 17 * 4 : 0;
+  if ((!bumpers && signature !== 'N11PAD01') || bytes.length !== 8 + receiverBytes + atlases.reduce((sum, a) => sum + a.pixelCount * 4, 0))
+    throw Error('Invalid controller prompt pack');
+  for (let i = 11; i < bytes.length; i += 4)
+    if (bytes[i] > 128) throw Error('Invalid controller prompt alpha');
+  const ui = FS.readFile(path);
+  let source = 8;
+  for (const { offset, pixelCount } of atlases) {
+    const end = source + pixelCount * 4;
+    if (offset + pixelCount * 4 > ui.length) throw Error('Missing HD controller prompt');
+    ui.set(bytes.subarray(source, end), offset);
+    source = end;
+  }
+  if (receivers) {
+    // Keep the three existing 64x64 candidates together with the receiver markers.
+    const first = hdAtlas('scoreboard-badge').offset - 64 * 64 * 4;
+    const sharedBytes = 3 * 64 * 64 * 17 * 4;
+    const expanded = new Uint8Array(ui.length + sharedBytes + receiverBytes);
+    expanded.set(ui);
+    expanded.set(ui.subarray(first, first + sharedBytes), ui.length);
+    expanded.set(bytes.subarray(source), ui.length + sharedBytes);
+    FS.writeFile(path, expanded);
+  } else {
+    FS.writeFile(path, ui);
+  }
+  return bumpers;
+}
+
+function syncPromptLabels(lettered, bumpers = false) {
+  document.body.classList.toggle('use-lettered-prompts', lettered);
+  document.body.classList.toggle('use-lettered-bumpers', lettered && bumpers);
+}
+
+async function applyTitlePack(path, lettered) {
+  const response = await fetch('start-menu.n11title');
+  if (!response.ok) throw Error('Could not load the HD start menu');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const art = hdAtlas('start-screen-art'), prompt = hdAtlas('start-screen-prompt');
+  const end = 8 + art.pixelCount * 4;
+  if (new TextDecoder().decode(bytes.subarray(0, 8)) !== 'N11TITLE' || bytes.length !== end + prompt.pixelCount * 4)
+    throw Error('Invalid HD start menu pack');
+  const ui = FS.readFile(path);
+  ui.set(bytes.subarray(8, end), art.offset);
+  if (lettered) ui.set(bytes.subarray(end), prompt.offset);
+  FS.writeFile(path, ui);
+}
+
+async function prepareHdUi() {
+  const path = '/game/ui.rgba';
+  Module.hdUiPrepared = false;
+  Module.hdLetteredPrepared = false;
+  syncPromptLabels(false);
+  if (FS.analyzePath(path).exists) FS.unlink(path);
+  hdUiStatus.hidden = true;
+  if (!hdUi.checked || !Module.buildInfo?.isoBoot || Module.discBoot?.id !== 'SLUS_219.32' ||
+      !navigator.gpu || Module.presentCopy || Module.gpuHelp) return;
+  hdUiStatus.hidden = false;
+  if (Module.hdBrandIncludesUi) {
+    hdUiStatus.textContent = 'Using the menu art from your display pack.';
+    return;
+  }
+  try {
+    statusEl.textContent = 'Preparing HD text and icons…';
+    document.getElementById('launch-progress').textContent = statusEl.textContent;
+    const size = isoUiSources.reduce((total, [, , bytes]) => total + bytes, 0);
+    const records = new Uint8Array(size);
+    const sourcePath = '/game/ui-source.bin';
+    let at = 0;
+    for (const [, offset, bytes] of isoUiSources) {
+      if (offset + bytes > Module.discSize) throw Error('UI record is outside the disc');
+      const record = await readDiscBytes(Module.discFile, Module.discUrl, offset, bytes);
+      if (record.length !== bytes) throw Error('Incomplete ISO UI record');
+      records.set(record, at);
+      at += bytes;
+    }
+    try {
+      FS.writeFile(sourcePath, records);
+      if (!Module._ps2web_prepare_hd_ui()) throw Error('The game menu art differs from the audited ISO');
+    } finally {
+      if (FS.analyzePath(sourcePath).exists) FS.unlink(sourcePath);
+    }
+    Module.hdUiPrepared = true;
+    hdUiStatus.textContent = 'HD text, icons, and menu art prepared.';
+    const openFonts = [
+      [menuFont, 'menu lettering', 'menu-text', 'menu-lettering.n11font', 'N11MENU1'],
+      [headingFont, 'team headings', 'team-rating-text', 'team-heading.n11font', 'N11FONT1'],
+      [scoreFont, 'scoreboard numbers', 'prompt-text', 'score-digits.n11font', 'N11DIGT1'],
+    ];
+    const applied = [], failed = [];
+    for (const [input, label, atlas, file, signature] of openFonts) {
+      if (!input.checked) continue;
+      try {
+        await applyOpenFontMask(path, atlas, file, signature);
+        applied.push(label);
+      } catch (error) {
+        failed.push(label);
+        console.warn(error.message);
+      }
+    }
+    if (applied.length) hdUiStatus.textContent = 'Open-font ' + applied.join(' and ') + ' applied. HD menu art prepared.';
+    if (failed.length) hdUiStatus.textContent += ' Using upscaled ISO text for ' + failed.join(' and ') + '.';
+    let lettered = false;
+    if (letteredPrompts.checked) {
+      try {
+        const bumpers = await applyLetteredPrompts(path);
+        lettered = true;
+        Module.hdLetteredPrepared = true;
+        syncPromptLabels(true, bumpers);
+        hdUiStatus.textContent += bumpers ? ' ABXY, LB/RB, and LT/RT prompts applied.' : ' ABXY and LT/RT prompts applied.';
+      } catch (error) {
+        hdUiStatus.textContent += ' Using original controller symbols.';
+        console.warn(error.message);
+      }
+    }
+    if (document.getElementById('bundled-title-pack')?.content === 'available') {
+      try {
+        await applyTitlePack(path, lettered);
+        hdUiStatus.textContent += ' HD start menu applied.';
+      } catch (error) {
+        hdUiStatus.textContent += ' Using start-menu art from ISO.';
+        console.warn(error.message);
+      }
+    }
+  } catch (error) {
+    hdUiStatus.textContent = 'HD art unavailable. Using original art.';
+    console.warn('ISO HD UI unavailable:', error.message);
+  }
+}
+
 async function selectDisc(file = null) {
   if (Module.running || launcherStarting || guestRoom) return;
   if (Module.launchError) { document.getElementById('help').hidden = true; Module.launchError = false; }
@@ -581,9 +1724,10 @@ for (const type of ['dragover', 'drop']) document.addEventListener(type, event =
   if (Array.from(event.dataTransfer?.types || []).includes('Files')) event.preventDefault();
 });
 document.getElementById('launch-retry').addEventListener('click', () => location.reload());
-document.getElementById('launch-settings').addEventListener('click', () => setMenu(menu.hidden));
+document.getElementById('launch-settings').addEventListener('click', event => setMenu(menu.hidden, event.currentTarget));
+document.getElementById('launch-controls').addEventListener('click', event => setMenu(true, event.currentTarget, 'pad'));
 document.addEventListener('keydown', event => {
-  if (event.code === 'Escape' && !menu.hidden) { event.preventDefault(); setMenu(false); (document.getElementById('overlay') ? document.getElementById('launch-settings') : menuToggle).focus(); }
+  if (event.code === 'Escape' && !menu.hidden) { event.preventDefault(); closeMenu(); }
 });
 
 const touchRoot = document.getElementById('touch');
@@ -641,6 +1785,190 @@ function onTouch(e) {
   touchRoot.querySelectorAll('[data-dir]').forEach((el) => el.classList.toggle('on', (buttons & Number(el.dataset.dir)) !== 0));
 }
 for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) touchRoot.addEventListener(type, onTouch, { passive: false });
+
+const hdChalkboard = document.getElementById('hd-chalkboard');
+const originalUniforms = document.getElementById('original-uniforms')?.content === 'enabled';
+document.getElementById('uniform-upscale-controls').hidden = originalUniforms;
+if (originalUniforms) document.getElementById('player-edition').textContent = 'HD · Original uniforms';
+const artPreference = name => (originalUniforms ? 'ps2web-original-uniforms-' : 'ps2web-') + name;
+let hdEnabled = originalUniforms;
+try {
+  const preference = localStorage.getItem(artPreference('hd-chalkboard'));
+  if (preference != null) hdEnabled = preference === '1';
+} catch (error) {}
+if (params.has('hd')) hdEnabled = params.get('hd') === '1';
+hdChalkboard.checked = hdEnabled;
+hdChalkboard.addEventListener('change', () => {
+  if (Module.running && !confirm('Reload to change the HD chalkboard? Save your progress first. A local ISO must be selected again.')) {
+    hdChalkboard.checked = hdEnabled; return;
+  }
+  hdEnabled = hdChalkboard.checked;
+  try { localStorage.setItem(artPreference('hd-chalkboard'), hdEnabled ? '1' : '0'); } catch (error) {}
+  if (!Module.running) return;
+  const url = new URL(location.href); url.searchParams.delete('hd'); location.href = url.href;
+});
+
+const hdBranding = document.getElementById('hd-branding');
+const hdUniforms = document.getElementById('hd-uniforms');
+const bundledLogos = document.getElementById('bundled-logos');
+const bundledLogosAvailable = document.getElementById('bundled-logo-pack')?.content === 'available';
+let bundledLogosEnabled = bundledLogosAvailable;
+try { bundledLogosEnabled = bundledLogosAvailable && localStorage.getItem(artPreference('bundled-logos')) !== '0'; } catch (error) {}
+document.getElementById('bundled-logos-label').hidden = !bundledLogosAvailable;
+bundledLogos.checked = bundledLogosEnabled;
+bundledLogos.addEventListener('change', () => {
+  if (Module.running && !confirm('Reload to change the logo pack? Save your progress first. A local ISO must be selected again.')) {
+    bundledLogos.checked = bundledLogosEnabled;
+    return;
+  }
+  bundledLogosEnabled = bundledLogosAvailable && bundledLogos.checked;
+  try { localStorage.setItem(artPreference('bundled-logos'), bundledLogosEnabled ? '1' : '0'); } catch (error) {}
+  if (Module.running) location.reload();
+});
+const hdUi = document.getElementById('hd-ui');
+const hdUiStatus = document.getElementById('hd-ui-status');
+function hdArtSetting(id, bundle, defaultEnabled = false) {
+  const input = document.getElementById(id);
+  const available = Boolean(document.getElementById(bundle)?.content);
+  const key = artPreference(id);
+  let enabled = available && defaultEnabled;
+  try {
+    const preference = localStorage.getItem(key);
+    if (preference != null) enabled = available && preference === '1';
+  } catch (error) {}
+  document.getElementById(id + '-label').hidden = !available;
+  input.checked = enabled;
+  input.addEventListener('change', () => {
+    if (Module.running && !confirm('Reload to change this display setting? Save your progress first. A local ISO must be selected again.')) {
+      input.checked = enabled;
+      return;
+    }
+    enabled = available && input.checked;
+    try { localStorage.setItem(key, enabled ? '1' : '0'); } catch (error) {}
+    if (Module.running) location.reload();
+  });
+  return input;
+}
+const fieldLogos = hdArtSetting('field-logos', 'bundled-field-logos', true);
+const headingFont = hdArtSetting('open-heading-font', 'bundled-heading-font', originalUniforms);
+const scoreFont = hdArtSetting('open-score-font', 'bundled-score-font', originalUniforms);
+const menuFont = hdArtSetting('open-menu-font', 'bundled-menu-font', true);
+const letteredPrompts = hdArtSetting('lettered-prompts', 'bundled-controller-prompts', true);
+const letteredBumpersAvailable = document.getElementById('bundled-controller-prompts')?.content === 'with-bumpers';
+const previewPromptLabels = () => syncPromptLabels(!guestRoom && hdUi.checked && letteredPrompts.checked, letteredBumpersAvailable);
+let hdUiEnabled = true;
+try { hdUiEnabled = localStorage.getItem(artPreference('hd-ui')) !== '0'; } catch (error) {}
+hdUi.checked = hdUiEnabled;
+headingFont.disabled = !hdUiEnabled;
+scoreFont.disabled = !hdUiEnabled;
+menuFont.disabled = !hdUiEnabled;
+letteredPrompts.disabled = !hdUiEnabled;
+previewPromptLabels();
+letteredPrompts.addEventListener('change', () => {
+  if (!Module.running) previewPromptLabels();
+});
+hdUi.addEventListener('change', () => {
+  if (Module.running && !confirm('Reload to change HD text and icons? Save your progress first. A local ISO must be selected again.')) {
+    hdUi.checked = hdUiEnabled;
+    return;
+  }
+  hdUiEnabled = hdUi.checked;
+  headingFont.disabled = !hdUiEnabled;
+  scoreFont.disabled = !hdUiEnabled;
+  menuFont.disabled = !hdUiEnabled;
+  letteredPrompts.disabled = !hdUiEnabled;
+  try { localStorage.setItem(artPreference('hd-ui'), hdUiEnabled ? '1' : '0'); } catch (error) {}
+  hdUiStatus.hidden = true;
+  if (Module.running) location.reload();
+  else previewPromptLabels();
+});
+const brandClear = document.getElementById('hd-branding-clear');
+const brandStatus = document.getElementById('hd-branding-status');
+hdBranding.addEventListener('change', async () => {
+  const file = hdBranding.files[0];
+  brandClear.hidden = !file;
+  brandStatus.hidden = !file;
+  if (!file) return;
+  brandStatus.textContent = 'Checking display pack…';
+  let message = 'Display pack ready. Applies when you press Play.';
+  try { await validateHdBranding(file); }
+  catch (error) { message = error.message; }
+  if (!Module.running && hdBranding.files[0] === file) brandStatus.textContent = message;
+});
+brandClear.addEventListener('click', () => {
+  hdBranding.value = '';
+  brandClear.hidden = true;
+  brandStatus.hidden = true;
+});
+const uniformChoices = ['uniform-first', 'uniform-second'].map(id => document.getElementById(id));
+const uniformSchools = ['uniform-first-school', 'uniform-second-school'].map(id => document.getElementById(id));
+const uniformsBySchool = new Map();
+for (const [slot, record] of Object.entries(uniformRecords)) {
+  const [school, variant] = record[3].split(' · ');
+  if (!uniformsBySchool.has(school)) uniformsBySchool.set(school, []);
+  uniformsBySchool.get(school).push({slot, variant});
+}
+const variantOrder = ['Home','Away','Alternate H1','Alternate A2','Alternate H3','Alternate A4'];
+for (const choices of uniformsBySchool.values()) {
+  const rank = v => { const i = variantOrder.indexOf(v); return i < 0 ? variantOrder.length : i; };
+  choices.sort((a,b) => rank(a.variant) - rank(b.variant));
+}
+const schoolOptions = '<option value="">Original graphics</option>' +
+  [...uniformsBySchool.keys()].sort((a,b) => a.localeCompare(b)).map(school => '<option>' + school + '</option>').join('');
+function saveUniformChoices() {
+  try { localStorage.setItem('ps2web-uniform-matchup', uniformChoices.map(el => el.value).join(',')); } catch (error) {}
+}
+function showUniformVariants(i, selected) {
+  const variants = uniformsBySchool.get(uniformSchools[i].value) || [];
+  const choice = uniformChoices[i];
+  choice.innerHTML = variants.map(v => '<option value="' + v.slot + '">' + v.variant + '</option>').join('');
+  choice.value = selected || variants[0]?.slot || '';
+  choice.disabled = !variants.length || Boolean(hdUniforms.files[0]);
+}
+let savedUniforms = [];
+try { savedUniforms = (localStorage.getItem('ps2web-uniform-matchup') || '').split(','); } catch (error) {}
+uniformChoices.forEach((choice, i) => {
+  const school = uniformSchools[i];
+  school.innerHTML = schoolOptions;
+  const slot = Object.hasOwn(uniformRecords, savedUniforms[i]) ? savedUniforms[i] : '';
+  school.value = slot ? uniformRecords[slot][3].split(' · ')[0] : '';
+  showUniformVariants(i, slot);
+  school.addEventListener('change', () => {
+    showUniformVariants(i);
+    saveUniformChoices();
+  });
+  choice.addEventListener('change', saveUniformChoices);
+});
+function setUniformPickerDisabled(disabled) {
+  uniformSchools.forEach((school, i) => {
+    school.disabled = disabled;
+    uniformChoices[i].disabled = disabled || !school.value;
+  });
+}
+const fieldMarkings = document.getElementById('field-markings');
+fieldMarkings.checked = true;
+try { fieldMarkings.checked = localStorage.getItem(artPreference('field-markings')) !== '0'; } catch (error) {}
+fieldMarkings.addEventListener('change', () => {
+  try { localStorage.setItem(artPreference('field-markings'), fieldMarkings.checked ? '1' : '0'); } catch (error) {}
+});
+const uniformStatus = document.getElementById('hd-uniforms-status');
+const uniformClear = document.getElementById('hd-uniforms-clear');
+hdUniforms.addEventListener('change', async () => {
+  const file = hdUniforms.files[0];
+  setUniformPickerDisabled(Boolean(file));
+  uniformClear.hidden = uniformStatus.hidden = !file;
+  if (!file) return;
+  uniformStatus.textContent = 'Checking texture pack…';
+  let message = 'Texture pack ready. Applies when you press Play.';
+  try { await validateHdUniforms(file); }
+  catch (error) { message = error.message; }
+  if (!Module.running && hdUniforms.files[0] === file) uniformStatus.textContent = message;
+});
+uniformClear.addEventListener('click', () => {
+  hdUniforms.value = '';
+  setUniformPickerDisabled(false);
+  uniformClear.hidden = uniformStatus.hidden = true;
+});
 
 const scaleSelect = document.getElementById('scale');
 let scale = params.get('PS2_SCALE');
@@ -910,19 +2238,45 @@ importStateInput.addEventListener('change', async () => {
     note(error.name === 'QuotaExceededError' ? 'Not enough device storage.' : error.message);
   }
 });
-// Edge antialiasing is a display option, so it lives outside the save state
-// and takes effect on the next presented frame.
+// Presentation effects live outside the save state and apply on the next frame.
 const aaInput = document.getElementById('aa');
 const aaLabel = document.getElementById('aa-label');
+const interlaceSelect = document.getElementById('interlace');
+const interlaceLabel = document.getElementById('interlace-label');
+const outputHeightSelect = document.getElementById('output-height');
+let savedOutputHeight;
+try { savedOutputHeight = localStorage.getItem(artPreference('output-height')); } catch (e) {}
+const requestedOutputHeight = params.get('output') ?? savedOutputHeight;
+outputHeightSelect.value = requestedOutputHeight === '480' ? '480' : '720';
+outputHeightSelect.addEventListener('change', () => {
+  try { localStorage.setItem(artPreference('output-height'), outputHeightSelect.value); } catch (e) {}
+  fitCanvas();
+});
 let aa = false;
-try { aa = localStorage.getItem('ps2web-aa') === '1'; } catch (e) {}
+let savedInterlace;
+try {
+  aa = localStorage.getItem('ps2web-aa') === '1';
+  savedInterlace = localStorage.getItem('ps2web-interlace');
+} catch (e) {}
 aaInput.checked = aa;
+interlaceSelect.value = savedInterlace === 'adaptive' ? 'adaptive' : 'blend';
+function applyInterlaceDefault() {
+  if (savedInterlace === 'adaptive' || savedInterlace === 'blend') return;
+  const ncaaIso = Module.buildInfo?.isoBoot && Module.bootId === 'SLUS_219.32';
+  interlaceSelect.value = ncaaIso ? 'adaptive' : 'blend';
+}
 function applyVideo() {
-  if (Module._ps2web_video_options) Module._ps2web_video_options(aa ? 1 : 0);
+  const flags = (aa ? 1 : 0) | (interlaceSelect.value === 'adaptive' ? 2 : 0);
+  if (Module._ps2web_video_options) Module._ps2web_video_options(flags);
 }
 aaInput.addEventListener('change', () => {
   aa = aaInput.checked;
   try { localStorage.setItem('ps2web-aa', aa ? '1' : '0'); } catch (e) {}
+  applyVideo();
+});
+interlaceSelect.addEventListener('change', () => {
+  savedInterlace = interlaceSelect.value;
+  try { localStorage.setItem('ps2web-interlace', savedInterlace); } catch (e) {}
   applyVideo();
 });
 
@@ -945,9 +2299,14 @@ controlsButton.addEventListener('click', () => {
 function fitCanvas() {
   if (!menu.hidden) positionMenu();
   if (guestRoom) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
-  const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+  const cssWidth = canvas.clientWidth, cssHeight = canvas.clientHeight;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const sdOutput = Module.buildInfo?.isoBoot && outputHeightSelect.value === '480';
+  const outputWidth = sdOutput ? 854 : 1280, outputHeight = sdOutput ? 480 : 720;
+  const ratio = Module.buildInfo?.isoBoot ? Math.min(pixelRatio, outputWidth / cssWidth, outputHeight / cssHeight) : pixelRatio;
+  const height = Math.max(1, Math.round(cssHeight * ratio));
+  const width = Math.max(1, sdOutput && height === outputHeight
+    ? Math.round(cssWidth * ratio / 2) * 2 : Math.round(cssWidth * ratio));
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
@@ -1006,6 +2365,8 @@ class Output extends AudioWorkletProcessor {
     this.ring = new Uint32Array(buffer, base, 4);
     this.capacity = this.ring[2];
     this.samples = new Int16Array(buffer, base + 16, this.capacity * 2);
+    this.pause = new Uint32Array(buffer, base + 16 + this.capacity * 4, 1);
+    this.paused = false;
     this.left = 0;
     this.right = 0;
     this.playing = false;
@@ -1013,23 +2374,62 @@ class Output extends AudioWorkletProcessor {
     this.fade = 0;
     this.fadeLeft = 0;
     this.fadeRight = 0;
+    this.fadeStartGain = 0;
     this.rendered = this.nonSilent = this.underruns = this.reported = 0;
+    this.hasPlayed = false;
+    this.missingPcmFrames = 0;
+    this.steadyFrames = 0;
+    this.canRecoverQuickly = false;
     // Device buffering policy follows the DMC fork's startup/recovery approach.
     // The emulated SPU2 output is untouched: steady PCM passes through exactly.
     this.resumeFrames = Math.min(2880, this.capacity >>> 1); // 60 ms at 48 kHz
-    this.port.onmessage = () => {
-      this.playing = false;
-      this.gain = this.fade = this.left = this.right = 0;
-      this.fadeLeft = this.fadeRight = 0;
-    };
+    this.port.onmessage = () => this.reset();
+  }
+  reset() {
+    this.playing = false;
+    this.hasPlayed = false;
+    this.steadyFrames = 0;
+    this.canRecoverQuickly = false;
+    this.gain = this.fade = this.left = this.right = 0;
+    this.fadeLeft = this.fadeRight = this.fadeStartGain = 0;
   }
   process(inputs, outputs) {
     const left = outputs[0][0], right = outputs[0][1];
+    if (Atomics.load(this.pause, 0)) {
+      if (!this.paused) {
+        const left = this.left, right = this.right;
+        this.reset();
+        this.fadeLeft = left;
+        this.fadeRight = right;
+        this.fade = 240;
+        this.paused = true;
+      }
+      Atomics.store(this.ring, 1, Atomics.load(this.ring, 0));
+      for (let i = 0; i < left.length; ++i) {
+        const gain = this.fade ? --this.fade / 240 : 0;
+        left[i] = this.fadeLeft * gain;
+        right[i] = this.fadeRight * gain;
+      }
+      return true;
+    }
+    if (this.paused) { this.paused = false; this.reset(); }
+    const state = Atomics.load(this.ring, 3);
     const write = Atomics.load(this.ring, 0), mask = this.capacity - 1;
     let read = Atomics.load(this.ring, 1);
-    if (!this.playing && this.fade === 0 && ((write - read) >>> 0) >= this.resumeFrames) {
+    if (state === 2) { // The emulator timed out waiting for this consumer.
+      read = write;
+      this.reset();
+    }
+    const queued = (write - read) >>> 0;
+    // Bridge an isolated late block. During sustained slowdown keep the
+    // full refill so the output does not alternate between tiny PCM bursts.
+    const shortRecovery = this.canRecoverQuickly && this.fade > 0 && queued >= left.length * 2;
+    if (!this.playing && (shortRecovery || (this.fade === 0 && queued >= this.resumeFrames))) {
       this.playing = true;
-      this.gain = 0;
+      this.hasPlayed = true;
+      this.gain = this.fadeStartGain * this.fade / 240;
+      this.fade = 0;
+      this.canRecoverQuickly = false;
     }
     for (let i = 0; i < left.length; ++i) {
       if (this.playing && read !== write) {
@@ -1038,13 +2438,18 @@ class Output extends AudioWorkletProcessor {
         this.left = this.samples[at] / 32768 * this.gain;
         this.right = this.samples[at + 1] / 32768 * this.gain;
         read = (read + 1) >>> 0;
+        ++this.steadyFrames;
       } else {
+        if (this.hasPlayed) ++this.missingPcmFrames;
         if (this.playing) {
           ++this.underruns;
           this.playing = false;
+          this.canRecoverQuickly = this.steadyFrames >= 12000; // 250 ms at 48 kHz
+          this.steadyFrames = 0;
           this.fade = 240;
           this.fadeLeft = this.left;
           this.fadeRight = this.right;
+          this.fadeStartGain = this.gain;
         }
         const gain = this.fade ? --this.fade / 240 : 0;
         this.left = this.fadeLeft * gain;
@@ -1055,11 +2460,12 @@ class Output extends AudioWorkletProcessor {
       if (this.left !== 0 || this.right !== 0) ++this.nonSilent;
     }
     Atomics.store(this.ring, 1, read);
-    Atomics.store(this.ring, 3, 1);
+    Atomics.compareExchange(this.ring, 3, state, 1);
     this.rendered += left.length;
     if (this.rendered - this.reported >= 48000) {
       this.reported = this.rendered;
-      this.port.postMessage({ renderedFrames: this.rendered, nonSilentFrames: this.nonSilent, underruns: this.underruns });
+      this.port.postMessage({ renderedFrames: this.rendered, nonSilentFrames: this.nonSilent,
+        underruns: this.underruns, missingPcmFrames: this.missingPcmFrames });
     }
     return true;
   }
@@ -1067,7 +2473,7 @@ class Output extends AudioWorkletProcessor {
 registerProcessor('ps2-output', Output);`;
 
 let audio = null, node = null;
-let audioDiagnostics = { renderedFrames: 0, nonSilentFrames: 0, underruns: 0 };
+let audioDiagnostics = { renderedFrames: 0, nonSilentFrames: 0, underruns: 0, missingPcmFrames: 0 };
 let audioResuming = false;
 function audioRing() {
   return new Uint32Array(Module.HEAPU8.buffer, Module._ps2web_audio_ring(), 4);
@@ -1108,6 +2514,10 @@ async function startAudio() {
 const keys = new Set();
 let inputReady = false;
 let inputFocused = document.hasFocus();
+const launchOverlay = document.getElementById('overlay');
+const launchButton = document.getElementById('start');
+const padLaunchHint = document.getElementById('pad-launch-hint');
+let launchPadIndex = -1, launchStartHeld = false, consumedStartPad = -1;
 const keyMap = { ArrowUp: 4, ArrowRight: 5, ArrowDown: 6, ArrowLeft: 7, KeyZ: 14, KeyX: 13, KeyA: 15, KeyS: 12,
                  KeyQ: 10, KeyW: 11, Digit1: 8, Digit2: 9, Digit3: 1, Digit4: 2, Enter: 3, Backspace: 0 };
 const stickKeys = new Set(['KeyI', 'KeyJ', 'KeyK', 'KeyL', 'KeyT', 'KeyG', 'KeyR', 'KeyY',
@@ -1121,10 +2531,25 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { if (keys.delete(e.code)) publishInput(); });
 const padButtons = [[0, 14], [1, 13], [2, 15], [3, 12], [4, 10], [5, 11], [6, 8], [7, 9], [8, 0], [9, 3], [10, 1], [11, 2],
                     [12, 4], [13, 6], [14, 7], [15, 5]];
+const gamepadButtonDown = button => button && (button.pressed || button.value > 0.05);
+const settingsActions = [0, 1, 10, 11, 12, 13, 14, 15];
+const settingsChord = (1 << 10) | (1 << 11);
+const settingsConsumed = new Map();
+let settingsPadIndex = -1, settingsHeld = 0;
 const axis = (v) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5)));
+function gamepadStick(axes, start) {
+  const x = Number.isFinite(axes[start]) ? Math.max(-1, Math.min(1, axes[start])) : 0;
+  const y = Number.isFinite(axes[start + 1]) ? Math.max(-1, Math.min(1, axes[start + 1])) : 0;
+  const radius = Math.hypot(x, y), deadzone = 0.12;
+  if (radius <= deadzone) return [128, 128];
+  // Rescale smoothly after the deadzone and retain full travel on both axes.
+  const gain = Math.min(1, (radius - deadzone) / ((1 - deadzone) * radius));
+  return [axis(x * gain), axis(y * gain)];
+}
 // Keyboard/touch always control player one; orderedPads applies the selected
 // gamepad assignment before either player's packet is built.
-const players = [0, 1].map(() => ({ plugged: false, pad: -1, pressure: '', strong: 0, weak: 0, rumbleAt: 0 }));
+const players = [0, 1].map(() => ({ plugged: false, pad: -1, pressure: '' }));
+const inputIsActive = () => inputFocused && !document.hidden && menu.hidden;
 // Runtime startup scripts own player one until their last release. Keep the
 // live refresh loop from replacing a scripted press with a neutral packet.
 const scriptButtons = new Set(['select', 'l3', 'r3', 'start', 'up', 'right', 'down', 'left',
@@ -1136,7 +2561,39 @@ const scriptedEnd = params.getAll('press').flatMap(p => p.split(',')).reduce((la
   return Number.isSafeInteger(end) ? Math.max(last, end) : last;
 }, -1);
 const motorStrength = (v) => v < 16 ? 0 : Math.sqrt(v / 255);
+// An active effect belongs to a physical actuator, including when two pads swap ports.
+const activeRumble = new Map();
+function stopRumble(actuator) {
+  activeRumble.delete(actuator);
+  try { actuator.reset?.()?.catch(() => {}); } catch {}
+}
+function pollRumble(first, second) {
+  const actuators = [first?.vibrationActuator, second?.vibrationActuator];
+  const active = inputIsActive();
+  for (const actuator of activeRumble.keys()) {
+    if (!active || !actuators.includes(actuator)) stopRumble(actuator);
+  }
+  if (!active) return;
+  const now = performance.now();
+  for (const [port, actuator] of actuators.entries()) {
+    if (typeof actuator?.playEffect !== 'function' || (actuator.effects && !actuator.effects.includes('dual-rumble'))) continue;
+    const rumble = Module._ps2web_rumble(port);
+    const strong = motorStrength(rumble >> 8), weak = rumble & 1;
+    const previous = activeRumble.get(actuator);
+    if (!strong && !weak) {
+      if (previous) stopRumble(actuator);
+      continue;
+    }
+    if (previous && previous.port === port && Math.abs(strong - previous.strong) <= 0.08 &&
+        weak === previous.weak && now - previous.at <= 100) continue;
+    activeRumble.set(actuator, { port, strong, weak, at: now });
+    try {
+      actuator.playEffect('dual-rumble', { duration: 200, weakMagnitude: weak, strongMagnitude: strong })?.catch(() => {});
+    } catch {}
+  }
+}
 function pollPlayer(port, gamepad, own) {
+  if (gamepad && gamepad.index === consumedStartPad && !gamepadButtonDown(gamepad.buttons[9])) consumedStartPad = -1;
   const player = players[port];
   const plugged = port === 0 || !!gamepad;
   if (plugged !== player.plugged) {
@@ -1146,7 +2603,7 @@ function pollPlayer(port, gamepad, own) {
   if (!plugged) return;
   let buttons = 0, lx = 128, ly = 128, rx = 128, ry = 128;
   const pressure = new Array(16).fill(255);
-  const active = inputFocused && !document.hidden && menu.hidden;
+  const active = inputIsActive();
   if (own && active) {
     buttons |= touchPad.buttons;
     for (const k of keys) if (k in keyMap) buttons |= 1 << keyMap[k];
@@ -1170,17 +2627,27 @@ function pollPlayer(port, gamepad, own) {
   }
   const full = buttons;
   if (gamepad && active) {
+    const consumed = settingsConsumed.get(gamepad.index) || 0;
+    let stillConsumed = 0;
     for (const [index, bit] of padButtons) {
       const b = gamepad.buttons[index];
-      if (!b || !(b.pressed || b.value > 0.05)) continue;
+      if (!gamepadButtonDown(b)) continue;
+      if (consumed & (1 << index)) { stillConsumed |= 1 << index; continue; }
+      if (index === 9 && gamepad.index === consumedStartPad) continue;
       buttons |= 1 << bit;
       if (!(full & (1 << bit))) pressure[bit] = Math.max(1, Math.round((b.value > 0 ? b.value : 1) * 255));
     }
-    if (gamepad.axes.length >= 4) {
-      if (lx === 128) lx = axis(gamepad.axes[0]);
-      if (ly === 128) ly = axis(gamepad.axes[1]);
-      if (rx === 128) rx = axis(gamepad.axes[2]);
-      if (ry === 128) ry = axis(gamepad.axes[3]);
+    if (stillConsumed) settingsConsumed.set(gamepad.index, stillConsumed);
+    else if (consumed) settingsConsumed.delete(gamepad.index);
+    if (!own || !touchPad.sticks[0]) {
+      const [x, y] = gamepadStick(gamepad.axes, 0);
+      if (lx === 128) lx = x;
+      if (ly === 128) ly = y;
+    }
+    if (!own || !touchPad.sticks[1]) {
+      const [x, y] = gamepadStick(gamepad.axes, 2);
+      if (rx === 128) rx = x;
+      if (ry === 128) ry = y;
     }
   }
   const state = buttons + lx * 65536 + ly * 16777216 + rx * 4294967296 + ry * 1099511627776;
@@ -1192,40 +2659,57 @@ function pollPlayer(port, gamepad, own) {
   const packed = [0, 1, 2, 3].map((i) => pressure[i * 4] | (pressure[i * 4 + 1] << 8) | (pressure[i * 4 + 2] << 16) | (pressure[i * 4 + 3] << 24));
   player.pressure = packed.join();
   Module._ps2web_pressure(port, packed[0], packed[1], packed[2], packed[3]);
-  const rumble = Module._ps2web_rumble(port), now = performance.now();
-  const strong = motorStrength(rumble >> 8), weak = rumble & 1;
-  const actuator = gamepad && gamepad.vibrationActuator;
-  if (actuator && (Math.abs(strong - player.strong) > 0.08 || weak !== player.weak || ((strong || weak) && now - player.rumbleAt > 100))) {
-    player.strong = strong;
-    player.weak = weak;
-    player.rumbleAt = now;
-    const done = strong || weak ? actuator.playEffect('dual-rumble', { duration: 200, weakMagnitude: weak, strongMagnitude: strong }) : actuator.reset();
-    if (done && done.catch) done.catch(() => {});
-  }
 }
 // which gamepad (by its browser index) is player 1, the next connected one is player 2
 const padSelect = document.getElementById('pad');
+const padStatus = document.getElementById('pad-status');
+const padSettingsHelp = document.getElementById('pad-settings-help');
 let padChoice = params.get('pad');
 if (padChoice === null) {
   try { padChoice = localStorage.getItem('ps2web-pad'); } catch (e) {}
 }
 padChoice = padChoice || '';
+function connectedPads() {
+  try { return Array.from(navigator.getGamepads?.() ?? []).filter(pad => pad && pad.connected !== false); }
+  catch { return []; }
+}
+const padName = pad => pad.id.replace(/\s*\(.*$/, '').trim().slice(0, 32) || `Gamepad ${pad.index + 1}`;
 function listPads() {
-  const pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter((pad) => pad);
-  const options = [['', 'Pad: auto'], ['keys', 'Keys/touch P1, pad P2']].concat(pads.map((pad) => [String(pad.index), 'P1: pad ' + (pad.index + 1) + ' ' + pad.id.replace(/\s*\(.*$/, '').slice(0, 24)]));
+  const pads = connectedPads();
+  padSettingsHelp.hidden = !!guestRoom || !pads.length;
+  for (const index of settingsConsumed.keys()) {
+    if (!pads.some(pad => pad.index === index)) settingsConsumed.delete(index);
+  }
+  const options = [['', 'Pad: auto'], ['keys', 'Keys/touch P1, pad P2']].concat(pads.map(pad => [String(pad.index), `P1: ${pad.index + 1} · ${padName(pad)}`]));
   if (padChoice && padChoice !== 'keys' && !pads.some((pad) => String(pad.index) === padChoice)) options.push([padChoice, 'P1: pad ' + (Number(padChoice) + 1) + ' (not connected)']);
   padSelect.replaceChildren(...options.map(([value, text]) => new Option(text, value)));
   padSelect.value = padChoice;
+  showPadStatus(pads);
+}
+function showPadStatus(pads) {
+  if (!navigator.getGamepads) {
+    padStatus.textContent = 'Gamepad input is unavailable. Keyboard and touch are ready.';
+  } else if (!pads.length) {
+    padStatus.textContent = 'Connect a gamepad and press any button to detect it.';
+  } else {
+    const [p1, p2] = orderedPads(pads);
+    padStatus.textContent = `P1 uses keyboard and touch${p1 ? ' plus ' + padName(p1) : ''}. ${p2 ? 'Local P2 uses ' + padName(p2) + '.' : 'Local P2 has no gamepad.'}`;
+  }
 }
 padSelect.addEventListener('change', () => {
   padChoice = padSelect.value;
   try { localStorage.setItem('ps2web-pad', padChoice); } catch (e) {}
+  showPadStatus(connectedPads());
+  publishInput();
 });
-window.addEventListener('gamepadconnected', listPads);
-window.addEventListener('gamepaddisconnected', listPads);
+function refreshPads() {
+  listPads();
+  publishInput();
+}
+window.addEventListener('gamepadconnected', refreshPads);
+window.addEventListener('gamepaddisconnected', refreshPads);
 listPads();
-function orderedPads() {
-  const pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter((pad) => pad);
+function orderedPads(pads = connectedPads()) {
   if (padChoice === 'keys') return [null, ...pads];
   // Keep an explicitly selected player's seat when that pad disconnects.
   // Reassigning the other pad silently would let player two control player one.
@@ -1234,19 +2718,90 @@ function orderedPads() {
   if (chosen > 0) pads.unshift(pads.splice(chosen, 1)[0]);
   return pads;
 }
+function padSettingsControls() {
+  return ['settings-close', 'output-height', 'aa', 'interlace', 'pad', 'controls-toggle']
+    .map(id => document.getElementById(id)).filter(control => !control.disabled && control.getClientRects().length);
+}
+function pollPadSettings(gamepad) {
+  if (!gamepad) { settingsPadIndex = -1; settingsHeld = 0; return; }
+  const index = gamepad.index;
+  let held = 0;
+  for (const button of settingsActions) {
+    if (gamepadButtonDown(gamepad.buttons[button])) held |= 1 << button;
+  }
+  const previous = index === settingsPadIndex ? settingsHeld : held;
+  const pressed = held & ~previous;
+  settingsPadIndex = index;
+  settingsHeld = held;
+  if (!pressed || !inputFocused || document.hidden) return;
+  const chordPressed = (held & settingsChord) === settingsChord && (pressed & settingsChord);
+
+  if (menu.hidden) {
+    if (chordPressed) {
+      settingsConsumed.set(index, held);
+      setMenu(true, canvas);
+      padSettingsControls().find(control => control.id === 'output-height')?.focus();
+    }
+    return;
+  }
+  settingsConsumed.set(index, held);
+  if (chordPressed || (pressed & (1 << 1))) { closeMenu(); return; }
+  const controls = padSettingsControls();
+  const current = controls.indexOf(document.activeElement);
+  if (pressed & ((1 << 12) | (1 << 13))) {
+    const next = current + (pressed & (1 << 12) ? -1 : 1);
+    controls[Math.max(0, Math.min(controls.length - 1, next))]?.focus();
+  } else if (current >= 0) {
+    const control = controls[current];
+    if (control.tagName === 'SELECT' && (pressed & ((1 << 14) | (1 << 15)))) {
+      const next = control.selectedIndex + (pressed & (1 << 14) ? -1 : 1);
+      if (next < 0 || next >= control.options.length) return;
+      control.selectedIndex = next;
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (control.tagName !== 'SELECT' && (pressed & 1)) {
+      control.click();
+    }
+  }
+}
 function pollInput() {
   const pads = orderedPads();
+  pollPadSettings(pads[0] || pads[1]);
   pollPlayer(0, pads[0] || null, true);
   if (remotePlayer && performance.now() - remoteSeen > 3000) (guestLeaves.get(remotePlayer) || releaseRemote)(remotePlayer);
   if (!remotePlayer) pollPlayer(1, pads[1] || null, false);
+  pollRumble(pads[0], remotePlayer ? null : pads[1]);
+}
+function pollLauncherPad() {
+  const [first, second] = orderedPads();
+  const gamepad = first || second;
+  const index = gamepad?.index ?? -1;
+  const held = !!gamepadButtonDown(gamepad?.buttons[9]);
+  // Require a new press on a pad already seen by the launcher.
+  const pressed = held && index === launchPadIndex && !launchStartHeld;
+  launchPadIndex = index;
+  launchStartHeld = held;
+  if (index === consumedStartPad && !held) consumedStartPad = -1;
+  const canStart = !!gamepad && !launchButton.disabled;
+  const audioUnlocked = navigator.userActivation?.hasBeenActive === true;
+  const hint = audioUnlocked ? 'Press Start (Menu or Options) on your controller to play.' : 'Click Play or press Enter to start with audio.';
+  if (padLaunchHint.hidden === canStart) padLaunchHint.hidden = !canStart;
+  if (canStart && padLaunchHint.textContent !== hint) padLaunchHint.textContent = hint;
+  if (!canStart || !pressed || !inputIsActive()) return;
+  if (!audioUnlocked) { launchButton.focus(); return; }
+  consumedStartPad = index;
+  launchButton.click();
 }
 function publishInput() {
-  if (!inputReady) return;
+  if (!inputReady) {
+    if (!guestRoom && launchOverlay?.isConnected) pollLauncherPad();
+    return;
+  }
   if (guestRoom) pollPlayer(0, orderedPads()[0] || null, true);
   else pollInput();
 }
 
 function releaseInput() {
+  for (const actuator of activeRumble.keys()) stopRumble(actuator);
   keys.clear();
   fingers.clear();
   touchPad = neutralTouch();
@@ -1256,6 +2811,8 @@ function releaseInput() {
   publishInput();
 }
 window.addEventListener('blur', () => { inputFocused = false; releaseInput(); });
+window.addEventListener('pagehide', () => { inputFocused = false; releaseInput(); });
+window.addEventListener('pageshow', () => { inputFocused = !document.hidden && document.hasFocus(); });
 window.addEventListener('focus', () => { inputFocused = true; });
 document.addEventListener('visibilitychange', () => {
   inputFocused = !document.hidden && document.hasFocus();
@@ -1341,6 +2898,7 @@ inviteButton.addEventListener('click', async () => {
     const r = await fetch('room', { method: 'POST' });
     if (!r.ok) throw new Error('This server cannot make rooms. Serve the page with scripts/serve.py.');
     room = (await r.json()).room;
+    syncSettingsPause();
     const sound = audio.createMediaStreamDestination();
     node.connect(sound);
     hostStream = new MediaStream([streamTrack(), ...sound.stream.getAudioTracks()]);
@@ -1350,6 +2908,7 @@ inviteButton.addEventListener('click', async () => {
     hostRoom(room);
   } catch (error) {
     room = null;
+    syncSettingsPause();
     note(error.message);
   }
   inviteButton.disabled = false;
@@ -1625,7 +3184,7 @@ var Module = {
   hasFrame: false,
   arguments: ['/game/core.elf'].concat(params.has('arg') ? ['--arg', params.get('arg')] : [], aspect === '16:9' ? ['--widescreen'] : [], params.getAll('press').flatMap((p) => p.split(',').flatMap((x) => ['--press', x]))),
   discUrl: params.get('disc') || 'disc.iso',
-  readDiscChunk: (offset, size) => readDiscBytes(Module.discFile, Module.discUrl, offset, size),
+  readDiscChunk: (offset,size) => readDiscBytes(Module.discFile,Module.discUrl,offset,size),
   stateUrl: params.get('state'),
   noSurface: params.has('nosurface'),
   noCard: params.has('nocard'),
@@ -1641,6 +3200,7 @@ var Module = {
     Module.running = false;
     inputReady = false;
     releaseInput();
+    syncSettingsPause();
     fresh = false;
     frames = shown = 0;
     statsEl.textContent = '';
@@ -1682,6 +3242,8 @@ var Module = {
     const available = Module.videoEffectsAvailable ?? (!!navigator.gpu && !Module.gpuHelp && !Module.presentCopy && !Module.noSurface);
     aaInput.disabled = !available;
     aaLabel.title = available ? 'Smooth jagged edges, applied immediately' : 'Antialiasing needs direct WebGPU presentation';
+    interlaceSelect.disabled = !available;
+    interlaceLabel.title = available ? 'Reduce double images around moving players in interlaced scenes. Applies immediately.' : 'Interlace controls need direct WebGPU presentation';
     applyVideo();
   },
   print: (text) => { keepLog(text); console.log(text); },
@@ -1709,7 +3271,13 @@ var Module = {
       }
     } catch (error) {}
     try { Module.bootId = bootId(FS.readFile('/game/boot.txt', { encoding: 'utf8' })); } catch (error) {}
+    applyInterlaceDefault();
     launcherRuntimeReady = true;
+    const hdAvailable = !!Module.buildInfo?.isoBoot && !!navigator.gpu;
+    document.getElementById('output-height-label').hidden = !Module.buildInfo?.isoBoot;
+    document.getElementById('hd-chalkboard-label').hidden = !hdAvailable;
+    document.getElementById('hd-ui-label').hidden = !hdAvailable || !!Module.presentCopy || !!Module.gpuHelp;
+    document.getElementById('hd-branding-setting').hidden = !hdAvailable;
     if (Module.buildInfo?.isoBoot && !params.has('disc')) {
       document.getElementById('use-server-disc').hidden = true;
       inviteButton.hidden = true;
@@ -1816,6 +3384,11 @@ document.getElementById('start').addEventListener('click', async () => {
   launcherStarting = true; updateLaunchState();
   try {
     await prepareDiscBoot();
+    await prepareHdChalkboard();
+    await prepareHdBranding();
+    await prepareHdUi();
+    await prepareFieldLogos();
+    await prepareHdUniforms();
     if (Module.stateUrl) {
       statusEl.textContent = 'Checking quick save…';
       const bytes = await readStartupState(await fetch(new URL(Module.stateUrl, location.href)));
@@ -1831,6 +3404,12 @@ document.getElementById('start').addEventListener('click', async () => {
     canvas.focus(); fitCanvas();
     statusEl.textContent = 'Running';
     Module.running = true;
+    syncSettingsPause();
+    hdBranding.disabled = true;
+    brandClear.disabled = true;
+    brandStatus.textContent = Module.hdBrandPrepared ? 'Display pack loaded.' :
+      Module.hdBrandLoadError ? 'Display pack unavailable. Using original logos.' : '';
+    brandStatus.hidden = !brandStatus.textContent;
     setStateBusy(false);
     inviteButton.disabled = false;
     const launch = Module.callMain(Module.arguments);

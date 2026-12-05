@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Draw original NCAA 11 menu badges from the event inventory."""
+
+import argparse
+import csv
+from math import cos, pi, sin
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+INVENTORY = ROOT / 'docs/hd/menu-event-logos.csv'
+OUTPUT = ROOT / 'assets/hd/event-marks'
+
+# Original pictograms that distinguish the bowls at small menu sizes.
+BOWL_ICONS = {
+    'ALAMO': 'arch', 'EMERALD': 'gem', 'CAPITAL ONE': 'column', 'COTTON': 'cotton',
+    'FIESTA': 'sun', 'TEXAS': 'star', 'GATOR': 'gator', 'HAWAII': 'wave',
+    'HOLIDAY': 'palm', 'HUMANITARIAN': 'summit', 'INDEPENDENCE': 'star',
+    'INSIGHT': 'spark', 'LAS VEGAS': 'spark', 'LIBERTY': 'bell',
+    'CHAMPS SPORTS': 'trophy', 'GMAC': 'bridge', 'MOTOR CITY': 'wheel',
+    'MUSIC CITY': 'music', 'NEW ORLEANS': 'music', 'ARMED FORCES': 'star',
+    'ORANGE': 'orange', 'OUTBACK': 'summit', 'CHICK-FIL-A': 'flag',
+    'ROSE': 'rose', 'POINSETTIA': 'rose', 'SUGAR': 'gem', 'SUN': 'sun',
+    'MEINEKE CAR CARE': 'wheel', 'BCS': 'trophy', 'PAPAJOHNS.COM': 'flag',
+    'NEW MEXICO': 'sun', 'INTERNATIONAL': 'globe',
+    'ST. PETERSBURG': 'bridge', 'EAGLEBANK': 'wing',
+}
+
+
+def centered(draw, label, y, maximum, size, font, color):
+    face = ImageFont.truetype(str(font), size)
+    while draw.textlength(label, font=face) > maximum:
+        size -= 1
+        face = ImageFont.truetype(str(font), size)
+    draw.text((256, y), label, font=face, fill=color, anchor='mm')
+
+
+def radial(draw, count, outer, inner, fill):
+    points = []
+    for i in range(count * 2):
+        angle = i * pi / count - pi / 2
+        radius = outer if i % 2 == 0 else inner
+        points.append((256 + cos(angle) * radius, 192 + sin(angle) * radius))
+    draw.polygon(points, fill=fill)
+
+
+def bowl_icon(draw, name, color, navy):
+    if name in ('star', 'sun', 'spark'):
+        radial(draw, {'star': 5, 'sun': 12, 'spark': 4}[name], 28, 13, color)
+        if name == 'sun':
+            draw.ellipse((245, 181, 267, 203), outline=navy, width=2)
+    elif name in ('cotton', 'rose'):
+        for x, y in ((240, 191), (256, 178), (272, 191), (256, 204)):
+            draw.ellipse((x - 11, y - 11, x + 11, y + 11), fill=color, outline=navy, width=2)
+        draw.ellipse((247, 183, 265, 201), fill=color, outline=navy, width=2)
+    elif name == 'orange':
+        draw.ellipse((234, 178, 278, 219), fill=color)
+        draw.polygon(((258, 179), (269, 163), (286, 165), (276, 179)), fill=color)
+    elif name in ('wheel', 'globe'):
+        draw.ellipse((230, 166, 282, 218), outline=color, width=5)
+        draw.line((232, 192, 280, 192), fill=color, width=3)
+        if name == 'globe':
+            draw.ellipse((244, 168, 268, 216), outline=color, width=3)
+        else:
+            draw.line((239, 175, 273, 209), fill=color, width=3)
+            draw.line((239, 209, 273, 175), fill=color, width=3)
+    elif name in ('gem', 'summit', 'wing', 'gator', 'flag'):
+        silhouettes = {
+            'gem': ((229, 183), (240, 169), (272, 169), (283, 183), (256, 216)),
+            'summit': ((226, 212), (249, 171), (259, 192), (271, 174), (289, 212)),
+            'wing': ((224, 174), (256, 185), (288, 174), (276, 191), (256, 214), (236, 191)),
+            'gator': ((224, 207), (240, 181), (254, 176), (263, 185), (289, 191), (284, 200), (256, 198), (244, 207)),
+            'flag': ((231, 168), (283, 168), (273, 182), (283, 198), (237, 198), (237, 218), (231, 218)),
+        }
+        draw.polygon(silhouettes[name], fill=color)
+        if name == 'gem':
+            draw.line((240, 171, 256, 212, 272, 171), fill=navy, width=3)
+        if name == 'gator':
+            draw.ellipse((246, 181, 251, 186), fill=navy)
+    elif name in ('arch', 'column', 'bridge'):
+        draw.rectangle((228, 209, 284, 214), fill=color)
+        draw.rectangle((233, 177, 238, 209), fill=color)
+        draw.rectangle((274, 177, 279, 209), fill=color)
+        if name == 'arch':
+            draw.arc((232, 164, 280, 203), 180, 360, fill=color, width=6)
+        elif name == 'column':
+            draw.polygon(((228, 176), (256, 163), (284, 176)), fill=color)
+            draw.rectangle((253, 177, 259, 209), fill=color)
+        else:
+            draw.line((236, 179, 256, 204, 276, 179), fill=color, width=4)
+    elif name in ('bell', 'trophy'):
+        draw.rounded_rectangle((238, 168, 274, 205), radius=12, fill=color)
+        if name == 'bell':
+            draw.rectangle((231, 198, 281, 207), fill=color)
+            draw.ellipse((251, 204, 261, 215), fill=color)
+        else:
+            draw.arc((226, 167, 245, 193), 80, 285, fill=color, width=4)
+            draw.arc((267, 167, 286, 193), -105, 100, fill=color, width=4)
+            draw.rectangle((252, 198, 260, 214), fill=color)
+            draw.rectangle((239, 213, 273, 217), fill=color)
+    elif name == 'music':
+        draw.line((246, 207, 246, 171, 274, 164, 274, 201), fill=color, width=6)
+        draw.ellipse((232, 201, 248, 215), fill=color)
+        draw.ellipse((260, 195, 276, 209), fill=color)
+    elif name == 'wave':
+        draw.arc((226, 175, 270, 215), 180, 330, fill=color, width=7)
+        draw.arc((255, 164, 288, 204), 135, 300, fill=color, width=6)
+    elif name == 'palm':
+        draw.line((255, 178, 250, 215), fill=color, width=6)
+        for end in ((224, 183), (236, 165), (274, 165), (287, 183)):
+            draw.line((255, 177, *end), fill=color, width=5)
+
+
+def badge(row, font):
+    art = Image.new('RGBA', (512, 512))
+    draw = ImageDraw.Draw(art)
+    accent = '#' + row['accent']
+    trim = '#f7f6ef'
+    navy = '#111e31'
+    kind = row['kind']
+    if kind == 'bowl':
+        icon = BOWL_ICONS[row['headline']]
+        if icon in ('cotton', 'rose', 'orange', 'wave', 'palm', 'globe'):
+            outline = [(14, 202), (70, 147), (194, 147), (256, 126), (318, 147),
+                       (442, 147), (498, 202), (481, 328), (402, 372), (110, 372), (31, 328)]
+        elif icon in ('bridge', 'column', 'bell', 'star', 'flag', 'wing', 'trophy'):
+            outline = [(14, 167), (56, 140), (201, 140), (256, 122), (311, 140),
+                       (456, 140), (498, 167), (476, 342), (256, 389), (36, 342)]
+        else:
+            outline = [(14, 163), (52, 132), (460, 132), (498, 163),
+                       (484, 343), (438, 380), (74, 380), (28, 343)]
+    elif kind == 'championship':
+        outline = [(12, 176), (53, 137), (459, 137), (500, 176),
+                   (478, 333), (256, 405), (34, 333)]
+    else:
+        outline = [(17, 154), (470, 154), (500, 188), (474, 359),
+                   (44, 359), (12, 322)]
+    draw.polygon(outline, fill=navy)
+    draw.line(outline + outline[:1], fill=accent, width=8, joint='curve')
+    draw.line((92, 198, 208, 198), fill=accent, width=5)
+    draw.line((304, 198, 420, 198), fill=accent, width=5)
+    if kind == 'bowl':
+        bowl_icon(draw, icon, accent, navy)
+    else:
+        draw.ellipse((225, 181, 287, 215), fill=accent)
+        draw.line((240, 198, 272, 198), fill=navy, width=3)
+        for x in (248, 256, 264):
+            draw.line((x, 192, x, 204), fill=navy, width=3)
+    centered(draw, row['headline'], 254, 426, 88, font, trim)
+    centered(draw, row['subhead'], 322, 370, 49, font, accent)
+    return art
+
+
+def build(font, output):
+    output.mkdir(parents=True, exist_ok=True)
+    with INVENTORY.open(newline='') as inventory:
+        for row in csv.DictReader(inventory):
+            if not row['library']:
+                badge(row, font).save(output / (row['slot'] + '.png'), optimize=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('font', type=Path, help='Path to Barlow Condensed Bold Italic')
+    parser.add_argument('output', type=Path, nargs='?', default=OUTPUT)
+    build(**vars(parser.parse_args()))

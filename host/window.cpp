@@ -191,6 +191,8 @@ void present() {
 }
 
 constexpr Uint32 kAudioBytesPerMs = 48 * 4;
+constexpr Uint32 kAudioPrebufferBytes = 60 * kAudioBytesPerMs;
+bool g_audio_started = false;
 
 std::atomic<double> g_paced_ms{0.0};
 std::atomic<std::uint64_t> g_audio_dropped_frames{0}, g_audio_queue_errors{0};
@@ -319,6 +321,13 @@ void queue_audio(const std::int16_t *samples, std::size_t frames) {
     if (SDL_QueueAudio(g_audio, samples, static_cast<Uint32>(frames * 4)) != 0) {
         g_audio_dropped_frames.fetch_add(frames);
         g_audio_queue_errors.fetch_add(1);
+        return;
+    }
+    // SDL opens playback paused. Start with a complete buffer so the first
+    // device callback does not race the SPU2's first few PCM writes.
+    if (!g_audio_started && SDL_GetQueuedAudioSize(g_audio) >= kAudioPrebufferBytes) {
+        SDL_PauseAudioDevice(g_audio, 0);
+        g_audio_started = true;
     }
 }
 
@@ -334,8 +343,13 @@ bool open_window(bool fullscreen) {
 #else
     const Uint32 metal = 0u;
 #endif
-    const Uint32 flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | metal | (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0u);
-    g_window = SDL_CreateWindow("ps2-web-recomp", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, ps2::widescreen() ? 1280 : 960, 720, flags);
+    const Uint32 high_dpi = std::getenv("PS2_HIDPI") ? SDL_WINDOW_ALLOW_HIGHDPI : 0u;
+    const Uint32 flags = SDL_WINDOW_RESIZABLE | high_dpi | metal | (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0u);
+    const char* output_height = std::getenv("PS2_OUTPUT_HEIGHT");
+    const bool sd_output = output_height && std::strcmp(output_height, "480") == 0;
+    const int height = sd_output ? 480 : 720;
+    const int width = ps2::widescreen() ? (sd_output ? 854 : 1280) : (sd_output ? 640 : 960);
+    g_window = SDL_CreateWindow("ps2-web-recomp", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height, flags);
     if (!g_window) {
         std::fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return false;
@@ -349,7 +363,7 @@ bool open_window(bool fullscreen) {
     g_audio = SDL_OpenAudioDevice(nullptr, 0, &want, &have, 0);
     if (g_audio) {
         std::fprintf(stderr, "[audio] SDL device: %d Hz, %u channels, %u sample frames per buffer\n", have.freq, have.channels, have.samples);
-        SDL_PauseAudioDevice(g_audio, 0);
+        g_audio_started = false;
         ps2::set_audio_sink(queue_audio);
     } else std::fprintf(stderr, "[audio] Cannot open SDL audio device: %s\n", SDL_GetError());
     for (int i = 0; i < SDL_NumJoysticks(); ++i)

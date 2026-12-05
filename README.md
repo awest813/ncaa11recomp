@@ -91,6 +91,22 @@ For local two-player games with one gamepad, choose **Keys/touch P1, pad P2**
 in the controller menu. Player one then uses the keyboard or touch controls,
 and player two uses the first connected gamepad. Automatic mode combines
 keyboard/touch with the first gamepad and assigns the next gamepad to player two.
+The Controls settings show which gamepads are assigned. If a connected pad
+is missing, press a button on it while the game tab is focused. The browser
+uses a small analog-stick deadzone to prevent drift and retains full stick
+travel for actions such as kicking.
+**Controller settings** on the launcher opens the assignment directly. After
+choosing an ISO and interacting with the page, press Start (Menu or Options)
+on your controller to launch the game.
+During local play, press both stick buttons together to open Settings.
+Use D-pad up or down to move between live controls and left or right to
+change a selection such as 720p or 480p. A/✕ presses a button or checkbox,
+and B/○ closes Settings. Settings pauses solo play. You can change output
+resolution or quick save and load while paused. Hosted rooms keep running.
+The NCAA ISO launcher defaults to **Reduce motion ghosting** on direct
+WebGPU. **Blend fields** is available under Interlaced video.
+Vibration follows the assigned pad. The web player stops its effects when
+Settings opens, the tab loses focus, or the game stops.
 
 ## Playing natively
 
@@ -103,6 +119,33 @@ build/native-mygame/ps2run "My Game.iso" --window --memcard mygame.ps2
 The ISO route reads the `SYSTEM.CNF` boot program directly; it needs no extracted ELF at launch. Use the executable built for that game. The original `<elf> --disc image.iso` route remains available for development.
 
 `--fullscreen` starts in fullscreen and F11 switches back and forth. `--widescreen` is the 16:9 setting, and `--patches games/mygame/patches.txt` writes the patches `port.sh` collected, which it prints in the line to run. `PS2_SCALE=2` or `3` raises the internal resolution. As in the browser, the emulation, vector unit 1 and the GS each run on their own thread, which takes God of War II from 43 to 60 frames per second at the native resolution on the test laptop; `PS2_ONE_THREAD=1` puts everything back on one thread. The memory card file uses the same layout as the page's exported cards. On a Steam Deck the runner can be added to Steam as a non-Steam game, though nobody has tried it on one yet.
+
+The desktop window uses its logical resolution by default. Set `PS2_HIDPI=1`
+to request a Retina drawable on supported displays. This setting is independent
+of `PS2_SCALE`. The NCAA 11 web launcher caps the canvas backing buffer at
+1280×720 by default and fits it to the window. Choose **480p** under
+**Display → Output resolution** to lower that cap while keeping the same
+in-game resolution. On desktop, `PS2_OUTPUT_HEIGHT=480` opens a 480p-sized
+window.
+
+The NCAA Football 11 web launcher and desktop WebGPU window upscale the mapped
+Game Modes and play-call artwork by default. Both read it from the ISO and use
+the same C++ decoder. The upscaled textures work at 1× internal resolution
+with 720p output.
+
+```bash
+build/native-ncaa11/ps2run "NCAA Football 11.iso" --window --widescreen
+```
+
+To use the original textures, turn off **Display → HD text, icons, and menu
+art from ISO** before Play, or pass `--no-hd-ui` on desktop. For headless
+captures, pass `--hd-ui` to enable the upscaler. Both launchers use the
+original textures if an ISO record differs from the audited source. A
+display pack with its own UI art takes precedence.
+
+For performance comparisons, `PS2_RASTER_TILE=8` uses smaller WebGPU raster
+tiles. On the web, add `?PS2_RASTER_TILE=8` to the player URL. The stock tile
+size is 16×16. The smaller tiles help some scenes and hardware combinations.
 
 ## Fidelity targets
 

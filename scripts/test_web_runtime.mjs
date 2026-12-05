@@ -18,23 +18,42 @@ const element = id => {
   return elements.get(id);
 };
 let panelRemoved = false, released = 0, published = 0, rejected = '', reloads = 0;
+const pauseCalls = [];
 const launchIds = new Set(['start', 'help', 'launch-progress', 'launch-retry']);
 const events = new Map();
 const context = vm.createContext({ URL, console, clearTimeout,
   document: { getElementById: id => panelRemoved && launchIds.has(id) ? null : element(id) },
   window: { addEventListener: (type, fn) => events.set(type, fn) },
   location: { href: 'http://localhost/player/ps2web.html', reload() { ++reloads; } },
-  Module: { running: true, hasFrame: true },
+  Module: { running: true, hasFrame: true, _ps2web_pause: value => pauseCalls.push(value) },
+  menu: { hidden: false }, guestRoom: null, room: null, settingsPaused: true,
   statusEl: element('status'), statsEl: element('stats'),
   reportButton: element('report'), reloadPlayerButton: element('reload-player'),
   saveStateButton: element('save-state'), loadStateButton: element('load-state'),
-  inviteButton: element('invite'), noteTimer: 0, launcherFailure: false, launcherRuntimeReady: true,
+  inviteButton: element('invite'), noteTimer: 0, noteRestore: '', launcherFailure: false, launcherRuntimeReady: true,
   inputReady: true, fresh: true, frames: 60, shown: 60, last: 0, haltReason: '',
   statePending: { reject(error) { rejected = error.message; } },
   releaseInput() { assert.equal(context.inputReady, false, 'stop native polling before releasing UI controls'); ++released; },
   setStateBusy() {}, publishInput() { ++published; }, performance: { now: () => 50 },
 });
 const run = code => vm.runInContext(code, context);
+run(shell.slice(find(/function\s+syncSettingsPause\s*\(/), find(/function\s+positionMenu\s*\(/)));
+context.settingsPaused = false;
+element('status').textContent = 'Running';
+run('syncSettingsPause()');
+assert.equal(element('status').textContent, 'Paused');
+context.noteTimer = 1;
+context.noteRestore = 'Paused';
+element('status').textContent = 'Saving…';
+context.menu.hidden = true;
+run('syncSettingsPause()');
+assert.equal(element('status').textContent, 'Saving…');
+assert.equal(context.noteRestore, 'Running', 'temporary notes restore the current execution status');
+assert.deepEqual(pauseCalls.splice(0), [1, 0]);
+context.settingsPaused = true;
+context.menu.hidden = false;
+context.noteTimer = 0;
+element('status').textContent = 'Paused';
 run(shell.slice(find(/function\s+setStateBusy\s*\(/), find(/async\s+function\s+saveState\s*\(/)));
 const haltAt = find(/\bonHalt\s*:/);
 const haltEnd = find(/\bonQuickState\s*:/, haltAt);
@@ -48,6 +67,8 @@ assert.equal(released, 1);
 assert.match(rejected, /stopped/);
 assert.equal(context.statePending, null);
 assert.equal(context.Module.running, false);
+assert.deepEqual(pauseCalls, [0], 'runtime halt clears the overlay pause');
+assert.equal(element('settings-pause-status').hidden, true);
 assert.equal(element('stats').textContent, '', 'stopped games cannot display stale FPS');
 assert.equal(element('stats').hidden, true);
 assert.equal(context.fresh, false);

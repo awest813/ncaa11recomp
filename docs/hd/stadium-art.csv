@@ -1,0 +1,10 @@
+stadium_code,archive_slot,mesh,texture,palette,width,height,source_sha256,asset,library_filename
+FLORID,432,FLORIDf.smf,77,81,64,32,6ce9dadd025c1f8e77c4313c6d35da2bd53287417df93d6b6ee137902f922535,Florida SEC stadium decal,Southeastern_Conference_logo-300x300.png
+FLORID,432,FLORIDf.smf,78,82,64,32,406bb5aed52388770ca1aeb2ca78e78c5aff3a19237a23310e80dd283deb224d,Florida Gators stadium decal,Florida_Gators_logo-300x300.png
+FLORID,436,FLORIDn.smf,77,81,64,32,6ce9dadd025c1f8e77c4313c6d35da2bd53287417df93d6b6ee137902f922535,Florida SEC stadium decal,Southeastern_Conference_logo-300x300.png
+FLORID,436,FLORIDn.smf,78,82,64,32,406bb5aed52388770ca1aeb2ca78e78c5aff3a19237a23310e80dd283deb224d,Florida Gators stadium decal,Florida_Gators_logo-300x300.png
+LSUXXX,708,LSUXXXf.smf,41,44,128,64,7d4dbbf3f4f1b3729651c51fb06014c617f2327e5f6a3b979ec086ed1d72cbcd,cloth banner,LSU_Tigers-300x300.png
+LSUXXX,712,LSUXXXn.smf,41,44,128,64,7d4dbbf3f4f1b3729651c51fb06014c617f2327e5f6a3b979ec086ed1d72cbcd,cloth banner,LSU_Tigers-300x300.png
+OREGON,1092,OREGONf.smf,9,9,128,64,e30d39f3b3c0602c7412ea9dd0d4b843615cacd00cc59a93753353f33a0491b5,cloth banner,Oregon_Ducks_logo-300x300.png
+OREGON,1096,OREGONn.smf,9,9,128,64,e30d39f3b3c0602c7412ea9dd0d4b843615cacd00cc59a93753353f33a0491b5,cloth banner,Oregon_Ducks_logo-300x300.png
+OREGON,1100,OREGONs.smf,9,9,128,64,e30d39f3b3c0602c7412ea9dd0d4b843615cacd00cc59a93753353f33a0491b5,cloth banner,Oregon_Ducks_logo-300x300.png

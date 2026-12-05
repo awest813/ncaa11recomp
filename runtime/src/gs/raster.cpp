@@ -21,9 +21,10 @@ struct Setup {
     int a, b, c, d;
     std::uint32_t fix;
     bool pabe, colclamp, fba;
+    std::uint64_t dimx;
     int scax0, scax1, scay0, scay1;
     int ofx, ofy;
-    std::uint32_t tbp, tbw, tpsm, tw, th, cpsm, csa;
+    std::uint32_t tbp, tbw, tpsm, tw, th, cpsm, csa, i8_clut_base;
     bool tcc, bilinear;
     std::uint32_t mip_config, mip[6];
     int tfx, wms, wmt;
@@ -70,11 +71,11 @@ std::uint32_t fetch(const Setup &s, int x, int y) {
     case PSMCT24: case PSMZ24: return (raw & 0xFFFFFFu) | (((s.aem && !(raw & 0xFFFFFFu)) ? 0u : s.ta0) << 24);
     case PSMCT16: case PSMCT16S: case PSMZ16: case PSMZ16S: return expand16(raw, s);
     case PSMT8: case PSMT8H: {
-        const std::uint32_t e = s.clut[raw & 255u];
+        const std::uint32_t e = s.clut[clut_i8_index(raw, s.i8_clut_base)];
         return s.cpsm == PSMCT32 || s.cpsm == PSMCT24 ? e : expand16(e, s);
     }
     case PSMT4: case PSMT4HL: case PSMT4HH: {
-        const std::uint32_t e = s.clut[((s.csa & 15u) * 16u + (raw & 15u)) & 511u];
+        const std::uint32_t e = s.clut[clut_bank(s.cpsm, s.csa) + (raw & 15u)];
         return s.cpsm == PSMCT32 || s.cpsm == PSMCT24 ? e : expand16(e, s);
     }
     default: return raw;
@@ -195,6 +196,20 @@ void plot(const Setup &s, int x, int y, const Attr &at) {
     const double zf = std::clamp(at.z, 0.0, static_cast<double>(zmax));
     const std::uint32_t z = static_cast<std::uint32_t>(zf);
 
+    // Destination alpha and depth can reject the pixel before texture sampling.
+    std::uint32_t dst = 0;
+    if (s.date) {
+        dst = read_frame(s, x, y);
+        if (((dst & 0x80000000u) != 0) != s.datm) return;
+    }
+    if (s.zte) {
+        if (s.ztst == 0) return;
+        if (s.ztst >= 2) {
+            const auto old = read_pixel(s.zpsm, s.zbp, s.fbw, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)) & zmax;
+            if (s.ztst == 2 ? z < old : z <= old) return;
+        }
+    }
+
     int r = static_cast<int>(at.r), g = static_cast<int>(at.g), b = static_cast<int>(at.b), a = static_cast<int>(at.a);
     if (s.tme) {
         float u, v;
@@ -272,30 +287,9 @@ void plot(const Setup &s, int x, int y, const Attr &at) {
         }
     }
 
-    std::uint32_t dst = 0;
-    bool have_dst = false;
-    if (s.date) {
-        dst = read_frame(s, x, y);
-        have_dst = true;
-        const bool bit = (s.fpsm == PSMCT16 || s.fpsm == PSMCT16S) ? (dst & 0x80000000u) != 0 : (dst & 0x80000000u) != 0;
-        if (bit != s.datm) return;
-    }
-
-    if (s.zte) {
-        const std::uint32_t old = read_pixel(s.zpsm, s.zbp, s.fbw, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)) & zmax;
-        bool pass;
-        switch (s.ztst) {
-        case 0: pass = false; break;
-        case 1: pass = true; break;
-        case 2: pass = z >= old; break;
-        default: pass = z > old; break;
-        }
-        if (!pass) return;
-    }
-
     if (write_fb) {
         if (s.abe && (!s.pabe || (a & 0x80))) {
-            if (!have_dst) dst = read_frame(s, x, y);
+            if (!s.date) dst = read_frame(s, x, y);
             const int cd[3] = {static_cast<int>(dst & 0xFFu), static_cast<int>((dst >> 8) & 0xFFu), static_cast<int>((dst >> 16) & 0xFFu)};
             const int cs[3] = {r, g, b};
             const int ad = static_cast<int>(dst >> 24);
@@ -305,13 +299,26 @@ void plot(const Setup &s, int x, int y, const Attr &at) {
                 const int av = s.a == 0 ? cs[i] : s.a == 1 ? cd[i] : 0;
                 const int bv = s.b == 0 ? cs[i] : s.b == 1 ? cd[i] : 0;
                 const int dv = s.d == 0 ? cs[i] : s.d == 1 ? cd[i] : 0;
-                const int v = (((av - bv) * cc) >> 7) + dv;
-                out[i] = s.colclamp ? clamp255(v) : (v & 0xFF);
+                out[i] = (((av - bv) * cc) >> 7) + dv;
             }
             r = out[0];
             g = out[1];
             b = out[2];
-        } else if (!s.colclamp) {
+        }
+        if (s.dimx) {
+            // DIMX is a repeating 4×4 matrix of signed three-bit RGB offsets.
+            const int shift = ((y & 3) * 4 + (x & 3)) * 4;
+            const int code = static_cast<int>((s.dimx >> shift) & 7u);
+            const int offset = (code ^ 4) - 4;
+            r += offset;
+            g += offset;
+            b += offset;
+        }
+        if (s.colclamp) {
+            r = clamp255(r);
+            g = clamp255(g);
+            b = clamp255(b);
+        } else {
             r &= 0xFF;
             g &= 0xFF;
             b &= 0xFF;
@@ -352,7 +359,7 @@ Setup make_setup(const State &st) {
     s.atst = static_cast<int>(c.test >> 1) & 7;
     s.aref = static_cast<std::uint32_t>(c.test >> 4) & 0xFFu;
     s.afail = static_cast<int>(c.test >> 12) & 3;
-    s.date = (c.test >> 14) & 1u;
+    s.date = ((c.test >> 14) & 1u) && s.fpsm != PSMCT24;
     s.datm = (c.test >> 15) & 1u;
     s.zte = (c.test >> 16) & 1u;
     s.ztst = static_cast<int>(c.test >> 17) & 3;
@@ -363,6 +370,8 @@ Setup make_setup(const State &st) {
     s.fix = static_cast<std::uint32_t>(c.alpha >> 32) & 0xFFu;
     s.pabe = st.pabe & 1u;
     s.colclamp = st.colclamp & 1u;
+    if ((st.dthe & 1u) && (s.fpsm == PSMCT16 || s.fpsm == PSMCT16S))
+        s.dimx = st.dimx & 0x7777777777777777ull;
     s.fba = c.fba & 1u;
     s.scax0 = static_cast<int>(c.scissor & 0x7FFu);
     s.scax1 = static_cast<int>((c.scissor >> 16) & 0x7FFu);
@@ -379,6 +388,7 @@ Setup make_setup(const State &st) {
     s.tfx = static_cast<int>(c.tex0 >> 35) & 3;
     s.cpsm = static_cast<std::uint32_t>(c.tex0 >> 51) & 0xFu;
     s.csa = static_cast<std::uint32_t>(c.tex0 >> 56) & 0x1Fu;
+    s.i8_clut_base = clut_i8_base(c.tex0);
     s.bilinear = (c.tex1 >> 5) & 1u;
     s.mip_config = mipmap::config(c.tex1);
     for (unsigned i = 0; i < 6; ++i) s.mip[i] = mipmap::descriptor(c.miptbp1, c.miptbp2, i + 1);

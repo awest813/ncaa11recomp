@@ -65,6 +65,83 @@ int main() {
         }
         ++cases;
     }
+    // A repeat setup and a region setup can share the texture, but the region
+    // setup deliberately addresses a texel beyond the 8×8 decoded image.
+    for (unsigned mode : {2u, 3u}) for (bool linear : {false, true}) {
+        constexpr std::uint32_t inside = 0x80604020, outside = 0x80D0C0B0;
+        std::memset(memory(), 0, kMemorySize);
+        write_pixel(PSMCT32, tbp, 1, 0, 0, inside);
+        write_pixel(PSMCT32, tbp, 1, 8, 0, outside);
+        std::memcpy(initial.data(), memory(), kMemorySize);
+        gpu::write_state(initial, 1, palette);
+        State s{};
+        s.prim = (1u << 4) | (1u << 8);
+        s.prmodecont = s.colclamp = 1;
+        auto &c = s.ctx[0];
+        c.frame = 1ull << 16;
+        c.zbuf = 1ull << 32;
+        c.scissor = (31ull << 16) | (3ull << 48);
+        c.tex0 = tbp | (1ull << 14) | (3ull << 26) | (3ull << 30) | (1ull << 34) | (1ull << 35);
+        c.tex1 = linear ? (1u << 5) | (1u << 6) : 0;
+        for (unsigned y = 0; y < 4; ++y) {
+            if (y == 2) c.clamp = mode | (mode == 2 ? 8u << 4 : 0u) | (8u << 14);
+            ++g_setup_generation;
+            for (unsigned x = 0; x < 32; ++x) {
+                Vertex v{};
+                v.x = x * 16;
+                v.y = y * 16;
+                v.u = v.v = linear ? 8 : 0;
+                gpu::draw(s, &v, 1);
+            }
+        }
+        gpu::flush();
+        gpu::download(memory());
+        for (unsigned y = 0; y < 4; ++y)
+        for (unsigned x = 0; x < 32; ++x) {
+            const auto expected = y < 2 ? inside : outside;
+            const auto value = read_pixel(PSMCT32, 0, 1, x, y);
+            if (value != expected) {
+                std::fprintf(stderr, "Shared decode with CLAMP mode %u, linear %d, at %u,%u: expected %08X, got %08X\n",
+                    mode, linear, x, y, expected, value);
+                return 1;
+            }
+        }
+        ++cases;
+    }
+    // Equal-size textures share a dispatch, but each workgroup row has its
+    // own source and output allocation.
+    std::memset(memory(), 0, kMemorySize);
+    constexpr std::array<std::uint32_t, 2> sources{tbp, tbp + 32};
+    constexpr std::array<std::uint32_t, 2> colors{0x80112233, 0x80445566};
+    for (std::size_t i = 0; i < sources.size(); ++i) write_pixel(PSMCT32, sources[i], 1, 0, 0, colors[i]);
+    std::memcpy(initial.data(), memory(), kMemorySize);
+    gpu::write_state(initial, 1, palette);
+    State grouped{};
+    grouped.prim = (1u << 4) | (1u << 8);
+    grouped.prmodecont = grouped.colclamp = 1;
+    auto &target = grouped.ctx[0];
+    target.frame = 1ull << 16;
+    target.zbuf = 1ull << 32;
+    target.scissor = (63ull << 16) | (1ull << 48);
+    for (std::size_t row = 0; row < sources.size(); ++row) {
+        target.tex0 = sources[row] | (1ull << 14) | (3ull << 26) | (3ull << 30) | (1ull << 34) | (1ull << 35);
+        ++g_setup_generation;
+        for (unsigned x = 0; x < 64; ++x) {
+            Vertex v{};
+            v.x = x * 16;
+            v.y = row * 16;
+            gpu::draw(grouped, &v, 1);
+        }
+    }
+    gpu::flush();
+    gpu::download(memory());
+    for (std::size_t row = 0; row < colors.size(); ++row)
+        for (unsigned x = 0; x < 64; ++x)
+            if (read_pixel(PSMCT32, 0, 1, x, row) != colors[row]) {
+                std::fprintf(stderr, "Texture decode job mismatch at %u,%zu\n", x, row);
+                return 1;
+            }
+    ++cases;
     gpu::stats();
     std::printf("%u GPU/reference texture-format, wrapping, filtering and decode-batch scenes passed\n", cases);
 }

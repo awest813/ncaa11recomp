@@ -92,7 +92,7 @@ def qkl_references(span):
     return [span.read(pos + 12 + i * 48, 48).split(b'\0', 1)[0].decode('ascii') for i in range(count)]
 
 
-def mmap_descriptors(span, record):
+def mmap_descriptors(span, record, *, max_dimension=4096):
     """Index the bounded descriptors of the observed little-endian MMAP v2 layout."""
     start, length = record['offset'], record['bytes']
     if length < 40:
@@ -109,7 +109,7 @@ def mmap_descriptors(span, record):
     entries = list(struct.iter_unpack('<HHHHII', table))
     cursor = table_end
     for width, height, _, _, size, offset in sorted(entries, key=lambda entry: entry[5]):
-        if not (0 < width <= 4096 and 0 < height <= 4096):
+        if not (0 < width <= max_dimension and 0 < height <= max_dimension):
             raise ValueError('unsupported MMAP dimensions')
         if not (size and cursor <= offset < offset + size <= end):
             raise ValueError('MMAP payload exceeds bounds or overlaps another payload')

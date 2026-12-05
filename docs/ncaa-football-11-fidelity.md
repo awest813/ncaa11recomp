@@ -6,6 +6,53 @@ The browser and desktop builds remain under validation for compiled execution
 and sustained original-speed play. Online play is excluded. Existing offline-mode
 fixtures remain regression coverage rather than the current work priority.
 
+## 8-bit indexed palettes and triangle text precision
+
+Both renderers apply the starting bank for 8-bit indexed textures with a
+swizzled 32-bit palette. Offsets beyond the palette select the last group of
+16 entries and retain the low four bits of the index. Palette loads preserve
+earlier banks, and direct-color texture writes leave both the palette and the
+conditional reload registers alone. The CPU and WebGPU tests check both
+8-bit index formats and both filtering modes. A PCSX2 software replay
+matches all 144 RGB anchors for the tested bank and reload sequence.
+
+A fresh NCAA cold run reproduced all three prior samples exactly. A separate
+build with triangle STQ truncation disabled raised controller selection from
+98.81975% to 99.20898% agreement with PCSX2. It raised the stadium introduction
+from 98.06780% to 98.77232% and lowered field 1800 from 99.67843% to 98.87626%.
+It also failed the STQ boundary test on both renderers. The production build
+keeps the existing precision policy and the per-frame 99% gate.
+
+All 30 graphics test groups pass. The ISO-only browser build boots and the
+720p kickoff capture matches the prior build pixel for pixel under the same
+headless WebGPU settings. Both packages stalled with audio enabled on this
+host because the output device did not consume PCM. Browser rendering checks
+ran with audio disabled.
+
+## Texture palette banks and decoded texture bounds
+
+Both renderers use all 32 palette banks when a four-bit indexed texture
+selects a 16-bit palette. A four-bit texture with a 32-bit palette uses
+16 banks. The tests switch banks without reloading and check both CLUT
+storage modes and all three four-bit texture formats. An independent PCSX2
+software replay matches 96 RGB samples across three frames for the
+16-bit bank-switching case.
+
+WebGPU now verifies region-clamp and region-repeat coordinates before reusing
+a decoded texture. A draw that reaches outside the decoded dimensions samples
+VRAM directly. The tests place two clamp setups in one batch and check both
+point and bilinear filtering.
+
+All 30 graphics test groups pass. The original renderer fails the new bank
+and shared-decode cases. Three native kickoff captures and one defensive-drive
+capture match the previous build pixel for pixel. The 720p Chromium kickoff
+capture also matches the previous build.
+
+A fresh native cold run, compared against the same checksum-verified PCSX2
+frames at the established alignment, measures 99.67843% agreement at field
+1800, 98.81975% at controller selection, and 98.06780% at the stadium
+introduction. The latter two still fall below the per-frame 99% target.
+
 ## Controller-screen cross-model study
 
 A new private saved-view capture retains the controller screen's original GS

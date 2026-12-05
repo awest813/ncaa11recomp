@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 const shell=fs.readFileSync(new URL('../web/shell.html',import.meta.url),'utf8');
-const source=shell.slice(shell.indexOf("const saveStateButton ="),shell.indexOf('// Edge antialiasing'));
+const start=shell.indexOf('const saveStateButton ='),end=shell.indexOf('const aaInput =',start);
+assert.ok(start>=0&&end>start);
+const source=shell.slice(start,end);
 const elements=new Map();
 const element=id=>{if(!elements.has(id))elements.set(id,{disabled:false,hidden:true,files:[],addEventListener(type,fn){this[type]=fn;}});return elements.get(id);};
 const files=new Map(), slots=new Map(), notes=[], core=new Uint8Array([1,2,3,4]), oldCard=new Uint8Array(8650752).fill(0xff);
@@ -59,9 +61,11 @@ console.log('Browser snapshots: integrity, game binding, safe import, rollback c
 
 // Startup URL states use the same checks/rollback recovery before launching.
 context.launcherRuntimeReady=true;context.launcherFailure=false;context.launcherStarting=false;context.discReady=true;context.discBusy=false;context.missing=[];context.guestRoom=null;context.statusEl={};context.inviteButton={disabled:true};context.canvas={focus(){}};
-context.prepareDiscBoot=async()=>{};context.updateLaunchState=()=>{element('start').disabled=context.launcherStarting;};
+context.prepareDiscBoot=async()=>{};context.prepareHdChalkboard=async()=>{};context.prepareHdBranding=async()=>{};context.prepareHdUi=async()=>{};context.prepareHdUniforms=async()=>{};context.prepareFieldLogos=async()=>{};
+context.hdBranding=element('hd-branding');context.brandClear=element('hd-branding-clear');context.brandStatus=element('hd-branding-status');context.updateLaunchState=()=>{element('start').disabled=context.launcherStarting;};
 let boots=0, audioStarts=0, download=fixture;
 context.startAudio=async()=>{++audioStarts;};context.Module.callMain=()=>{++boots;};context.Module.arguments=[];
+context.syncSettingsPause=()=>assert.equal(context.Module.running,true,'startup can synchronize overlay pause after marking the runtime active');
 element('overlay').remove=function(){this.removed=true;};
 context.fetch=async()=>({ok:true,body:{getReader(){let done=false;return {async read(){if(done)return {done:true};done=true;return {done:false,value:download};},async cancel(){},releaseLock(){}};}}});
 const startAt=shell.indexOf("document.getElementById('start').addEventListener('click', async () => {");

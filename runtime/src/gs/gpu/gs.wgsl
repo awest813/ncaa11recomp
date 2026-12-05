@@ -39,6 +39,10 @@ const T_OFF4: u32 = 28672u;
 
 const CLUT_ENTRIES: u32 = 512u;
 
+fn clut_bank(cpsm: u32, csa: u32) -> u32 {
+    return (csa & select(15u, 31u, cpsm == PSMCT16 || cpsm == PSMCT16S)) * 16u;
+}
+
 fn prm(i: u32) -> u32 {
     return params.v[i / 4u][i % 4u];
 }
@@ -370,17 +374,19 @@ fn load_clut(@builtin(local_invocation_index) k: u32) {
         let csm = data[r + 4u];
         let csa = data[r + 5u];
         let eight = data[r + 6u] != 0u;
+        let first = select(0u, clut_bank(cpsm, csa), eight && cpsm == PSMCT32 && csm == 0u);
         var entries = 16u;
         if (eight) {
             entries = 256u;
         }
-        if (k < entries) {
+        if (k >= first && k < entries) {
             if (csm != 0u) {
-                clut[dst + ((csa * 16u + k) & 511u)] = read_pixel(cpsm, cbp, data[r + 7u], data[r + 8u] * 16u + k, data[r + 9u]);
+                let slot = select(clut_bank(cpsm, csa) + k, (csa * 16u + k) & 511u, eight);
+                clut[dst + slot] = read_pixel(cpsm, cbp, data[r + 7u], data[r + 8u] * 16u + k, data[r + 9u]);
             } else {
                 var x = k & 7u;
                 var y = k >> 3u;
-                var slot = ((csa & 15u) * 16u + k) & 255u;
+                var slot = clut_bank(cpsm, csa) + k;
                 if (eight) {
                     let j = (k & ~0x18u) | ((k & 0x08u) << 1u) | ((k & 0x10u) >> 1u);
                     x = j & 15u;
@@ -420,10 +426,6 @@ struct Setup {
     modes: u32,
     aref: u32,
     fix: u32,
-    scax0: i32,
-    scax1: i32,
-    scay0: i32,
-    scay1: i32,
     tbp: u32,
     tbw: u32,
     tpsm: u32,
@@ -431,6 +433,7 @@ struct Setup {
     th: u32,
     cpsm: u32,
     csa: u32,
+    i8_clut_base: u32,
     minu: u32,
     maxu: u32,
     minv: u32,
@@ -462,6 +465,7 @@ const F_FBA: u32 = 4096u;
 const F_TCC: u32 = 8192u;
 const F_BILINEAR: u32 = 16384u;
 const F_AEM: u32 = 32768u;
+const F_DTHE: u32 = 65536u;
 
 fn load_setup(at: u32) -> Setup {
     var s: Setup;
@@ -473,17 +477,15 @@ fn load_setup(at: u32) -> Setup {
     s.modes = data[at + 7u];
     s.aref = data[at + 8u];
     s.fix = data[at + 9u];
-    s.scax0 = i32(data[at + 10u] & 0xFFFFu);
-    s.scax1 = i32(data[at + 10u] >> 16u);
-    s.scay0 = i32(data[at + 11u] & 0xFFFFu);
-    s.scay1 = i32(data[at + 11u] >> 16u);
     s.tbp = data[at + 12u];
     s.tbw = data[at + 13u];
     s.tpsm = data[at + 14u];
     s.tw = data[at + 15u] & 0xFFu;
     s.th = data[at + 15u] >> 8u;
     s.cpsm = data[at + 16u];
-    s.csa = data[at + 17u];
+    let banks = data[at + 17u];
+    s.csa = banks & 31u;
+    s.i8_clut_base = banks >> 8u;
     s.minu = data[at + 18u] & 0xFFFFu;
     s.maxu = data[at + 18u] >> 16u;
     s.minv = data[at + 19u] & 0xFFFFu;
@@ -565,10 +567,12 @@ fn load_texel(l: Loc, k: u32) -> u32 {
     return load_at(l, k);
 }
 
+const REPLACEMENT_CHECK: u32 = 0x80000000u;
+
 fn fetch(s: Setup, xi: i32, yi: i32, k: u32) -> u32 {
     let x = texel_x(s, xi);
     let y = texel_y(s, yi);
-    if (s.dec != 0xFFFFFFFFu) {
+    if (s.dec < REPLACEMENT_CHECK) {
         return decoded[s.dec + (y << s.tw) + x];
     }
     return convert(s, load_texel(addr(s.tf, x, y), k));
@@ -590,14 +594,15 @@ fn convert(s: Setup, raw: u32) -> u32 {
             return expand16(raw, s);
         }
         case 0x13u, 0x1Bu {
-            let e = clut[s.clut * CLUT_ENTRIES + (raw & 255u)];
+            let group = min((raw & 240u) + s.i8_clut_base, 240u);
+            let e = clut[s.clut * CLUT_ENTRIES + group + (raw & 15u)];
             if (s.cpsm == PSMCT32 || s.cpsm == PSMCT24) {
                 return e;
             }
             return expand16(e, s);
         }
         case 0x14u, 0x24u, 0x2Cu {
-            let e = clut[s.clut * CLUT_ENTRIES + (((s.csa & 15u) * 16u + (raw & 15u)) & 511u)];
+            let e = clut[s.clut * CLUT_ENTRIES + clut_bank(s.cpsm, s.csa) + (raw & 15u)];
             if (s.cpsm == PSMCT32 || s.cpsm == PSMCT24) {
                 return e;
             }
@@ -644,11 +649,12 @@ fn convert_quad(s: Setup, raw: vec4<u32>) -> vec4<u32> {
             return expand16_quad(raw, s);
         }
         case 0x13u, 0x1Bu {
-            return palette_quad(s, raw & vec4<u32>(255u));
+            let groups = min((raw & vec4<u32>(240u)) + vec4<u32>(s.i8_clut_base), vec4<u32>(240u));
+            return palette_quad(s, groups + (raw & vec4<u32>(15u)));
         }
         case 0x14u, 0x24u, 0x2Cu {
-            let indices = vec4<u32>((s.csa & 15u) * 16u) + (raw & vec4<u32>(15u));
-            return palette_quad(s, indices & vec4<u32>(511u));
+            let indices = vec4<u32>(clut_bank(s.cpsm, s.csa)) + (raw & vec4<u32>(15u));
+            return palette_quad(s, indices);
         }
         default {
             return raw;
@@ -662,6 +668,77 @@ fn texture_fixed(value: f32) -> i32 {
         return bitcast<i32>(0x80000000u);
     }
     return i32(scaled);
+}
+
+fn hd_address(value: vec2<i32>, size: vec2<i32>, repeat: vec2<bool>) -> vec2<i32> {
+    return select(clamp(value, vec2<i32>(0), size - vec2<i32>(1)), value & (size - vec2<i32>(1)), repeat);
+}
+
+fn indexed_mark_color(base: u32, pixel: u32) -> u32 {
+    let bits = tables[base];
+    let per_word = 32u / bits;
+    let packed = tables[base + 1u + (1u << bits) + pixel / per_word];
+    let index = (packed >> ((pixel % per_word) * bits)) & ((1u << bits) - 1u);
+    return tables[base + 1u + index];
+}
+
+override TILED_TEAM_ART: bool = false;
+
+fn hd_color(base: u32, pixel: u32) -> u32 {
+    if ((base & 0x80000000u) != 0u) {
+        let art = base & 0x7fffffffu;
+        if (!TILED_TEAM_ART) {
+            return indexed_mark_color(art, pixel);
+        }
+        let encoding = tables[art];
+        if ((encoding & 256u) == 0u) {
+            return indexed_mark_color(art, pixel);
+        }
+        let bits = encoding & 255u;
+        let palette = art + 3u;
+        let log_width = tables[art + 1u];
+        let x = pixel & ((1u << log_width) - 1u);
+        let y = pixel >> log_width;
+        let tile = ((y >> 3u) << (log_width - 3u)) + (x >> 3u);
+        let map = palette + (1u << bits);
+        let index_word = tables[map + (tile >> 1u)];
+        let tile_index = (index_word >> ((tile & 1u) * 16u)) & 65535u;
+        let per_word = 32u / bits;
+        let texel = (y & 7u) * 8u + (x & 7u);
+        let packed = tables[map + tables[art + 2u] + tile_index * (64u / per_word) + texel / per_word];
+        let index = (packed >> ((texel % per_word) * bits)) & ((1u << bits) - 1u);
+        return tables[palette + index];
+    }
+    return decoded[base + pixel];
+}
+
+fn sample_hd(base: u32, size: vec2<i32>, uv: vec2<i32>, linear: bool, use_alpha: bool, repeat: vec2<bool>) -> u32 {
+    if (!linear) {
+        let p = uv >> vec2<u32>(16u);
+        return hd_color(base, u32(p.y * size.x + p.x));
+    }
+    // Keep the filter inside the verified image. Padded GS rows can
+    // contain unrelated pixels and must not bleed into the HD artwork.
+    let center = uv - vec2<i32>(32768);
+    let lo = center >> vec2<u32>(16u);
+    let a = hd_address(lo, size, repeat);
+    let b = hd_address(lo + vec2<i32>(1), size, repeat);
+    let row_a = u32(a.y * size.x);
+    let row_b = u32(b.y * size.x);
+    let f = vec2<f32>((bitcast<vec2<u32>>(center) >> vec2<u32>(8u)) & vec2<u32>(255u)) / 256.0;
+    let c00 = unpack4x8unorm(hd_color(base, row_a + u32(a.x)));
+    let c10 = unpack4x8unorm(hd_color(base, row_a + u32(b.x)));
+    let c01 = unpack4x8unorm(hd_color(base, row_b + u32(a.x)));
+    let c11 = unpack4x8unorm(hd_color(base, row_b + u32(b.x)));
+    let color = mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+    // RGB-only draws ignore texture alpha. For alpha draws, keep colors
+    // in uncovered texels out of the filter by premultiplying the taps.
+    if (!use_alpha || color.a == 0.0 || all(vec4<f32>(c00.a, c10.a, c01.a, c11.a) == vec4<f32>(c00.a))) {
+        return pack4x8unorm(color);
+    }
+    let top = mix(c00.rgb * c00.a, c10.rgb * c10.a, f.x);
+    let bottom = mix(c01.rgb * c01.a, c11.rgb * c11.a, f.x);
+    return pack4x8unorm(vec4<f32>(mix(top, bottom, f.y) / color.a, color.a));
 }
 
 fn sample_fixed(s: Setup, uf: i32, vf: i32, k: u32) -> u32 {
@@ -678,7 +755,7 @@ fn sample_fixed(s: Setup, uf: i32, vf: i32, k: u32) -> u32 {
     let xb = texel_x(s, x0 + 1);
     let ya = texel_y(s, y0);
     let yb = texel_y(s, y0 + 1);
-    if (s.dec != 0xFFFFFFFFu) {
+    if (s.dec < REPLACEMENT_CHECK) {
         let row_a = s.dec + (ya << s.tw);
         let row_b = s.dec + (yb << s.tw);
         return blend4(decoded[row_a + xa], decoded[row_a + xb], decoded[row_b + xa], decoded[row_b + xb], fx, fy);
@@ -703,6 +780,48 @@ fn mip_log_q(q: f32) -> f32 {
     return p * (m - 1.0) + exponent;
 }
 
+fn clamp_hd_region(uv: i32, mode: u32, low: u32, high: u32) -> i32 {
+    // Outside the region, both GS filter taps address its outermost texel.
+    // Bound the HD sample to that texel's center to stay inside the atlas cell.
+    if (mode == 2u) {
+        return clamp(uv, i32(low) * 65536 + 32768, i32(high) * 65536 + 32768);
+    }
+    return uv;
+}
+
+fn sample_base(s: Setup, uf: i32, vf: i32, k: u32) -> u32 {
+    if (s.dec >= REPLACEMENT_CHECK && s.dec != 0xFFFFFFFFu) {
+        let match_offset = s.dec & ~REPLACEMENT_CHECK;
+        let base = decoded[match_offset];
+        if (base != 0u) {
+            let geometry = decoded[match_offset + 2u];
+            let width = i32(geometry & 65535u);
+            let height = i32(decoded[match_offset + 1u]);
+            let scale = i32((geometry >> 16u) & 255u);
+            if (((geometry >> 24u) & 15u) != 0u) {
+                let size = vec2<i32>(width, height);
+                let repeat = vec2<bool>(mode(s, 24u, 2u) == 0u, mode(s, 26u, 2u) == 0u);
+                let bounded = hd_address(vec2<i32>(uf, vf), size << vec2<u32>(16u), repeat);
+                return sample_hd(base, size * scale, bounded * scale, has(s, F_BILINEAR), has(s, F_TCC), repeat);
+            }
+            if ((geometry & 0x80000000u) != 0u) {
+                let mu = mode(s, 24u, 2u);
+                let mv = mode(s, 26u, 2u);
+                let size = vec2<i32>(width, height);
+                let repeat = vec2<bool>(mu == 0u, mv == 0u);
+                let uv = vec2<i32>(clamp_hd_region(uf, mu, s.minu, s.maxu), clamp_hd_region(vf, mv, s.minv, s.maxv));
+                let bounded = hd_address(uv, size << vec2<u32>(16u), repeat);
+                return sample_hd(base, size * scale, bounded * scale, has(s, F_BILINEAR), has(s, F_TCC), repeat);
+            }
+            if (uf >= 0 && uf < (width << 16u) && vf >= 0 && vf < (height << 16u)) {
+                return sample_hd(base, vec2<i32>(width, height) * scale, vec2<i32>(uf, vf) * scale,
+                                 has(s, F_BILINEAR), has(s, F_TCC), vec2<bool>(false));
+            }
+        }
+    }
+    return sample_fixed(s, uf, vf, k);
+}
+
 fn sample_level(s: Setup, uf: i32, vf: i32, level: u32, linear: bool, k: u32) -> u32 {
     var t = s;
     t.flags = (s.flags & ~F_BILINEAR) | select(0u, F_BILINEAR, linear);
@@ -715,15 +834,23 @@ fn sample_level(s: Setup, uf: i32, vf: i32, level: u32, linear: bool, k: u32) ->
         t.minu = s.minu >> level; t.maxu = s.maxu >> level;
         t.minv = s.minv >> level; t.maxv = s.maxv >> level;
         t.tf = fmt_of(t.tpsm, t.tbp, t.tbw);
+        if (s.dec >= REPLACEMENT_CHECK && s.dec != 0xFFFFFFFFu) {
+            let root = s.dec & ~REPLACEMENT_CHECK;
+            if (decoded[root] != 0u && level < ((decoded[root + 2u] >> 24u) & 15u)) {
+                t.dec = REPLACEMENT_CHECK | (root + level * 3u);
+                return sample_base(t, uf >> level, vf >> level, k);
+            }
+        }
         t.dec = 0xFFFFFFFFu;
+        return sample_fixed(t, uf >> level, vf >> level, k);
     }
-    return sample_fixed(t, uf >> level, vf >> level, k);
+    return sample_base(t, uf, vf, k);
 }
 
 fn sample(s: Setup, u: f32, v: f32, q: f32, k: u32) -> u32 {
     let uf = texture_fixed(u); let vf = texture_fixed(v);
     let mxl = min(6u, (s.mip >> 1u) & 7u);
-    if (mxl == 0u) { return sample_fixed(s, uf, vf, k); }
+    if (mxl == 0u) { return sample_base(s, uf, vf, k); }
     let bias = f32(bitcast<i32>(s.mip << 11u) >> 20u) / 16.0;
     var lod = bias;
     if ((s.mip & 1u) == 0u && !has(s, F_FST)) {
@@ -762,8 +889,13 @@ fn blend4(c00: u32, c10: u32, c01: u32, c11: u32, fx: u32, fy: u32) -> u32 {
     return out;
 }
 
+override RASTER_CT32_Z16S: bool = false;
+
 fn read_frame(s: Setup, l: Loc, k: u32) -> u32 {
     let raw = load_at(l, k);
+    if (RASTER_CT32_Z16S) {
+        return raw;
+    }
     switch s.fpsm {
         case 0x01u {
             return raw | 0x80000000u;
@@ -790,7 +922,7 @@ fn pack16(v: u32) -> u32 {
 }
 
 fn write_frame(s: Setup, l: Loc, k: u32, c: u32, mask: u32) {
-    switch s.fpsm {
+    switch select(s.fpsm, PSMCT32, RASTER_CT32_Z16S) {
         case 0x02u, 0x0Au {
             let old = load_at(l, k);
             var m16 = pack16(mask);
@@ -833,9 +965,6 @@ var<private> raster_color: Loc;
 var<private> raster_depth: Loc;
 
 fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
-    if (x < s.scax0 || x > s.scax1 || y < s.scay0 || y > s.scay1) {
-        return;
-    }
     let scanmsk = mode(s, 28u, 2u);
     if (scanmsk == 2u && (y & 1) == 0) {
         return;
@@ -843,7 +972,8 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
     if (scanmsk == 3u && (y & 1) != 0) {
         return;
     }
-    let z = min(at.z, s.zmax);
+    let zmax = select(s.zmax, 0xFFFFu, RASTER_CT32_Z16S);
+    let z = min(at.z, zmax);
     let fl = raster_color;
     let zl = raster_depth;
 
@@ -864,7 +994,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
             return;
         }
         if (ztst != 1u) {
-            let old = load_at(zl, k) & s.zmax;
+            let old = load_at(zl, k) & zmax;
             if ((ztst == 2u && z < old) || (ztst == 3u && z <= old)) {
                 return;
             }
@@ -992,7 +1122,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
     }
 
     if (write_fb) {
-        let colclamp = has(s, F_COLCLAMP);
+        var rgb = vec3<i32>(r, g, b);
         if (has(s, F_ABE) && (!has(s, F_PABE) || (a & 0x80) != 0)) {
             if (!have_dst) {
                 dst = read_frame(s, fl, k);
@@ -1028,19 +1158,19 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
             } else if (bd == 1u) {
                 dv = cd;
             }
-            var o = (((av - bv) * cc) >> vec3<u32>(7u)) + dv;
-            if (colclamp) {
-                o = clamp(o, vec3<i32>(0), vec3<i32>(255));
-            } else {
-                o = o & vec3<i32>(0xFF);
-            }
-            r = o.x;
-            g = o.y;
-            b = o.z;
-        } else if (!colclamp) {
-            r = r & 0xFF;
-            g = g & 0xFF;
-            b = b & 0xFF;
+            rgb = (((av - bv) * cc) >> vec3<u32>(7u)) + dv;
+        }
+        if (has(s, F_DTHE)) {
+            let row = u32(y & 3);
+            let word = data[s.base + 32u + (row >> 1u)];
+            let shift = ((row & 1u) * 4u + u32(x & 3)) * 4u;
+            let code = (word >> shift) & 7u;
+            rgb += vec3<i32>(i32(code ^ 4u) - 4);
+        }
+        if (has(s, F_COLCLAMP)) {
+            rgb = clamp(rgb, vec3<i32>(0), vec3<i32>(255));
+        } else {
+            rgb = rgb & vec3<i32>(0xFF);
         }
         var out_a = u32(a & 0xFF);
         if (has(s, F_FBA)) {
@@ -1050,7 +1180,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
         if (!write_alpha) {
             mask = mask | 0xFF000000u;
         }
-        write_frame(s, fl, k, u32(r) | (u32(g) << 8u) | (u32(b) << 16u) | (out_a << 24u), mask);
+        write_frame(s, fl, k, u32(rgb.x) | (u32(rgb.y) << 8u) | (u32(rgb.z) << 16u) | (out_a << 24u), mask);
     }
     if (write_z && zte) {
         store(zl, k, z);
@@ -1058,7 +1188,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
 }
 
 const PRIM_WORDS: u32 = 28u;
-const SETUP_WORDS: u32 = 32u;
+const SETUP_WORDS: u32 = 34u;
 
 fn fat(i: u32) -> f32 {
     return bitcast<f32>(data[i]);
@@ -1093,8 +1223,33 @@ fn edge_in(w: f32, inclusive: u32) -> bool {
     return w > 0.0 || (w == 0.0 && inclusive != 0u);
 }
 
+fn line_sample(start: f32, delta: f32, step: i32, count: i32, t: f32) -> i32 {
+    if (SCALE == 1u) {
+        return i32(round(start + delta * t));
+    }
+    // Endpoints are exact 12.4 values, including after multiplying by SCALE.
+    // Use the remainder to resolve half-pixel ties without float drift. The
+    // largest product is (65535 * 3) * (65535 * 3 / 16), which fits in u32.
+    let d = i32(delta * 16.0);
+    let advance = u32(abs(d)) * u32(step);
+    let whole = advance / u32(count);
+    let has_fraction = advance != whole * u32(count);
+    let negative_fraction = d < 0 && has_fraction;
+    let fixed = i32(start * 16.0) + select(i32(whole), -i32(whole), d < 0) -
+        i32(negative_fraction);
+    let pixel = fixed >> 4u;
+    let fraction = fixed & 15;
+    let round_up = fraction > 8 || (fraction == 8 && (has_fraction || (pixel & 1) != 0));
+    return pixel + i32(round_up);
+}
+
+override RASTER_KIND: u32 = 4u;
+
 fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
-    let kind = data[p + 1u];
+    var kind = RASTER_KIND;
+    if (RASTER_KIND == 4u) {
+        kind = data[p + 1u];
+    }
     var at: Attr;
     switch kind {
         case 0u {
@@ -1143,6 +1298,11 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             let y0 = fat(p + 5u);
             let dx = fat(p + 6u);
             let dy = fat(p + 7u);
+            let left = min(x0, x0 + dx);
+            let top = min(y0, y0 + dy);
+            if (SCALE > 1u && (px < left || px >= max(x0, x0 + dx) || py < top || py >= max(y0, y0 + dy))) {
+                return;
+            }
             let a = vertex_tex(p, 0u);
             let b = vertex_tex(p, 1u);
             var du = b.x - a.x;
@@ -1162,16 +1322,13 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             var uy = py;
             let direct = s.tpsm == 0x00u || s.tpsm == 0x01u || s.tpsm == 0x02u || s.tpsm == 0x0Au || s.tpsm >= 0x30u;
             let point = has(s, F_TME) && (!has(s, F_BILINEAR) || direct);
-            if (point && abs(du) >= abs(dx) * 0.999) {
+            // Keep the native point-sampling phase when the whole-pixel
+            // anchor is covered. At a fractional leading edge it may be outside.
+            if (point && f32(x) >= left && abs(du) >= abs(dx) * 0.999) {
                 ux = f32(x);
             }
-            if (point && abs(dv) >= abs(dy) * 0.999) {
+            if (point && f32(y) >= top && abs(dv) >= abs(dy) * 0.999) {
                 uy = f32(y);
-            }
-            let cx = f32(x);
-            let cy = f32(y);
-            if (SCALE > 1u && (cx < min(x0, x0 + dx) || cx >= max(x0, x0 + dx) || cy < min(y0, y0 + dy) || cy >= max(y0, y0 + dy))) {
-                return;
             }
             var tx = 0.0;
             var ty = 0.0;
@@ -1185,19 +1342,23 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             at = Attr(c.x, c.y, c.z, c.w, a.x + (b.x - a.x) * tx, a.y + (b.y - a.y) * ty, b.z, b.w, data[p + 24u], b.z);
         }
         case 2u {
-            let x0 = fat(p + 4u);
-            let y0 = fat(p + 5u);
-            let x1 = fat(p + 6u);
-            let y1 = fat(p + 7u);
+            // Run the line DDA on the render grid. Rounding to GS pixels here
+            // would fill an entire block of subsamples for each step at 2×/3×.
+            let x0 = fat(p + 4u) * f32(SCALE);
+            let y0 = fat(p + 5u) * f32(SCALE);
+            let x1 = fat(p + 6u) * f32(SCALE);
+            let y1 = fat(p + 7u) * f32(SCALE);
+            let sx = x * i32(SCALE) + i32(k % SCALE);
+            let sy = y * i32(SCALE) + i32(k / SCALE);
             let steps = i32(data[p + 8u]);
             let count = max(steps, 1);
             var guess = 0;
             if (abs(x1 - x0) >= abs(y1 - y0)) {
                 if (x1 != x0) {
-                    guess = i32(round((px - x0) / (x1 - x0) * f32(steps)));
+                    guess = i32(round((f32(sx) - x0) / (x1 - x0) * f32(steps)));
                 }
             } else {
-                guess = i32(round((py - y0) / (y1 - y0) * f32(steps)));
+                guess = i32(round((f32(sy) - y0) / (y1 - y0) * f32(steps)));
             }
             var hit = -1;
             for (var k = guess - 1; k <= guess + 1; k = k + 1) {
@@ -1208,7 +1369,8 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
                 if (steps != 0) {
                     t = f32(k) / f32(steps);
                 }
-                if (i32(round(x0 + (x1 - x0) * t)) == x && i32(round(y0 + (y1 - y0) * t)) == y) {
+                if (line_sample(x0, x1 - x0, k, count, t) == sx &&
+                    line_sample(y0, y1 - y0, k, count, t) == sy) {
                     hit = k;
                 }
             }
@@ -1219,7 +1381,9 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
             if (steps != 0) {
                 t = f32(hit) / f32(steps);
             }
-            let c = vertex_attr(p, 0u) * (1.0 - t) + vertex_attr(p, 1u) * t;
+            let a = vertex_attr(p, 0u);
+            let b = vertex_attr(p, 1u);
+            let c = select(a * (1.0 - t) + b * t, b, a == b);
             let tex = vertex_tex(p, 0u) * (1.0 - t) + vertex_tex(p, 1u) * t;
             at = Attr(c.x, c.y, c.z, c.w, tex.x, tex.y, tex.z, tex.w, z_at(p, fat(p + 25u) * t), tex.z);
         }
@@ -1235,16 +1399,202 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
     plot(s, x, y, k, at);
 }
 
+var<workgroup> replacement_matches: array<u32, 256>;
+var<workgroup> replacement_prefix: u32;
+
+fn replacement_rows(mark: u32, candidates: u32, height: u32, last: u32, first_two: u32) -> u32 {
+    if (mark + 1u == candidates && last != 0u) { return last; }
+    if (first_two != 0u && mark < 2u) { return (first_two >> (mark * 16u)) & 65535u; }
+    return height;
+}
+
+var<workgroup> mark_bucket: vec3<u32>;
+var<workgroup> mark_descriptor: vec3<u32>;
+var<workgroup> mark_mismatch: atomic<u32>;
+var<workgroup> mark_verified: u32;
+
+fn match_team_art(s: Setup, w: u32, h: u32, lane: u32) -> vec2<u32> {
+    let end = arrayLength(&tables);
+    let registry = tables[end - 1u];
+    if (lane == 0u) {
+        var hash = w * 65536u + h;
+        for (var i = 0u; i < 16u; i++) {
+            let x = ((i * 37u + 17u) % 61u + 1u) * w / 64u;
+            let y = ((i * 23u + 29u) % 59u + 2u) * h / 64u;
+            hash = (hash ^ convert(s, load_at(addr(s.tf,x,y),0u))) * 16777619u;
+        }
+        let bucket = registry + 4u + 2u * (hash & 4095u);
+        mark_bucket = vec3<u32>(hash, registry + tables[bucket], tables[bucket + 1u]);
+    }
+    let bucket = workgroupUniformLoad(&mark_bucket);
+    for (var i = 0u; i < bucket.z; i++) {
+        if (lane == 0u) {
+            let at = bucket.y + i * 6u;
+            mark_descriptor = vec3<u32>(0u);
+            if (tables[at] == bucket.x && tables[at + 1u] == (w | (h << 16u)) &&
+                (tables[at + 5u] & tables[end - 2u]) != 0u) {
+                mark_descriptor = vec3<u32>(registry + tables[at + 2u], registry + tables[at + 3u], tables[at + 4u]);
+            }
+            atomicStore(&mark_mismatch, 0u);
+        }
+        let desc = workgroupUniformLoad(&mark_descriptor);
+        if (desc.x != 0u) {
+            for (var p = lane; p < w*h; p += DECODE_THREADS) {
+                let color = convert(s,load_at(addr(s.tf,p%w,p/w),0u));
+                if (color != indexed_mark_color(desc.x,p)) {
+                    atomicOr(&mark_mismatch,1u);
+                    break;
+                }
+            }
+            workgroupBarrier();
+            if (lane == 0u) { mark_verified = 1u - atomicLoad(&mark_mismatch); }
+            if (workgroupUniformLoad(&mark_verified) != 0u) {
+                return vec2<u32>(desc.y | 0x80000000u, desc.z);
+            }
+        }
+    }
+    return vec2<u32>(0u);
+}
+
 @compute @workgroup_size(DECODE_THREADS)
-fn decode(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x + gid.y * DECODE_THREADS * 1024u;
-    if (i >= prm(2u)) {
+fn match_replacement(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let index = wid.x + wid.y * 1024u;
+    if (index >= prm(1u)) {
         return;
     }
-    let s = load_setup(prm(0u));
+    let job = prm(0u) + index * 9u;
+    let out = data[job + 1u];
+    // One workgroup verifies the complete decoded texture and live CLUT
+    // before a batch can sample its replacement.
+    var s = load_setup(data[job]);
+    let candidates = data[job + 2u];
+    let source = data[job + 3u];
+    let width = data[job + 4u];
+    let height = data[job + 5u];
+    let pixels = width * height;
+    let geometry_flags = data[job + 6u];
+    let scale = geometry_flags & 255u;
+    let level = (geometry_flags >> 12u) & 7u;
+    if (level != 0u) {
+        let desc = data[s.base + 24u + level];
+        s.tf = fmt_of(s.tpsm, desc & 16383u, desc >> 14u);
+    }
+    if ((geometry_flags & 0x10000u) != 0u) {
+        let mark = match_team_art(s,width,height,lane);
+        if (mark.x != 0u) {
+            if (lane == 0u) {
+                decoded[out] = mark.x;
+                decoded[out+1u] = height;
+                decoded[out+2u] = width | (((geometry_flags & 0xff00u) | mark.y) << 16u);
+            }
+            return;
+        }
+    }
+    if (candidates == 0u) {
+        if (lane == 0u) {
+            decoded[out] = 0u;
+            decoded[out + 1u] = 0u;
+        }
+        return;
+    }
+    let stride = pixels * (1u + scale * scale);
+    var matches = (1u << candidates) - 1u;
+    // The logo group has an optional short atlas at the end. The menu
+    // font group can have three atlases with different active heights.
+    let last_rows = data[job + 7u];
+    let first_two = data[job + 8u];
+    var probe_rows = select(height, last_rows, last_rows != 0u);
+    if (first_two != 0u) {
+        probe_rows = min(probe_rows, min(first_two & 65535u, first_two >> 16u));
+    }
+    // Sample widely spaced texels before a full comparison. A mismatch
+    // can rule a candidate out, but a matching prefix never authorizes
+    // replacement on its own.
+    let probe_pixels = width * probe_rows;
+    let band = max(1u, probe_pixels / DECODE_THREADS);
+    let probe = min(probe_pixels - 1u, lane * band + (lane * 17u) % band);
+    let color = convert(s, load_at(addr(s.tf, probe % width, probe / width), 0u));
+    for (var mark = 0u; mark < candidates; mark++) {
+        if (color != decoded[source + mark * stride + probe]) {
+            matches &= ~(1u << mark);
+        }
+    }
+    replacement_matches[lane] = matches;
+    workgroupBarrier();
+    if (lane == 0u) {
+        for (var i = 1u; i < DECODE_THREADS && matches != 0u; i++) {
+            matches &= replacement_matches[i];
+        }
+        replacement_prefix = matches;
+    }
+    matches = workgroupUniformLoad(&replacement_prefix);
+    if (matches == 0u) {
+        if (lane == 0u) {
+            decoded[out] = 0u;
+            decoded[out + 1u] = 0u;
+        }
+        return;
+    }
+    if ((matches & (matches - 1u)) == 0u) {
+        // Most matches have one surviving candidate. Hoist its address and
+        // extent out of the texel loop regardless of the size of the pack.
+        let mark = firstTrailingBit(matches);
+        let base = source + mark * stride;
+        let limit = width * replacement_rows(mark, candidates, height, last_rows, first_two);
+        for (var i = lane; i < limit; i += DECODE_THREADS) {
+            let rgba = convert(s, load_at(addr(s.tf, i % width, i / width), 0u));
+            if (rgba != decoded[base + i]) {
+                matches = 0u;
+                break;
+            }
+        }
+    } else {
+        for (var i = lane; i < pixels && matches != 0u; i += DECODE_THREADS) {
+            let rgba = convert(s, load_at(addr(s.tf, i % width, i / width), 0u));
+            for (var pending = matches; pending != 0u; pending &= pending - 1u) {
+                let mark = firstTrailingBit(pending);
+                let bit = 1u << mark;
+                if (i < width * replacement_rows(mark, candidates, height, last_rows, first_two) &&
+                    rgba != decoded[source + mark * stride + i]) {
+                    matches &= ~bit;
+                }
+            }
+        }
+    }
+    replacement_matches[lane] = matches;
+    workgroupBarrier();
+    if (lane == 0u) {
+        var result = (1u << candidates) - 1u;
+        for (var i = 0u; i < DECODE_THREADS && result != 0u; i++) {
+            result &= replacement_matches[i];
+        }
+        var base = 0u;
+        var rows = height;
+        if (result != 0u) {
+            let match_index = firstTrailingBit(result);
+            base = source + match_index * stride + pixels;
+            rows = replacement_rows(match_index, candidates, height, last_rows, first_two);
+        }
+        decoded[out] = base;
+        decoded[out + 1u] = rows;
+        decoded[out + 2u] = width | (geometry_flags << 16u);
+    }
+}
+
+@compute @workgroup_size(DECODE_THREADS)
+fn decode(@builtin(global_invocation_id) gid: vec3<u32>) {
+    // Each row runs a separate job for small textures. A large texture
+    // spans rows of 1024 workgroups and has only one job.
+    let row_stride = prm(2u);
+    let i = gid.x + gid.y * row_stride * DECODE_THREADS;
+    if (i >= prm(1u)) {
+        return;
+    }
+    let job = prm(0u) + select(gid.y * 2u, 0u, row_stride != 0u);
+    let s = load_setup(data[job]);
     let x = i & ((1u << s.tw) - 1u);
     let y = i >> s.tw;
-    decoded[prm(1u) + i] = convert(s, load_at(addr(s.tf, x, y), 0u));
+    decoded[data[job + 1u] + i] = convert(s, load_at(addr(s.tf, x, y), 0u));
 }
 
 @compute @workgroup_size(64)
@@ -1267,7 +1617,9 @@ fn resolve(@builtin(global_invocation_id) gid: vec3<u32>) {
     scratch[i] = atomicLoad(&vram[i * SCALE * SCALE]);
 }
 
-@compute @workgroup_size(16, 16)
+override TILE_SIZE: u32 = 16u;
+
+@compute @workgroup_size(TILE_SIZE, TILE_SIZE)
 fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) lid: vec3<u32>) {
     let index = wid.x + wid.y * 1024u;
     if (index >= prm(3u)) {
@@ -1275,8 +1627,8 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
     }
     let tile = prm(0u) + index * 2u;
     let origin = data[tile];
-    let sx = (origin & 0xFFFFu) * 16u + lid.x;
-    let sy = (origin >> 16u) * 16u + lid.y;
+    let sx = (origin & 0xFFFFu) * TILE_SIZE + lid.x;
+    let sy = (origin >> 16u) * TILE_SIZE + lid.y;
     let x = i32(sx / SCALE);
     let y = i32(sy / SCALE);
     let k = (sy % SCALE) * SCALE + sx % SCALE;
@@ -1289,8 +1641,10 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
     let setups = prm(2u);
     // The host batch key holds both framebuffer and depth layouts fixed.
     let pitch = data[setups + 2u];
-    raster_color = addr(fmt_of(data[setups + 3u], data[setups + 1u], pitch), u32(x), u32(y));
-    raster_depth = addr(fmt_of(data[setups + 6u], data[setups + 5u], pitch), u32(x), u32(y));
+    let fpsm = select(data[setups + 3u], PSMCT32, RASTER_CT32_Z16S);
+    let zpsm = select(data[setups + 6u], PSMZ16S, RASTER_CT32_Z16S);
+    raster_color = addr(fmt_of(fpsm, data[setups + 1u], pitch), u32(x), u32(y));
+    raster_depth = addr(fmt_of(zpsm, data[setups + 5u], pitch), u32(x), u32(y));
     snapshot_lo = prm(5u);
     snapshot_hi = prm(6u);
     snapshot_stride = max(prm(7u), 1u);
@@ -1300,15 +1654,20 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
     for (var i = 0u; i < count; i = i + 1u) {
         let h = first + i;
         let p = prims + ((data[lists + (h >> 1u)] >> ((h & 1u) * 16u)) & 0xFFFFu) * PRIM_WORDS;
-        let si = data[p];
-        if (si != last_setup) {
-            s = load_setup(setups + si * SETUP_WORDS);
-            last_setup = si;
-        }
+        // The host intersects each primitive's bounds with its GS scissor.
         let lo = data[p + 2u];
         let hi = data[p + 3u];
         if (x < i32(lo & 0xFFFFu) || y < i32(lo >> 16u) || x > i32(hi & 0xFFFFu) || y > i32(hi >> 16u)) {
             continue;
+        }
+        let si = data[p];
+        if (si != last_setup) {
+            s = load_setup(setups + si * SETUP_WORDS);
+            if (s.dec >= REPLACEMENT_CHECK && s.dec != 0xFFFFFFFFu &&
+                decoded[s.dec & ~REPLACEMENT_CHECK] == 0u) {
+                s.dec = 0xFFFFFFFFu;
+            }
+            last_setup = si;
         }
         shade_at(p, s, x, y, k, px, py);
     }

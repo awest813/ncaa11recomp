@@ -1,0 +1,54 @@
+container,slot,school,asset,observed_variant,evidence,capture,uniform_menu_label
+UIS_TMLO.DAT,5,Arkansas,school_logo,Razorbacks mark,exact GS RGB,rivalry 82199 draw 400,
+UIS_TMLO.DAT,38,Kansas,school_logo,Jayhawk mark,exact GS RGB,team-f 3980 draw 11,
+UIS_TMLO.DAT,42,Louisiana Tech,school_logo,State and T mark,exact GS RGB,team-g 4040 draw 11,
+UIS_TMLO.DAT,44,LSU,school_logo,Tiger and LSU mark,exact GS RGB,Game Modes 6420 draw 5,
+UIS_TMLO.DAT,61,North Carolina,school_logo,Interlocking NC mark,exact GS RGBA,team-select 4180 draw 10,
+UIS_TMLO.DAT,63,North Texas,school_logo,Mean Green wordmark,exact GS RGBA,team-select 4160 draw 10,
+UIS_TMLO.DAT,65,Northern Illinois,school_logo,Husky and NIU mark,exact GS RGBA,team-select 4120 draw 10,
+UIS_TMLO.DAT,66,Northwestern,school_logo,N and wildcat mark,exact GS RGBA,team-select 4100 draw 10,
+UIS_TMLO.DAT,67,Notre Dame,school_logo,Fighting Irish leprechaun,exact GS RGBA,team-select 4060 draw 10,
+UIS_TMLO.DAT,68,Ohio,school_logo,Ohio and bobcat mark,exact GS RGBA,team-select 4040 draw 10,
+UIS_TMLO.DAT,69,Ohio State,school_logo,Ohio State block O wordmark,exact GS RGBA,team-select 4020 draw 10,
+UIS_TMLO.DAT,70,Oklahoma,school_logo,OU mark,exact GS RGB,team-e 3940 draw 10,
+UIS_TMLO.DAT,71,Oklahoma State,school_logo,OSU mark,exact GS RGB,team-c 3940 draw 10,
+UIS_TMLO.DAT,72,Ole Miss,school_logo,Ole Miss oval,exact GS RGB,team-b 3840 draw 10,
+UIS_TMLO.DAT,73,Oregon,school_logo,O mark,exact GS RGB in team select and defensive play call,team-d field 3940 draw 10 and hd-brand/720-motion/hud-route field 9804 draws 523 and 524,
+UIS_TMLO.DAT,74,Oregon State,school_logo,OS interlock,exact GS RGB,team-2 3990 draw 10,
+UIS_TMLO.DAT,75,Penn State,school_logo,Nittany Lion oval,exact GS RGB,team-4 3990 draw 10,
+UIS_TMLO.DAT,76,Pittsburgh,school_logo,PITT wordmark,exact GS RGB,hd-brand/team-5 field 4000 draw 10,
+UIS_TMLO.DAT,95,Tulane,school_logo,Green Wave T mark,exact GS RGB,team-a 6660 draw 9,
+UIS_TMLO.DAT,135,Penn,school_logo,Penn P mark,exact GS RGB,team-3 3990 draw 10,
+UIS_TMLO.DAT,136,Prairie View A&M,school_logo,Panther roundel,exact GS RGB,hd-brand/team-7 field 4000 draw 10,
+UIS_TMLO.DAT,168,Portland State,school_logo,Viking mark,exact GS RGB,hd-brand/team-6 field 4000 draw 10,
+UIS_TMLO.DAT,338,SEC,conference_logo,SEC roundel,exact GS RGB,rivalry 82199 draw 422,
+UIS_TMLO.DAT,2,Alabama,school_logo,Script A roundel,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,8,Auburn,school_logo,Interlocking AU,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,20,Clemson,school_logo,Paw print,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,26,Florida,school_logo,Gator head,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,27,Florida State,school_logo,Seminole head,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,29,Georgia,school_logo,Oval G,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,50,Michigan,school_logo,Michigan banner M,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,77,Purdue,school_logo,Boilermaker and locomotive,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,90,Tennessee,school_logo,Power T,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UIS_TMLO.DAT,91,Texas,school_logo,Longhorn silhouette,visual identification of decoded 128px disc artwork,hd-school-logos/pairs.png,
+UNIFORM.DAT,24,Arkansas,uniform,white jersey,decoded jersey atlas,,
+UNIFORM.DAT,25,Arkansas,uniform,red jersey and helmet,decoded atlas and full runtime read,rivalry,
+UNIFORM.DAT,26,Arkansas,uniform,second red jersey record,decoded jersey atlas,,
+UNIFORM.DAT,233,LSU,uniform,white jersey and gold helmet,labeled in-game preview and full match read and visible on-field in browser kickoff return,uniform-options and five matchups and hd-brand/browser-verified/gameplay-modern.png,Home
+UNIFORM.DAT,234,LSU,uniform,purple jersey,labeled in-game preview and full match read,lsu-variants and lsu-away-match,Away
+UNIFORM.DAT,346,Oklahoma State,uniform,white jersey,decoded jersey atlas,,
+UNIFORM.DAT,347,Oklahoma State,uniform,orange jersey,decoded atlas and full runtime read,uniform-c,
+UNIFORM.DAT,348,Ole Miss,uniform,white jersey with red shoulder stripes,decoded jersey atlas,,
+UNIFORM.DAT,349,Ole Miss,uniform,navy jersey with white shoulder stripes,decoded atlas and full runtime read,olemiss-uniform,
+UNIFORM.DAT,350,Ole Miss,uniform,red jersey,decoded jersey atlas,,
+UNIFORM.DAT,351,Oregon,uniform,white Ducks jersey,labeled in-game preview and full match read,oregon-away-options and lsu-away-match,Away
+UNIFORM.DAT,352,Oregon,uniform,green jersey with shoulder wings,labeled in-game preview and full match read,oregon-variants and uniform-d,Home
+UNIFORM.DAT,353,Oregon,uniform,black and green Ducks jersey,labeled in-game preview and full match read,oregon-variants and oregon-h1-verify,Alternate H1
+UNIFORM.DAT,354,Oregon,uniform,second white Ducks jersey record,labeled in-game preview and full preview read,oregon-away-variants,Alternate A2
+UNIFORM.DAT,355,Oregon,uniform,yellow and green Ducks jersey,labeled in-game preview and full match read and visible on-field in browser kickoff return,oregon-variants and oregon-h3-match and hd-brand/browser-verified/gameplay-modern.png,Alternate H3
+UNIFORM.DAT,356,Oregon,uniform,second black and green Ducks jersey record,labeled in-game preview and full preview read,oregon-away-variants,Alternate A4
+UNIFORM.DAT,363,Pittsburgh,uniform,white jersey and gold pants,labeled in-game preview and full preview read,hd-brand/pitt-away,Away
+UNIFORM.DAT,364,Pittsburgh,uniform,navy jersey and gold pants,labeled in-game preview and full preview read,hd-brand/pitt-uniform,Home
+UNIFORM.DAT,444,Tulane,uniform,white jersey with blue and green stripe,decoded jersey atlas,,
+UNIFORM.DAT,445,Tulane,uniform,green jersey with blue and green stripe,decoded atlas and full runtime read,tulane-uniform,

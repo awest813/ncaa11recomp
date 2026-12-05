@@ -1,21 +1,21 @@
 work_id,phase,scope,status,depends_on,acceptance
 HD-000,0,Stock native rendering and audio fidelity gate,in_progress,,Reset-to-exhibition audio matches 7207199 frames and 2681625 reads; controller selection 98.81975% and stadium introduction 98.06780% remain below rendering target; live speed and output qualification open
 HD-001,0,Read-only physical inventory,complete,,81 files and 30044 bounded TERF slots fingerprinted; 74 QKL references
-HD-002,0,Compression methods 1 and 5,not_started,HD-001,Round-trip or independently verified decoded samples for both methods
-HD-003,0,MMAP images palettes mips alpha,not_started,HD-001,RGBA exports with validated dimensions palette and alpha metadata
+HD-002,0,Compression methods 1 and 5,in_progress,HD-001,Round-trip or independently verified decoded samples for both methods
+HD-003,0,MMAP images palettes mips alpha,in_progress,HD-001,RGBA exports with validated dimensions palette and alpha metadata
 HD-004,0,DMF and model bundle graph,not_started,HD-001,Meshes materials UVs rigs LODs and baked-logo exceptions indexed
-HD-005,0,School conference uniform IDs and QKL aliases,not_started,HD-002,Verified per-entity per-slot mappings without guessed school IDs
-HD-006,1,Runtime capture and provenance,not_started,HD-003,Source record to visible use demonstrated; ambiguous aliases quarantined
-HD-007,2,HD sampler loader and fallback,not_started,HD-006,UI logo uniform field examples; tested UV alpha readbacks and cache lifetime
+HD-005,0,School conference uniform IDs and QKL aliases,in_progress,HD-002,Verified per-entity per-slot mappings without guessed school IDs
+HD-006,1,Runtime capture and provenance,in_progress,HD-003,Source record to visible use demonstrated; ambiguous aliases quarantined
+HD-007,2,HD sampler loader and fallback,in_progress,HD-006,UI logo uniform field examples; tested UV alpha readbacks and cache lifetime
 HD-008,4,School logos modern source registry,in_progress,HD-005,All in-game schools and logo variants mapped to dated official artwork
 HD-009,4,Modern uniform sets,not_started,HD-005,Every slot mapped; home away alternates numbers nameplates patches and gear reviewed
 HD-010,4,Conference logos and season-aware uniform patches,not_started,HD-005,Verified conference ID and season mapping; menu field and uniform marks agree
 HD-011,4,LSU Alabama SEC pilot,not_started,HD-007,Home away field UI and close-up comparisons pass
 HD-012,3,Bulk faithful original upscales,not_started,HD-003,Per-asset outputs hashes settings and visual review recorded
-HD-013,5,Matched stock HD performance,not_started,HD-007,Fields GPU time memory loading and audio gap comparison on target hardware
+HD-013,5,Matched stock HD performance,in_progress,HD-007,Short 720p kickoff-return comparison recorded for 1x and 2x with and without V3; longer route GPU memory loading and audio measurements pending
 HD-014,5,Offline modes cards snapshots and created content,not_started,HD-011,All mode and save paths validated with HD and stock fallback
 HD-015,5,Versioned HD static pack and launcher choice,not_started,HD-013,Clean ISO-only launch; cached lazy assets; incomplete-download recovery
-HD-016,3,Faithful original menu upscale pilot at 720p,not_started,HD-000;HD-003;HD-007,One mapped original menu upscale for1280x720 with correct asset rectangle alpha UVs font edges widescreen placement and stock fallback
+HD-016,3,Faithful original menu upscale pilot at 720p,complete,HD-000;HD-003;HD-007,One mapped original menu upscale for 1280x720 with correct asset rectangle alpha UVs font edges widescreen placement and stock fallback
 HD-017,0,MMAP v2 child metadata and QKL file targets,complete,HD-001,4318 descriptors across 3932 records; 74 file links; packed QKL aliases pending
 HD-018,4A,Modern football membership and capacity map,not_started,HD-005,All verified school IDs mapped to season and football affiliation; unsupported schools tracked explicitly
 HD-019,4A,Season rules and Dynasty schedule,not_started,HD-018,Validated rivalries standings title games bowls rollover and isolated edition saves over two seasons
@@ -27,3 +27,4 @@ HD-024,4C,Strict EE and VU1 coverage by route,in_progress,,Cold 9000 fields with
 HD-025,4C,Profile and replace remaining guest bottlenecks,in_progress,HD-024,Attribute misses and stalls to EE VU1 IOP GS disc and audio; promote only differential-verified replacements
 HD-026,4C,Verified host interfaces for matchup and results,not_started,HD-024,Stable school and venue identity; start one isolated exhibition and record its result once
 HD-027,4C,Live native-speed and audio gates,in_progress,HD-025,Sustained original field cadence across supported routes at stock and chosen HD settings with correct live output
+HD-028,3,Family Play controller help in 720p Xbox mode,complete,,Verified offense and defense with the Xbox illustration in a 1280x720 browser capture; launcher tests verify that symbol mode leaves the Xbox artwork group off

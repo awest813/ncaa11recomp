@@ -21,6 +21,20 @@ enum Psm : std::uint32_t {
     PSMZ32 = 0x30, PSMZ24 = 0x31, PSMZ16 = 0x32, PSMZ16S = 0x3A,
 };
 
+inline constexpr std::uint32_t clut_bank(std::uint32_t cpsm, std::uint32_t csa) {
+    return (csa & (cpsm == PSMCT16 || cpsm == PSMCT16S ? 31u : 15u)) * 16u;
+}
+
+inline constexpr std::uint32_t clut_i8_base(std::uint64_t tex0) {
+    // The swizzled 32-bit palette starts at CSA, in groups of sixteen entries.
+    return ((tex0 >> 51) & 31u) == PSMCT32 ? clut_bank(PSMCT32, (tex0 >> 56) & 31u) : 0u;
+}
+
+inline constexpr std::uint32_t clut_i8_index(std::uint32_t index, std::uint32_t base) {
+    const auto group = (index & 240u) + base;
+    return (group > 240u ? 240u : group) + (index & 15u);
+}
+
 struct Vertex {
     std::uint32_t x, y, z;
     std::uint8_t r, g, b, a;
@@ -79,12 +93,14 @@ bool copy_frame(std::vector<std::uint32_t> &rgba, std::uint32_t &width, std::uin
 bool copy_frame(const DisplayRegs &regs, std::vector<std::uint32_t> &rgba, std::uint32_t &width, std::uint32_t &height);
 bool attach_window(int kind, void *display, std::uint64_t window, void *surface, const char *selector, std::uint32_t width, std::uint32_t height);
 void resize_window(std::uint32_t width, std::uint32_t height);
+bool redraw_window();
 bool present();
 bool present(const DisplayRegs &regs);
 void start_thread();
 void flush_and_wait();
 void post_present();
-Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms);
+Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms,
+                        std::uint64_t *submitted_field = nullptr);
 double gpu_busy_ms();
 std::uint64_t primitives_drawn();
 void stats();

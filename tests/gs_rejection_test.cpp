@@ -50,6 +50,14 @@ int main() {
             draw(scenario == 0 ? 50 : 150, 160, 0);
             gpu::flush();
             gpu::download(actual.data());
+            if (frame_formats[format] == PSMCT24 && (scenario == 2 || scenario == 3)) {
+                // The GS ignores DATE on a 24-bit framebuffer regardless of DATM.
+                if (read_pixel(PSMCT24, 0, 1, 3, 3) != 0x006040A0u ||
+                    read_pixel(PSMZ24, 32 * 32, 1, 3, 3) != 150u) {
+                    std::fprintf(stderr, "24-bit framebuffer rejected a pixel on DATE, scenario %u\n", scenario);
+                    return 1;
+                }
+            }
             if (!std::equal(actual.begin(), actual.end(), memory())) {
                 const auto first = std::mismatch(actual.begin(), actual.end(), memory()).first;
                 std::fprintf(stderr, "GPU/reference mismatch: frame PSM %02X, scenario %u, byte %zu\n",
@@ -127,5 +135,45 @@ int main() {
         return 1;
     }
     ++cases;
-    std::printf("%u GPU/reference depth, alpha, clipped-setup and target-layout scenes passed\n", cases);
+
+    // Exercise both the general and the specialized CT32/Z16S pipelines.
+    const auto draw_shape = [&](std::uint64_t prim, int count, std::uint8_t red,
+                                std::array<Vertex, 3> v) {
+        s.prim = prim;
+        for (auto &p : v) { p.z = 0x10000u; p.r = red; p.a = 128; p.q = 1; }
+        raster::draw(s, v.data(), count);
+        gpu::draw(s, v.data(), count);
+    };
+    for (std::uint32_t depth_format : {PSMZ32, PSMZ16S}) {
+        for (bool mixed : {false, true}) {
+            std::memset(memory(), 0, kMemorySize);
+            raster::reset();
+            gpu::write_state(initial, 1, clut);
+            c.frame = 1ull << 16;
+            c.zbuf = 64 | (static_cast<std::uint64_t>(depth_format & 0xFu) << 24);
+            ++g_setup_generation;
+            std::array<Vertex, 3> v{};
+            v[0].x = v[0].y = 2 * 16;
+            v[1].x = v[1].y = 12 * 16;
+            if (mixed) draw_shape(6, 2, 48, v);
+            v[1].x = 10 * 16;
+            v[1].y = 2 * 16;
+            v[2].x = 2 * 16;
+            v[2].y = 10 * 16;
+            draw_shape(3, 3, 96, v);
+            if (mixed) {
+                v[0].x = v[0].y = 4 * 16;
+                v[1].x = v[1].y = 7 * 16;
+                draw_shape(6, 2, 192, v);
+            }
+            gpu::flush();
+            gpu::download(actual.data());
+            if (!std::equal(actual.begin(), actual.end(), memory())) {
+                std::fprintf(stderr, "GPU/reference mismatch for depth format %02X, mixed %d\n", depth_format, mixed);
+                return 1;
+            }
+            ++cases;
+        }
+    }
+    std::printf("%u GPU/reference depth, alpha, clipped-setup, target-layout and primitive-order scenes passed\n", cases);
 }

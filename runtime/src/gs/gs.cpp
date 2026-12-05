@@ -262,6 +262,9 @@ void local_copy() {
 }
 
 void load_clut(std::uint64_t tex0) {
+    const std::uint32_t psm = (tex0 >> 20) & 0x3Fu;
+    // Direct-color formats neither load palette entries nor update CBP0/1.
+    if ((psm & 7u) < 3u) return;
     const std::uint32_t cld = static_cast<std::uint32_t>(tex0 >> 61) & 7u;
     static std::uint32_t cbp0 = ~0u, cbp1 = ~0u;
     const std::uint32_t cbp = static_cast<std::uint32_t>(tex0 >> 37) & 0x3FFFu;
@@ -274,7 +277,6 @@ void load_clut(std::uint64_t tex0) {
     case 5: if (cbp1 == cbp) return; cbp1 = cbp; break;
     default: return;
     }
-    const std::uint32_t psm = static_cast<std::uint32_t>(tex0 >> 20) & 0x3Fu;
     const std::uint32_t cpsm = static_cast<std::uint32_t>(tex0 >> 51) & 0xFu;
     const std::uint32_t csm = static_cast<std::uint32_t>(tex0 >> 55) & 1u;
     const std::uint32_t csa = static_cast<std::uint32_t>(tex0 >> 56) & 0x1Fu;
@@ -285,14 +287,14 @@ void load_clut(std::uint64_t tex0) {
     const bool eight = psm == PSMT8 || psm == PSMT8H;
     const std::uint32_t entries = eight ? 256u : 16u;
     const std::uint32_t texclut = static_cast<std::uint32_t>(g_state.texclut);
-    for (std::uint32_t i = 0; i < entries; ++i) {
+    for (std::uint32_t i = eight ? clut_i8_base(tex0) : 0u; i < entries; ++i) {
         std::uint32_t x, y;
         if (csm) {
             const std::uint32_t cbw = texclut & 0x3Fu, cou = (texclut >> 6) & 0x3Fu, cov = (texclut >> 12) & 0x3FFu;
             x = cou * 16 + i;
             y = cov;
             const std::uint32_t c = read_pixel(cpsm == 0 ? PSMCT32 : cpsm, cbp, cbw, x, y);
-            const std::uint32_t slot = (csa * 16 + i) & 511u;
+            const std::uint32_t slot = eight ? (csa * 16 + i) & 511u : clut_bank(cpsm, csa) + i;
             g_state.clut[slot] = c;
             continue;
         }
@@ -305,7 +307,7 @@ void load_clut(std::uint64_t tex0) {
             y = i >> 3;
         }
         const std::uint32_t c = read_pixel(cpsm == 0 ? PSMCT32 : cpsm, cbp, 1, x, y);
-        const std::uint32_t slot = eight ? i : ((csa & 15u) * 16u + i) & 255u;
+        const std::uint32_t slot = eight ? i : clut_bank(cpsm, csa) + i;
         g_state.clut[slot] = c;
     }
 }
@@ -461,6 +463,13 @@ Batch g_batch;
 std::uint64_t g_target = ~0ull;
 int g_target_rows = 0;
 
+bool capture_texture(std::uint64_t prim) {
+    static const char *filter = std::getenv("PS2_CAPTURE_TEXTURES");
+    if (!filter || !(prim & 0x10u)) return false;
+    // Sprite-only captures let UI audits skip the repeated scene geometry.
+    return std::strcmp(filter, "sprites") != 0 || (prim & 7u) == 6u;
+}
+
 bool active() {
     static bool parsed = false;
     if (!parsed) {
@@ -521,25 +530,39 @@ void dump_target(std::uint64_t frame, int rows, const char *why) {
     std::fprintf(g_log, "image\t%s\t%s\n", name, why);
 }
 
-void dump_texture(const State &s, std::uint64_t tex0) {
+void dump_texture(const State &s, std::uint64_t tex0, unsigned level = 0) {
     const std::uint32_t tbp = static_cast<std::uint32_t>(tex0) & 0x3FFFu, tbw = static_cast<std::uint32_t>(tex0 >> 14) & 0x3Fu, psm = static_cast<std::uint32_t>(tex0 >> 20) & 0x3Fu;
     const std::uint32_t w = std::min(1u << ((tex0 >> 26) & 15u), 1024u), h = std::min(1u << ((tex0 >> 30) & 15u), 1024u), csa = static_cast<std::uint32_t>(tex0 >> 56) & 31u;
+    const std::uint32_t cpsm = (tex0 >> 51) & 15u;
     const bool eight = psm == PSMT8 || psm == PSMT8H, four = psm == PSMT4 || psm == PSMT4HL || psm == PSMT4HH;
     char name[96];
     std::snprintf(name, sizeof name, "tex_%06llu_%04X_psm%02X.ppm", static_cast<unsigned long long>(g_images++), tbp, psm);
     std::FILE *f = std::fopen((g_dir + "/" + name).c_str(), "wb");
     if (!f) return;
+    std::FILE *rgba = nullptr;
+    if (std::getenv("PS2_CAPTURE_RGBA")) {
+        const std::string path = g_dir + "/" + std::string(name, std::strlen(name) - 4) + ".rgba";
+        rgba = std::fopen(path.c_str(), "wb");
+    }
     std::fprintf(f, "P6\n%u %u\n255\n", w, h);
     for (std::uint32_t y = 0; y < h; ++y)
         for (std::uint32_t x = 0; x < w; ++x) {
             std::uint32_t c = read_pixel(psm, tbp, tbw, x, y);
-            if (eight) c = s.clut[c & 255u];
-            else if (four) c = s.clut[(csa * 16u + (c & 15u)) & 511u];
+            if (eight) c = s.clut[clut_i8_index(c, clut_i8_base(tex0))];
+            else if (four) c = s.clut[clut_bank(cpsm, csa) + (c & 15u)];
             const std::uint8_t px[3] = {static_cast<std::uint8_t>(c), static_cast<std::uint8_t>(c >> 8), static_cast<std::uint8_t>(c >> 16)};
+            if (rgba) {
+                const std::uint8_t texel[4] = {px[0], px[1], px[2], static_cast<std::uint8_t>(c >> 24)};
+                std::fwrite(texel, 1, 4, rgba);
+            }
             std::fwrite(px, 1, 3, f);
         }
+    if (rgba) std::fclose(rgba);
     std::fclose(f);
-    std::fprintf(g_log, "texture\t%s\tdraw %llu\n", name, static_cast<unsigned long long>(g_draws));
+    if (level)
+        std::fprintf(g_log, "mip\t%s\tdraw %llu\tlevel %u\n", name, static_cast<unsigned long long>(g_draws), level);
+    else
+        std::fprintf(g_log, "texture\t%s\tdraw %llu\n", name, static_cast<unsigned long long>(g_draws));
 }
 
 std::uint64_t target_of(std::uint64_t frame) { return frame & 0x3F3F01FFull; }
@@ -588,8 +611,23 @@ void prim(const State &s, int needed) {
         b.first = g_primitives;
         b.x0 = b.y0 = b.u0 = b.v0 = 1e30f;
         b.x1 = b.y1 = b.u1 = b.v1 = -1e30f;
-        static const bool textures = std::getenv("PS2_CAPTURE_TEXTURES") != nullptr;
-        if (textures && (prim & 0x10u)) dump_texture(s, x.tex0);
+        if (capture_texture(prim)) dump_texture(s, x.tex0);
+        static const auto mip_base = []() -> unsigned {
+            const char *value = std::getenv("PS2_CAPTURE_MIP_BASE");
+            return value ? static_cast<unsigned>(std::strtoul(value, nullptr, 16)) : 0x4000u;
+        }();
+        if ((prim & 0x10u) && (x.tex0 & 0x3fffu) == mip_base) {
+            const unsigned tw = (x.tex0 >> 26) & 15u, th = (x.tex0 >> 30) & 15u;
+            const auto config = mipmap::config(x.tex1);
+            dump_texture(s, x.tex0);
+            for (unsigned level = 1; mipmap::levels(config) && level <= mipmap::maximum(config); ++level) {
+                const auto desc = mipmap::descriptor(x.miptbp1, x.miptbp2, level);
+                const auto size = std::uint64_t(tw - std::min(tw, level)) << 26 |
+                    std::uint64_t(th - std::min(th, level)) << 30;
+                const auto address_and_size = 0xfffffull | (0xffull << 26);
+                dump_texture(s, (x.tex0 & ~address_and_size) | desc | size, level);
+            }
+        }
     }
     ++b.count;
     const float ox = static_cast<float>(x.xyoffset & 0xFFFFu) / 16.0f, oy = static_cast<float>((x.xyoffset >> 32) & 0xFFFFu) / 16.0f;
@@ -1048,6 +1086,14 @@ void resize_window(std::uint32_t width, std::uint32_t height) {
 #endif
 }
 
+bool redraw_window() {
+#ifdef PS2_GPU
+    return gpu::redraw_surface();
+#else
+    return false;
+#endif
+}
+
 double gpu_busy_ms() {
 #ifdef PS2_GPU
     return gpu::busy_ms();
@@ -1191,12 +1237,14 @@ void start_thread() { queue::render().start(32u << 20); }
 
 void post_present() {
     const DisplayRegs regs = display_regs();
-    queue::post(queue::kPresent, 0, 0, &regs, sizeof regs);
+    const auto field = frame_count();
+    queue::post(queue::kPresent, static_cast<std::uint32_t>(field), static_cast<std::uint32_t>(field >> 32), &regs, sizeof regs);
     ++g_posted_presents;
     for (std::uint32_t done = g_presented.load(); g_posted_presents - done > 2; done = g_presented.load()) queue::wait(g_presented, done);
 }
 
-Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms) {
+Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms,
+                        std::uint64_t *submitted_field) {
     queue::role() = queue::Role::Render;
     queue::Header h;
     const std::uint8_t *payload = nullptr;
@@ -1241,6 +1289,7 @@ Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_prese
         }
         queue::render().pop(h);
         if (presented) {
+            if (submitted_field) *submitted_field = (static_cast<std::uint64_t>(h.arg1) << 32) | h.arg0;
             g_presented.fetch_add(1);
             queue::notify(g_presented);
             return Rendered::presented;

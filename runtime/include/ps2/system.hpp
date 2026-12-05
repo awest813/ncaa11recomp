@@ -117,6 +117,9 @@ struct WindowTarget {
 // Lets the WebGPU renderer present straight to a window or canvas instead of handing frames back.
 bool attach_window(const WindowTarget &target);
 void resize_window(std::uint32_t width, std::uint32_t height);
+bool redraw_window();
+void set_execution_paused(bool paused);
+bool execution_paused();
 bool present_frame();
 void init_graphics();
 void start_render_thread();
@@ -129,7 +132,8 @@ std::uint64_t vu1_interpreted_calls();
 void post_present();
 enum class Rendered { idle, presented, busy };
 Rendered render_pending(bool surface, const std::function<void(const std::uint32_t *rgba, std::uint32_t width, std::uint32_t height)> &copy,
-                        const std::function<void()> &before_present, double budget_ms);
+                        const std::function<void()> &before_present, double budget_ms,
+                        std::uint64_t *submitted_field = nullptr);
 void wait_render_work(int timeout_ms);
 std::uint32_t render_work_epoch();
 void wait_render_work(int timeout_ms, std::uint32_t observed_epoch);

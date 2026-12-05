@@ -44,6 +44,7 @@ bool attach_surface(const SurfaceTarget &target);
 void resize_surface(std::uint32_t width, std::uint32_t height);
 bool has_surface();
 bool present(const DisplaySource &src);
+bool redraw_surface();
 double busy_ms();
 void stats();
 

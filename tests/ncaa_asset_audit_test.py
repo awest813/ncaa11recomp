@@ -6,6 +6,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts'))
 from audit_ncaa_assets import Span, merge_annotations, qkl_references, terf_records
+from ea_madden import decode_method5
+from extract_ncaa_menu_background import decode_indices
 
 
 def terf(compressed=False, hashed=False):
@@ -53,3 +55,29 @@ assert merged['width'] == '512' and merged['status'] == 'reviewed' and merged['n
 assert merge_annotations(dict(row), dict(previous, stored_sha256='changed')) == row
 assert merge_annotations(dict(row), dict(previous, status='parse_error'))['status'] == 'needs_decode'
 print('TERF indexing, HSH1/COMP handling, bounded spans, QKL references and annotation preservation passed')
+
+# Four canonical two-bit symbols for A, B, end-of-block and length three.
+# The single distance code selects distance two, exercising overlap.
+main_lengths = ''.join('0010' if symbol in (65, 66, 256, 257) else '0000'
+                       for symbol in range(285))
+distance_lengths = ''.join('0001' if symbol == 1 else '0000' for symbol in range(30))
+bitstream = '0' + main_lengths + distance_lengths + '00' + '01' + '11' + '0' + '10'
+bitstream = bitstream.ljust((len(bitstream) + 7) // 8 * 8, '0')
+compressed = bytes(int(bitstream[i:i + 8], 2) for i in range(0, len(bitstream), 8))
+assert decode_method5(compressed, 5) == b'ABABA'
+for source, size in ((compressed[:-1], 5), (compressed, 4), (compressed, 6), (b'\x80', 1)):
+    try:
+        decode_method5(source, size)
+        raise AssertionError('Invalid or unsupported method 5 stream accepted')
+    except ValueError:
+        pass
+
+mode3 = b'\x00\x82AB\x03\x02\x00\x00'
+assert decode_indices(mode3, 5) == b'ABABA'
+for source, size in ((mode3[:-1], 5), (mode3, 4), (mode3 + b'\0', 5), (b'\0\1\0\0\0', 1)):
+    try:
+        decode_indices(source, size)
+        raise AssertionError('Invalid MMAP mode 3 stream accepted')
+    except ValueError:
+        pass
+print('Bounded method 5 and MMAP mode 3 decoding passed')

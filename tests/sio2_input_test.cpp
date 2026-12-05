@@ -70,6 +70,20 @@ int main() {
     reply = request(0, {1, 0x42, 0}, 21);
     check(reply[1] == 0x79 && reply[15] == 137 && reply[14] == 0,
           "pressure replies preserve host intensity only for pressed buttons");
+
+    request(0, {1, 0x4D, 0, 0xFF, 1, 0, 0xFF, 0xFF, 0xFF});
+    request(1, {1, 0x4D, 0, 0, 1, 0xFF, 0xFF, 0xFF, 0xFF});
+    request(0, {1, 0x42, 0, 0x55, 0x90, 3});
+    request(1, {1, 0x42, 0, 0, 0x53});
+    check(rumble(0) == 0x9001 && rumble(1) == 0x5300,
+          "guest motor commands retain their configured positions and separate pads");
+    request(0, {1, 0x42, 0, 0xFF, 0, 0});
+    check(rumble(0) == 0 && rumble(1) == 0x5300, "stopping one pad preserves the other motor state");
+    Memory rumbling(true); state(rumbling);
+    Memory restored(false); restored.data = rumbling.data;
+    state(restored);
+    check(rumble(0) == 0 && rumble(1) == 0, "loading a snapshot clears active motors");
+
     std::atomic<bool> stop{false};
     std::thread host([&] {
         unsigned value = 0;
@@ -89,5 +103,5 @@ int main() {
     stop.store(true);
     host.join();
     if (failures) return 1;
-    std::puts("SIO2 input, v7 snapshot layout, connection restore and concurrent host updates passed");
+    std::puts("SIO2 input, vibration, v7 snapshot layout, connection restore and concurrent host updates passed");
 }

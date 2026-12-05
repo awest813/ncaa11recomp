@@ -1,5 +1,8 @@
 #include "ps2/system.hpp"
 #include "ps2/disc.hpp"
+#ifdef PS2_GPU
+#include "ps2/hd_ui.hpp"
+#endif
 
 #ifdef PS2_WINDOW
 #include "window.hpp"
@@ -14,6 +17,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -30,6 +34,7 @@ int usage() {
                  "              [--trace-iop] [--trace-iop-hle] [--frames-dir dir] [--frame-every n]\n"
                  "              [--press frame:button[+button][:frames]]... [--window] [--fullscreen]\n"
                  "              [--save-state frame:file] [--load-state file] [--widescreen] [--patches file]\n"
+                 "              [--hd-ui | --no-hd-ui] Toggle ISO-derived NCAA Football 11 menu art (WebGPU)\n"
                  "with --load-state, the frames of --frames, --press, --axis and --save-state count on from the snapshot's\n");
     return 2;
 }
@@ -71,6 +76,7 @@ int main(int argc, char **argv) {
     const bool iso_boot = extension == ".iso";
     if (iso_boot) ps2::g_options.disc_path = argv[1];
     [[maybe_unused]] bool window = false, fullscreen = false;
+    std::optional<bool> hd_ui;
     std::string load_path;
     std::uint64_t run_frames = 0;
     for (int i = 2; i < argc; ++i) {
@@ -85,6 +91,7 @@ int main(int argc, char **argv) {
         else if (a == "--misses" && i + 1 < argc) ps2::g_options.misses_path = argv[++i];
         else if (a == "--trace-syscalls") ps2::g_options.trace_syscalls = true;
         else if (a == "--widescreen") ps2::set_widescreen(true);
+        else if (a == "--hd-ui" || a == "--no-hd-ui") hd_ui = a == "--hd-ui";
         else if (a == "--patches" && i + 1 < argc) {
             if (!ps2::load_patches(argv[++i])) return usage();
         }
@@ -121,6 +128,27 @@ int main(int argc, char **argv) {
         else return usage();
     }
 
+    std::vector<std::uint8_t> boot_data;
+    if (iso_boot && ps2::g_options.disc_path != argv[1]) {
+        std::fprintf(stderr, "ISO boot cannot use a different --disc image\n");
+        return 1;
+    }
+    if (iso_boot && (!ps2::disc::open(argv[1]) || !ps2::disc::boot_program(args[0], boot_data))) {
+        std::fprintf(stderr, "cannot find a valid SYSTEM.CNF BOOT2 program in %s\n", argv[1]);
+        return 1;
+    }
+#ifdef PS2_GPU
+    bool auto_hd_ui = false;
+    if (!hd_ui.has_value() && window && iso_boot && !std::getenv("PS2_HD_UI")) {
+        const auto boot = ps2::disc::find(args[0]), ncaa = ps2::disc::find("SLUS_219.32");
+        auto_hd_ui = boot && ncaa && boot->sector == ncaa->sector && boot->size == ncaa->size;
+    }
+    if (hd_ui.value_or(auto_hd_ui)) ps2::hd_ui::use_iso(ps2::g_options.disc_path);
+#else
+    if (hd_ui.value_or(false))
+        std::fprintf(stderr, "[hd-ui] WebGPU is unavailable in this build. Using original art.\n");
+#endif
+
 #ifdef PS2_WINDOW
     if (window && !open_window(fullscreen)) return 1;
 #endif
@@ -128,15 +156,6 @@ int main(int argc, char **argv) {
     register_generated_vu();
     const auto emulate = [&]() -> int {
         std::uint32_t entry = 0;
-        std::vector<std::uint8_t> boot_data;
-        if (iso_boot && ps2::g_options.disc_path != argv[1]) {
-            std::fprintf(stderr, "ISO boot cannot use a different --disc image\n");
-            return 1;
-        }
-        if (iso_boot && (!ps2::disc::open(argv[1]) || !ps2::disc::boot_program(args[0], boot_data))) {
-            std::fprintf(stderr, "cannot find a valid SYSTEM.CNF BOOT2 program in %s\n", argv[1]);
-            return 1;
-        }
         if (!(iso_boot ? ps2::load_elf(boot_data.data(), boot_data.size(), entry) : ps2::load_elf(argv[1], entry))) {
             std::fprintf(stderr, "cannot load %s\n", argv[1]);
             return 1;
@@ -159,12 +178,18 @@ int main(int argc, char **argv) {
         const char *profile = std::getenv("PS2_PROFILE");
         const char *profile_from = std::getenv("PS2_PROFILE_FROM");
         if (profile) start_profile(profile_from ? std::strtoull(profile_from, nullptr, 10) : 0);
-        const int result = ps2::run();
-        if (profile) write_profile(profile);
-        return result;
-#else
-        return ps2::run();
 #endif
+        const int result = ps2::run();
+#ifdef PS2_PROFILE
+        if (profile) write_profile(profile);
+#endif
+        // Headless runs execute VU work synchronously. Windowed runs still
+        // have worker teardown after this point.
+        if (!window && std::getenv("PS2_VU_COUNT")) {
+            std::fprintf(stderr, "[coverage] VU1 interpreted entries: %llu\n",
+                         static_cast<unsigned long long>(ps2::vu1_interpreted_calls()));
+        }
+        return result;
     };
 #ifdef PS2_WINDOW
     if (window) {

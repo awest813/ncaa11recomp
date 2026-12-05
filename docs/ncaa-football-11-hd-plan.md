@@ -32,13 +32,18 @@ Keep the stock test corpus
 and optional-pack fallback intact while preparing the asset path. See the
 [current fidelity evidence](ncaa-football-11-fidelity.md).
 
-After verified MMAP decoding and source-to-screen mapping, choose one original
-menu background as the 720p pilot. Export its palette/mips/alpha, retain source
-identity and composition, and create a faithful upscale for a **1280×720** canvas.
-Record the actual required pixel size for that asset's screen rectangle; a small
-icon or atlas tile does not become a full-screen texture. Validate native menu
-layout, font edges, transparency, UVs and widescreen placement before bulk work.
-School, uniform and conference marks use the separate verified entity/slot map.
+The first pilot is the Game Modes chalkboard in `UIS_MMBG.DAT` slot 18.
+The original 300×210 RGBA source matches the Game Modes texture capture. A 6×
+upscale has been sampled by the native GPU renderer at **1280×720** using the
+game's widescreen settings. The missing-texture path matches stock exactly.
+The [pilot notes](hd/method5-pilot.md) record the comparisons, school and
+uniform evidence, and how to regenerate the run. The web launcher's optional HD chalkboard setting passed a 1280×720
+WebGPU comparison and an exact stock-fallback check. Additional asset formats
+and a full HD pack remain open.
+
+The launcher now prepares 12 mapped original font and UI textures from the
+ISO. Matched 1280×720 captures at 1× internal resolution cover Game Modes
+and the scoreboard and defensive play-call screens. [UI pilot evidence](hd/web-display-pilot.md#original-ui-assets-on-the-iso)
 
 ## Initial audit: what is actually indexed
 
@@ -167,14 +172,16 @@ Preserve the contracts for dynamic player names/numbers and material tint masks.
 
 **Already done:** full disc fingerprint, 81 files, validated TERF slot index,
 per-container dispositions and compression metadata, QKL file targets,
-4,318 MMAP child descriptors, and stored-byte hashes.
+4,318 uncompressed MMAP child descriptors, and stored-byte hashes. Method 5
+also decoded 1,601 records from the logo and uniform archives with matching
+reference hashes, adding 34,091 image descriptors and one palette-only record.
 
 Next:
 
-- Validate method 5 on the logo, uniform and field sources and method 1 on the
-  league database. Use length-checked readers and compare decoded samples with
-  the original game's loader or another reference. Then decode MMAP palettes,
-  swizzle, mips and TEXA handling. Implement a DMF bundle reader and identify
+- Extend method 5 validation to field sources and validate method 1 on the
+  league database. Compare length-checked outputs with the original game or a
+  reference decoder. Extend MMAP decoding beyond the pilot 4-bit format to
+  cover other palettes, swizzle, mips and TEXA handling. Implement a DMF bundle reader and identify
   the other animation, media, database and mixed record types.
 - Parse school/conference/uniform tables and connect QKL preload aliases to
   canonical source records. Verify IDs in-game with selected team/slot changes.

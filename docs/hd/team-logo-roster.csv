@@ -1,0 +1,199 @@
+team,school,division,menu_slot,mesh_code,source,letters
+1,Air Force,FBS,0,AIRFOR,Air_Force_Falcons_logo-300x300.png,
+2,Akron,FBS,1,AKRONX,Akron_Zips_logo-300x300.png,
+3,Alabama,FBS,2,ALBAMA,Alabama_Crimson_Tide_logo-300x300.png,
+4,Arizona,FBS,3,ARIZON,Arizona_Wildcats_logo-300x300.png,
+5,Arizona State,FBS,4,AZSTAT,Arizona_State_Sun_Devils_logo-300x300.png,
+6,Arkansas,FBS,5,ARKANS,Arkansas_Razorbacks_logo-300x300.png,
+7,Arkansas State,FBS,6,ARKSTX,Arkansas_State_Red_Wolves_logo-300x300.png,
+8,Army,FBS,7,ARMYXX,Army_West_Point_Black_Knights_logo-300x300.png,
+9,Auburn,FBS,8,AUBURN,Auburn_Tigers_logo-300x300.png,
+10,Ball State,FBS,9,BALLST,Ball_State_Cardinals_logo-300x300.png,
+11,Baylor,FBS,10,BAYLOR,Baylor_Bears_logo-300x300.png,
+12,Boise State,FBS,11,BOISES,Boise_State_Broncos_Logo-300x300.png,
+13,Boston College,FBS,12,BOSTON,Boston_College_Eagles_logo-300x300.png,
+14,Bowling Green,FBS,13,BOWLGR,Bowling_Green_Falcons_logo-300x300.png,
+15,Buffalo,FBS,14,BUFFAL,Buffalo_Bulls_logo-300x300.png,
+16,BYU,FBS,15,BYUXXX,BYU_Cougars_logo-300x300.png,
+17,Cal,FBS,16,CALXXX,California_Golden_Bears_logo-300x300.png,
+18,UCF,FBS,17,UCFXXX,UCF_Knights_logo-300x300.png,
+19,Central Michigan,FBS,18,CMICHI,Central_Michigan_Chippewas_logo-300x300.png,
+20,Cincinnati,FBS,19,CINCIN,Cincinnati_Bearcats_logo-300x300.png,
+21,Clemson,FBS,20,CLEMSO,Clemson_Tigers_logo-300x300.png,
+22,Colorado,FBS,21,COLORA,Colorado_Buffaloes_logo-300x300.png,
+23,Colorado State,FBS,22,COLOST,Colorado_State_Rams_logo-300x300.png,
+24,Duke,FBS,23,DUKEXX,Duke_Blue_Devils_logo-300x300.png,
+25,ECU,FBS,24,ECUXXX,East_Carolina_Pirates_logo-300x300.png,
+26,Eastern Michigan,FBS,25,EMICHI,Eastern_Michigan_Eagles_logo-300x300.png,
+27,Florida,FBS,26,FLORID,Florida_Gators_logo-300x300.png,
+28,Florida State,FBS,27,FLORST,Florida_State_Seminoles_logo-300x300.png,
+29,Fresno State,FBS,28,FRESNO,Fresno_State_Bulldogs_logo-300x300.png,
+30,Georgia,FBS,29,GEORGA,Georgia_Bulldogs_logo-300x300.png,
+31,Georgia Tech,FBS,30,GATECH,Georgia_Tech_Yellow_Jackets_logo-300x300.png,
+32,Hawai'i,FBS,31,HAWAII,Hawaii_Rainbow_Warriors_logo-300x300.png,
+33,Houston,FBS,32,HOUSTO,Houston_Cougars_logo-300x300.png,
+34,Idaho,FBS,33,IDAHOX,custom/IDAHOX.png,
+35,Illinois,FBS,34,ILLINO,Illinois_Fighting_Illini_logo-300x300.png,
+36,Indiana,FBS,35,INDIAN,Indiana_Hoosiers_logo-300x300.png,
+37,Iowa,FBS,36,IOWAXX,Iowa_Hawkeyes_logo-300x300.png,
+38,Iowa State,FBS,37,IOWAST,Iowa_State_Cyclones_logo-300x300.png,
+39,Kansas,FBS,38,KANSAS,Kansas_Jayhawks_logo-300x300.png,
+40,Kansas State,FBS,39,KANSST,Kansas_State_Wildcats_logo-300x300.png,
+41,Kent State,FBS,40,KENTXX,Kent_State_Golden_Flashes-300x300.png,
+42,Kentucky,FBS,41,KENTUC,Kentucky_Wildcats_logo-300x300.png,
+43,Louisiana Tech,FBS,42,LATECH,Louisiana_Tech_Bulldogs_logo-300x300.png,
+44,Louisville,FBS,43,LOUISV,Louisville_Cardinals_logo-300x300.png,
+45,LSU,FBS,44,LSUXXX,LSU_Tigers-300x300.png,
+46,Marshall,FBS,45,MARSHA,Marshall_Thundering_Herd_logo-300x300.png,
+47,Maryland,FBS,46,MARYLA,Maryland_Terrapins_logo-300x300.png,
+48,Memphis,FBS,47,MEMPHI,Memphis_Tigers_logo-300x300.png,
+49,Miami,FBS,48,MIAMFL,Miami_Hurricanes_logo-300x300.png,
+50,Miami University,FBS,49,MIAMOH,Miami_OH_Redhawks_logo-300x300.png,
+51,Michigan,FBS,50,MICHIG,Michigan_Wolverines_logo-300x300.png,
+52,Michigan State,FBS,51,MICHST,Michigan_State_Spartans_logo-300x300.png,
+53,Mid Tenn State,FBS,52,MIDTEN,Middle-Tennessee-Blue-Raiders-logo-300x300.png,
+54,Minnesota,FBS,53,MINNES,Minnesota_Golden_Gophers_logo-300x300.png,
+55,Mississippi State,FBS,54,MISSST,Mississippi_State_Bulldogs_logo-300x300.png,
+56,Missouri,FBS,55,MISSOU,Missouri_Tigers_logo-300x300.png,
+57,Navy,FBS,56,NAVYXX,Navy_Midshipmen_logo-300x300.png,
+58,Nebraska,FBS,57,NEBRAS,Nebraska_Cornhuskers_logo-300x300.png,
+59,Nevada,FBS,58,NEVADA,Nevada_Wolf_Pack_logo-300x300.png,
+60,New Mexico,FBS,59,NEWMEX,New_Mexico_Lobos_logo-300x300.png,
+61,New Mexico State,FBS,60,NMEXST,New_Mexico_State_Aggies_logo-300x300.png,
+62,North Carolina,FBS,61,NCAROL,North_Carolina_Tar_Heels_logo-300x300.png,
+63,NC State,FBS,62,NCSTAT,North_Carolina_State_Wolfpack_logo-300x300.png,
+64,North Texas,FBS,63,NTEXAS,North_Texas_Mean_Green_logo-300x300.png,
+65,UL Monroe,FBS,64,ULMONR,Louisiana-Monroe_Warhawks_logo-300x300.png,
+66,Northern Illinois,FBS,65,NILLIN,Northern_Illinois_Huskies-300x300.png,
+67,Northwestern,FBS,66,NORTHW,Northwestern_Wildcats_logo-300x300.png,
+68,Notre Dame,FBS,67,NOTDAM,Notre_Dame_Fighting_Irish_logo-300x300.png,
+69,Ohio,FBS,68,OHIOXX,Ohio_Bobcats_logo-300x300.png,
+70,Ohio State,FBS,69,OHIOST,Ohio_State_Buckeyes_logo-300x300.png,
+71,Oklahoma,FBS,70,OKLAHO,Oklahoma_Sooners_logo-300x300.png,
+72,Oklahoma State,FBS,71,OKLAST,Oklahoma_State_Cowboys_logo-300x300.png,
+73,Ole Miss,FBS,72,OLEMIS,Ole_Miss_Rebels_logo-300x300.png,
+74,Oregon,FBS,73,OREGON,Oregon_Ducks_logo-300x300.png,
+75,Oregon State,FBS,74,OREGST,Oregon_State_Beavers_logo-300x300.png,
+76,Penn State,FBS,75,PENNST,Penn_State_Nittany_Lions_logo-300x300.png,
+77,Pittsburgh,FBS,76,PITTSB,Pitt_Panthers_logo-300x300.png,
+78,Purdue,FBS,77,PURDUE,Purdue_Boilermakers_logo-300x300.png,
+79,Rice,FBS,78,RICEXX,Rice_Owls_logo-300x300.png,
+80,Rutgers,FBS,79,RUTGER,Rutgers_Scarlet_Knights_logo-300x300.png,
+81,San Diego State,FBS,80,SDSTAT,San_Diego_State_Aztecs_logo-300x300.png,
+82,San Jose State,FBS,81,SANJOS,San_Jose_State_Spartans_logo-300x300.png,
+83,SMU,FBS,82,SMUXXX,SMU_Mustang_logo-300x300.png,
+84,South Carolina,FBS,83,SCAROL,South_Carolina_Gamecocks_logo-300x300.png,
+85,Southern Miss,FBS,84,SMISSI,Southern_Miss_Golden_Eagles_logo-300x300.png,
+86,UL Lafayette,FBS,85,ULLAFY,Louisiana-Lafayette_Ragin_Cajuns_logo-300x300.png,
+87,Stanford,FBS,86,STANFO,Stanford_Cardinal_logo-300x300.png,
+88,Syracuse,FBS,87,SYRACU,Syracuse_Orange_logo-300x300.png,
+89,TCU,FBS,88,TCUXXX,TCU_Horned_Frogs_logo-300x300.png,
+90,Temple,FBS,89,TEMPLE,Temple_Owls_logo-300x300.png,
+91,Tennessee,FBS,90,TENNES,Tennessee_Volunteers_logo-300x300.png,
+92,Texas,FBS,91,TEXASX,Texas_Longhorns_logo-300x300.png,
+93,Texas A&M,FBS,92,TEXAAM,Texas_AM_University_logo-300x300.png,
+94,Texas Tech,FBS,93,TXTECH,Texas_Tech_Red_Raiders_logo-300x300.png,
+95,Toledo,FBS,94,TOLEDO,Toledo_Rockets_logo-300x300.png,
+96,Tulane,FBS,95,TULANE,Tulane_Green_Wave_logo-300x300.png,
+97,Tulsa,FBS,96,TULSAX,Tulsa_Golden_Hurricane_logo-300x300.png,
+98,UAB,FBS,97,UABXXX,Alabama-Birmingham-Blazers-logo-300x300.png,
+99,UCLA,FBS,98,UCLAXX,UCLA_Bruins-300x300.png,
+100,Connecticut,FBS,99,UCONNX,Connecticut_Huskies_logo-300x300.png,
+101,UNLV,FBS,100,UNLVXX,UNLV_Rebels_logo-300x300.png,
+102,USC,FBS,101,USCXXX,USC_Trojans_logo-300x300.png,
+103,Utah,FBS,102,UTAHXX,Utah_Utes_logo-300x300.png,
+104,Utah State,FBS,103,UTAHST,Utah_State_Aggies_logo-300x300.png,
+105,UTEP,FBS,104,UTEPXX,UTEP-Miners-logo-300x300.png,
+106,Vanderbilt,FBS,105,VANDER,Vanderbilt_Commodores_logo-300x300.png,
+107,Virginia,FBS,106,VIRGIN,Virginia_Cavaliers_logo-300x300.png,
+108,Virginia Tech,FBS,107,VATECH,Virginia_Tech_Hokies_logo-300x300.png,
+109,Wake Forest,FBS,108,WAKEFO,Wake_Forest_Demon_Deacons_logo-300x300.png,
+110,Washington,FBS,109,WASHIN,Washington_Huskies_logo-300x300.png,
+111,Washington State,FBS,110,WASHST,Washington_State_Cougars_logo-300x300.png,
+112,West Virginia,FBS,111,WVIRGI,West_Virginia_Mountaineers_logo-300x300.png,
+113,Western Michigan,FBS,112,WMICHI,Western_Michigan_Broncos_logo-300x300.png,
+114,Wisconsin,FBS,113,WISCON,Wisconsin_Badgers_logo-300x300.png,
+115,Wyoming,FBS,114,WYOMIN,Wyoming_Cowboys_logo-300x300.png,
+116,Alabama A&M,FCS,115,ALBAAM,custom/ALBAAM.png,AAM
+117,Alabama State,FCS,116,ALSTAT,custom/ALSTAT.png,ASU
+118,Alcorn State,FCS,117,ALCORN,custom/ALCORN.png,ALC
+119,Ark - Pine Bluff,FCS,118,ARKPBX,custom/ARKPBX.png,UAPB
+120,Bethune-Cookman,FCS,119,BETHUN,custom/BETHUN.png,BCU
+121,Brown,FCS,120,BROWNX,custom/BROWNX.png,B
+122,Columbia,FCS,121,COLUMB,custom/COLUMB.png,CU
+123,Cornell,FCS,122,CORNEL,custom/CORNEL.png,C
+124,Dartmouth,FCS,123,DARTMO,custom/DARTMO.png,D
+125,Delaware State,FCS,124,DELWST,custom/DELWST.png,DSU
+126,Florida A&M,FCS,125,FLORAM,custom/FLORAM.png,FAMU
+127,Grambling State,FCS,126,GRAMBL,custom/GRAMBL.png,GSU
+128,Hampton,FCS,127,HAMPTO,custom/HAMPTO.png,HU
+129,Harvard,FCS,128,HARVAR,custom/HARVAR.png,H
+130,Howard,FCS,129,HOWARD,custom/HOWARD.png,HU
+131,Jackson State,FCS,130,JACKST,custom/JACKST.png,JSU
+132,Miss Valley State,FCS,131,MISVAL,custom/MISVAL.png,MVSU
+133,Morgan State,FCS,132,MORGAN,custom/MORGAN.png,MSU
+134,Norfolk State,FCS,133,NORFOL,custom/NORFOL.png,NSU
+135,NC A&T State,FCS,134,NCAATX,custom/NCAATX.png,A&T
+136,Penn,FCS,135,PENNSY,custom/PENNSY.png,P
+137,Prairie View A&M,FCS,136,PRAIRI,custom/PRAIRI.png,PV
+138,Princeton,FCS,137,PRINCE,custom/PRINCE.png,PU
+139,S Carolina State,FCS,138,SCARST,custom/SCARST.png,SCSU
+140,Southern,FCS,139,SOUTHE,custom/SOUTHE.png,SU
+141,Texas Southern,FCS,140,TEXSOU,custom/TEXSOU.png,TSU
+142,Yale,FCS,141,YALEXX,custom/YALEXX.png,Y
+143,Troy,FBS,142,TROYST,Troy_Trojans_logo-300x300.png,
+144,USF,FBS,143,USFXXX,South_Florida_Bulls_logo-300x300.png,
+177,Delaware,FCS,144,DELAWA,custom/DELAWA.png,UD
+178,Hofstra,FCS,145,HOFSTR,custom/HOFSTR.png,HU
+179,James Madison,FCS,146,JMADIS,James_Madison_Dukes_logo-300x300.png,JMU
+180,Maine,FCS,147,MAINEX,custom/MAINEX.png,UM
+181,UMass,FCS,148,MASSAC,UMass_Amherst_Minutemen_logo-300x300.png,UM
+182,New Hampshire,FCS,149,NEWHAM,custom/NEWHAM.png,UNH
+183,Northeastern,FCS,150,NORTHE,custom/NORTHE.png,NU
+184,Rhode Island,FCS,151,RHODEI,custom/RHODEI.png,URI
+185,Richmond,FCS,152,RICHMO,custom/RICHMO.png,UR
+186,Villanova,FCS,153,VILLAN,custom/VILLAN.png,VU
+187,William and Mary,FCS,154,WMMARY,custom/WMMARY.png,WM
+188,Appalachian State,FCS,155,APPAST,Appalachian_State_Mountaineers_logo-300x300.png,APP
+189,The Citadel,FCS,156,CITADE,custom/CITADE.png,C
+191,Elon,FCS,157,ELONXX,custom/ELONXX.png,ELON
+192,Furman,FCS,158,FURMAN,custom/FURMAN.png,FU
+193,Georgia Southern,FCS,159,GEOSOU,Georgia_Southern_Eagles_logo-300x300.png,GS
+194,Chattanooga,FCS,160,CHATTA,custom/CHATTA.png,UTC
+195,Western Carolina,FCS,161,WCAROL,custom/WCAROL.png,WCU
+196,Wofford,FCS,162,WOFFOR,custom/WOFFOR.png,WC
+197,E Washington,FCS,163,EWASHI,custom/EWASHI.png,EWU
+198,Idaho State,FCS,164,IDAHOS,custom/IDAHOS.png,ISU
+199,Montana,FCS,165,MONTAN,custom/MONTAN.png,UM
+200,Montana State,FCS,166,MOSTAT,custom/MOSTAT.png,MSU
+201,Northern Arizona,FCS,167,NARIZO,custom/NARIZO.png,NAU
+202,Portland State,FCS,168,PORTST,custom/PORTST.png,PSU
+203,Sacramento State,FCS,169,SACRAM,custom/SACRAM.png,SAC
+204,Weber State,FCS,170,WEBEST,custom/WEBEST.png,WSU
+205,Illinois State,FCS,171,ILSTAT,custom/ILSTAT.png,ILS
+206,Indiana State,FCS,172,INSTAT,custom/INSTAT.png,INS
+207,UNI,FCS,173,NIOWAX,custom/NIOWAX.png,UNI
+208,Southern Illinois,FCS,174,SILLIN,custom/SILLIN.png,SIU
+209,Missouri State,FCS,175,SWMISS,custom/SWMISS.png,MSU
+210,Western Illinois,FCS,176,WILLIN,custom/WILLIN.png,WIU
+211,Western Kentucky,FBS,177,WKENTU,Western_Kentucky_Hilltoppers_logo-300x300.png,
+212,Youngstown State,FCS,178,YOUNST,custom/YOUNST.png,YSU
+213,McNeese State,FCS,179,MCNEST,custom/MCNEST.png,MCN
+214,Northwestern St,FCS,180,NORWST,custom/NORWST.png,NSU
+215,Nicholls,FCS,181,NICHST,custom/NICHST.png,NICH
+216,Stephen F. Austin,FCS,182,SFAUST,custom/SFAUST.png,SFA
+217,Sam Houston St,FCS,183,SAMHST,Sam-Houston-State-Bearkats-logo-300x300.png,SHSU
+218,Texas State,FCS,184,TEXAST,Texas_State_Bobcats_logo-300x300.png,TXST
+219,Eastern Illinois,FCS,185,EILLIN,custom/EILLIN.png,EIU
+220,Murray State,FCS,186,MURRST,custom/MURRST.png,MUR
+221,Eastern Kentucky,FCS,187,EKENTU,custom/EKENTU.png,EKU
+222,SE Missouri St,FCS,188,SEMOST,custom/SEMOST.png,SEMO
+223,Jacksonville State,FCS,189,JAXVST,Jacksonville-State-Gamecocks-logo-300x300.png,JSU
+224,Tennessee Tech,FCS,190,TENTEC,custom/TENTEC.png,TTU
+225,Tennessee State,FCS,191,TENNST,custom/TENNST.png,TSU
+226,Samford,FCS,192,SAMFOR,custom/SAMFOR.png,SAM
+227,Tennessee-Martin,FCS,193,TENMAR,custom/TENMAR.png,UTM
+228,Towson,FCS,194,TOWSON,custom/TOWSON.png,TU
+229,Florida Atlantic,FBS,195,FAUXXX,Florida_Atlantic_Owls_logo-300x300.png,
+230,FIU,FBS,196,FIUXXX,FIU-Panthers-Logo-300x300.png,
+231,Southeastern,FCS,197,SELAXX,custom/SELAXX.png,SLU

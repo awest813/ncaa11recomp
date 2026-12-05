@@ -1,4 +1,5 @@
 #include "ps2/disc.hpp"
+#include "ps2/hd_ui.hpp"
 #include "ps2/state_request.hpp"
 #include "ps2/system.hpp"
 #include "ps2/video.hpp"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -90,7 +92,7 @@ EM_JS(double, ps2web_url_read, (const char *url, std::uint8_t *out, double size)
     }
 });
 EM_JS(char *, ps2web_disc_url, (), { return stringToNewUTF8(new URL(Module.discUrl, location.href).href); });
-EM_JS(void, ps2web_frame_done, (), {
+EM_JS(void, ps2web_frame_done, (double field), {
     if (!Module.shownChannel) {
         Module.shownChannel = new MessageChannel();
         Module.shownWaiters = [];
@@ -102,8 +104,9 @@ EM_JS(void, ps2web_frame_done, (), {
         };
     }
     Module.shownPending = true;
+    Module.submittedField = field;
     requestAnimationFrame(() => Module.shownChannel.port2.postMessage(0));
-    if (Module.onFrame) Module.onFrame();
+    if (Module.onFrame) Module.onFrame(field);
 });
 EM_ASYNC_JS(void, ps2web_wait_shown, (), {
     if (Module.shownPending) await new Promise((resolve) => Module.shownWaiters.push(resolve));
@@ -112,16 +115,10 @@ EM_JS(void, ps2web_stream_frame, (const std::uint32_t *rgba, int width, int heig
     if (Module.onStreamFrame) Module.onStreamFrame(HEAPU8.subarray(rgba, rgba + width * height * 4), width, height);
 });
 
-EM_JS(void, ps2web_blit, (const std::uint32_t *rgba, int width, int height, int wide), {
-    const canvas = Module.canvas;
-    if (!Module.blitContext) Module.blitContext = canvas.getContext('2d');
-    if (!Module.blitImage || Module.blitImage.width !== width || Module.blitImage.height !== height) {
-        Module.blitImage = new ImageData(width, height);
-        Module.blitSource = new OffscreenCanvas(width, height);
-    }
-    Module.blitImage.data.set(HEAPU8.subarray(rgba, rgba + width * height * 4));
-    Module.blitSource.getContext('2d').putImageData(Module.blitImage, 0, 0);
-    const ctx = Module.blitContext;
+EM_JS(void, ps2web_redraw_copy, (int wide), {
+    const canvas = Module.canvas, ctx = Module.blitContext;
+    if (!ctx || !Module.blitSource) return;
+    const { width, height } = Module.blitSource;
     const across = wide ? 16 : 4, down = wide ? 9 : 3;
     const scale = Math.min(canvas.width / across, canvas.height / down);
     const w = scale * across, h = scale * down;
@@ -139,6 +136,16 @@ EM_JS(void, ps2web_blit, (const std::uint32_t *rgba, int width, int height, int 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(source, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+});
+
+EM_JS(void, ps2web_update_copy, (const std::uint32_t *rgba, int width, int height), {
+    if (!Module.blitContext) Module.blitContext = Module.canvas.getContext('2d');
+    if (!Module.blitImage || Module.blitImage.width !== width || Module.blitImage.height !== height) {
+        Module.blitImage = new ImageData(width, height);
+        Module.blitSource = new OffscreenCanvas(width, height);
+    }
+    Module.blitImage.data.set(HEAPU8.subarray(rgba, rgba + width * height * 4));
+    Module.blitSource.getContext('2d').putImageData(Module.blitImage, 0, 0);
 });
 
 namespace {
@@ -162,7 +169,9 @@ struct AudioRing {
     std::uint32_t capacity = kAudioFrames;
     std::atomic<std::uint32_t> active{0};
     std::int16_t samples[kAudioFrames * 2];
+    std::atomic<std::uint32_t> paused{0};
 };
+static_assert(offsetof(AudioRing, paused) == 16 + kAudioFrames * 4); // AudioWorklet layout
 
 AudioRing g_audio;
 std::uint32_t g_audio_target_ms = 80;
@@ -282,21 +291,34 @@ void push_audio(const std::int16_t *samples, std::size_t frames) {
 double audio_queued_ms() { return static_cast<double>(g_audio.write.load() - g_audio.read.load()) / 48.0; }
 
 double g_next_frame = 0.0;
+std::atomic<bool> g_reset_frame_clock{false};
 std::atomic<double> g_emulation_idle{0.0}, g_render_idle{0.0};
+constexpr std::uint32_t kAudioPacing = 1, kAudioStalled = 2;
 
 void pace() {
     ps2::post_present();
-    if (g_audio.active.load()) {
-        // A suspended AudioContext stops consuming PCM. The main thread clears
-        // active on suspension so emulation can fall back to wall-clock pacing.
-        while (g_audio.active.load() && audio_queued_ms() > g_audio_target_ms) usleep(1000);
-        if (!g_audio.active.load()) {
-            g_next_frame = 0.0;
-            // Continue below; a suspended device must not run the game uncapped.
-        } else {
-            g_next_frame = 0.0;
-            return;
+    if (g_reset_frame_clock.exchange(false, std::memory_order_relaxed)) g_next_frame = 0.0;
+    if (g_audio.paused.load()) return;
+    if (g_audio.active.load() == kAudioPacing) {
+        auto read = g_audio.read.load();
+        double last_read = emscripten_get_now();
+        while (!g_audio.paused.load() && g_audio.active.load() == kAudioPacing && audio_queued_ms() > g_audio_target_ms) {
+            usleep(1000);
+            const auto next = g_audio.read.load();
+            const double now = emscripten_get_now();
+            if (next != read) {
+                read = next;
+                last_read = now;
+            } else if (now - last_read >= 150.0) {
+                // A device can stop processing even while AudioContext says
+                // running. Let the worklet discard old PCM when it returns.
+                auto active = kAudioPacing;
+                g_audio.active.compare_exchange_strong(active, kAudioStalled);
+                break;
+            }
         }
+        g_next_frame = 0.0;
+        if (g_audio.active.load() == kAudioPacing) return;
     }
     const double period = ps2::timing::field_milliseconds(ps2::g_options.pal);
     const double now = emscripten_get_now();
@@ -365,13 +387,24 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_pressure(int pad, int a, int b, int 
 }
 
 extern "C" EMSCRIPTEN_KEEPALIVE int ps2web_rumble(int pad) { return ps2::pad_rumble(pad); }
+extern "C" EMSCRIPTEN_KEEPALIVE int ps2web_prepare_hd_ui() { return ps2::hd_ui::write_staged_ui(); }
 
 extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_resize(int width, int height) {
     ps2::resize_window(static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height));
+    if (g_audio.paused.load() && !ps2::redraw_window()) ps2web_redraw_copy(ps2::widescreen());
 }
+
+extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_pause(int paused) {
+    g_audio.paused.store(paused != 0);
+    g_reset_frame_clock.store(true, std::memory_order_relaxed);
+    ps2::set_execution_paused(paused != 0);
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE int ps2web_is_paused() { return ps2::execution_paused(); }
 
 extern "C" EMSCRIPTEN_KEEPALIVE int ps2web_quick_state(int loading) {
     return ps2::request_state_operation(loading != 0, "/quicksave.state", [](bool load, bool success) {
+        if (load && success && g_audio.paused.load()) ps2::post_present();
         MAIN_THREAD_ASYNC_EM_ASM({
             if (Module.onQuickState) Module.onQuickState(!!$0, !!$1);
         }, load, success);
@@ -382,7 +415,10 @@ std::atomic<bool> g_streaming{false};
 
 extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_stream(int on) { g_streaming.store(on != 0); }
 
-extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_video_options(int flags) { ps2::set_video_options(static_cast<std::uint32_t>(flags)); }
+extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_video_options(int flags) {
+    ps2::set_video_options(static_cast<std::uint32_t>(flags));
+    if (g_audio.paused.load()) ps2::redraw_window();
+}
 
 extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_gpu_ms() { return ps2::gpu_busy_ms(); }
 extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_frames() { return static_cast<double>(ps2::frames_run()); }
@@ -495,7 +531,8 @@ int main(int argc, char **argv) {
         return 1;
     }
     const std::function<void(const std::uint32_t *, std::uint32_t, std::uint32_t)> blit = [](const std::uint32_t *rgba, std::uint32_t width, std::uint32_t height) {
-        ps2web_blit(rgba, static_cast<int>(width), static_cast<int>(height), ps2::widescreen() ? 1 : 0);
+        ps2web_update_copy(rgba, static_cast<int>(width), static_cast<int>(height));
+        ps2web_redraw_copy(ps2::widescreen());
     };
     const std::function<void(const std::uint32_t *, std::uint32_t, std::uint32_t)> streamed = [copy, &blit](const std::uint32_t *rgba, std::uint32_t width, std::uint32_t height) {
         if (copy) blit(rgba, width, height);
@@ -513,7 +550,7 @@ int main(int argc, char **argv) {
             window_gpu = gpu;
         }
         const double low_audio = std::max(40.0, static_cast<double>(g_audio_target_ms) - 40.0);
-        if (++since_skip > 8 && gpu_load < 0.8 && g_audio.active.load() && audio_queued_ms() < low_audio) {
+        if (++since_skip > 8 && gpu_load < 0.8 && g_audio.active.load() == kAudioPacing && audio_queued_ms() < low_audio) {
             since_skip = 0;
             return;
         }
@@ -539,7 +576,9 @@ int main(int argc, char **argv) {
             phase_start = now;
         }
         const double idle_before = profile_loop ? g_render_idle.load() : 0.0;
-        const ps2::Rendered rendered = ps2::render_pending(surface, g_streaming.load() ? streamed : copy ? blit : none, wait_shown, 6.0);
+        std::uint64_t submitted_field = 0;
+        const ps2::Rendered rendered = ps2::render_pending(surface, g_streaming.load() ? streamed : copy ? blit : none,
+                                                           wait_shown, 6.0, &submitted_field);
         if (profile_loop) {
             const double now = emscripten_get_now(), shown = g_render_idle.load() - idle_before;
             shown_ms += shown;
@@ -548,7 +587,7 @@ int main(int argc, char **argv) {
             if (rendered == ps2::Rendered::presented) ++presents;
             if (rendered == ps2::Rendered::busy) ++slices;
         }
-        if (rendered == ps2::Rendered::presented) ps2web_frame_done();
+        if (rendered == ps2::Rendered::presented) ps2web_frame_done(static_cast<double>(submitted_field));
         if (profile_loop) {
             const double now = emscripten_get_now();
             notify_ms += now - phase_start;
