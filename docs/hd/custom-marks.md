@@ -7,6 +7,17 @@ Southeast, plus the shared All-Americans mark. Their team records identify
 `UIS_TMLO.DAT` slots 198–203. The separate team group inventory preserves the
 school roster count. The event badge generator also builds these six PNGs.
 
+The shipped pack was checked against all 198 school slots, including the
+source palette and the expected 512 × 512 artwork. A full native WebGPU
+Play Now carousel loop covered 297 positions, including 196 current-team
+positions and 101 historical-team positions. In paired stock and HD
+captures, every logo region changed and every team-name region matched
+pixel for pixel. The current-team list skipped Hofstra and Northeastern
+in their expected alphabetical positions. Both still have verified pack
+entries. Chromium also showed the Oregon State and custom Penn marks
+against LSU at 1280 × 720 with Xbox prompts. These captures are local
+under `build/hd-menu-logo-verification/`.
+
 The FCS marks use school initials in Barlow Condensed Bold Italic. The generator samples the school's original menu palette for the lettering and outlines. The Idaho mark was generated with the built-in image generator using the following prompt.
 
 > Logo-brand. Generate an original fan-made Idaho Vandals alternate athletics mark for a classic football game. One strong slab-serif capital I in warm athletic gold, with a V-shaped notch in the base, thick near-black outline and a thin ivory outside keyline. Straight-on, flat two-dimensional team emblem, confident collegiate proportions. No other lettering, shadows or gradients. Center the entire isolated mark on transparent background. Designed to read at 32 pixels.
