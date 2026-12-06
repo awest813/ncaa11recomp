@@ -13,15 +13,19 @@ from match_ncaa_asset_captures import archive
 
 
 TARGETS = {
-    'menu': (9, 184, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b'N11MENU1'),
+    'menu': (9, 184, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', b'N11MENU2'),
     'team-headings': (8, 127, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', b'N11FONT1'),
     'scoreboard': (2, 96, '0123456789:', b'N11DIGT1'),
 }
 
 
-def build(iso, font_path, target='team-headings'):
-    width, scale = 256, 2
-    slot, rows, characters, signature = TARGETS[target]
+def glyph_mask(iso, font_path, target):
+    if target == 'play-call':
+        slot, width, rows, scale = 0, 128, 125, 4
+        characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-/:'
+    else:
+        slot, rows, characters, _ = TARGETS[target]
+        width, scale = 256, 2
     disc = Image(iso)
     with disc.file:
         _, archive_span, records = archive(disc, 'DATA/UIS_FONT.DAT')
@@ -80,7 +84,14 @@ def build(iso, font_path, target='team-headings'):
         replaced.add(letter)
     if replaced != wanted:
         raise ValueError('the atlas is missing the requested glyphs')
-    return signature + output.tobytes()
+    return output.tobytes()
+
+
+def build(iso, font_path, target='team-headings'):
+    mask = glyph_mask(iso, font_path, target)
+    if target == 'menu':
+        mask += glyph_mask(iso, font_path, 'play-call')
+    return TARGETS[target][3] + mask
 
 
 if __name__ == '__main__':

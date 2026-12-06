@@ -10,7 +10,7 @@ from pathlib import Path
 import struct
 import sys
 
-from PIL import Image as Raster
+from PIL import Image as Raster, ImageFilter, ImageOps
 from audit_ncaa_assets import Image
 from audit_ncaa_ui_sources import rgba_image
 from build_ncaa_brand_pack import mark_payload
@@ -18,7 +18,7 @@ from build_ncaa_event_marks import INVENTORIES as MENU_BADGE_INVENTORIES
 from build_ncaa_family_controller import family_texture
 from build_ncaa_field_color import FIELD_COLOR_NAMES, detail_pattern, field_color_planes, upscale_field_color
 from build_ncaa_stadium_art import (
-    BANNERS, DECALS, SHARED_RIBBED_SURFACE, decal_art, gs_palette, planes,
+    BANNERS, DECALS, SHARED_RIBBED_SURFACE, decal_art, field_logo_planes, gs_palette, planes,
     revised_banner, shared_ribbed_surface,
 )
 from ea_madden import decode_method5
@@ -44,6 +44,48 @@ def artwork_pixels(art,colors):
 
 def unpack(packed):
     return bytes(i for b in packed for i in (b&15,b>>4))
+
+
+def wide_field_art(texture, regions, school, menu):
+    """Replace only the audited cells of the base-level stadium decal atlas."""
+    width, height, palette, packed = texture
+    original = Raster.frombytes('P', (width, height), unpack(packed))
+    palette = bytearray(palette)
+    palette[3::4] = bytes(min(255, a * 2) for a in palette[3::4])
+    original.putpalette(bytes(palette), 'RGBA')
+    original = original.convert('RGBA')
+    out = original.resize((2 * width, 2 * height), Raster.Resampling.LANCZOS)
+    for region in regions:
+        left, right = int(region['left']), int(region['right'])
+        top, bottom = int(region['top']), int(region['bottom'])
+        if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+            raise ValueError(f"Invalid field atlas bounds for {region['mesh']}")
+        cell = original.crop((left, top, right, bottom))
+        background = tuple(bytes.fromhex(region['background_rgba'] or '00000000'))
+        bounds = cell.getchannel('A').point(lambda alpha: 255 if alpha > background[3] + 4 else 0).getbbox()
+        if bounds is None:
+            raise ValueError(f"Empty field atlas cell in {region['mesh']}")
+        x0, y0, x1, y1 = bounds
+        path = school if region['source'] == 'school' else menu[int(region['source'])]
+        with Raster.open(path) as src:
+            mark = src.convert('RGBA')
+        mark = mark.crop(mark.getchannel('A').getbbox()).rotate(int(region['ccw_degrees']), expand=True)
+        box = (2 * (x0 + left), 2 * (y0 + top), 2 * (x1 + left), 2 * (y1 + top))
+        available = box[2] - box[0], box[3] - box[1]
+        # The supplied navy ACC wordmark loses its edge against shaded turf.
+        # Keep a white paint outline inside the existing field placement.
+        border = max(1, round(min(available) * 0.025)) if region['source'] == '325' else 0
+        ratio = min((available[0] - 2*border) / mark.width, (available[1] - 2*border) / mark.height)
+        mark = mark.resize((max(1, round(mark.width * ratio)), max(1, round(mark.height * ratio))), Raster.Resampling.LANCZOS)
+        if border:
+            mark = ImageOps.expand(mark, border, (0, 0, 0, 0))
+            outline = Raster.new('RGBA', mark.size, 'white')
+            outline.putalpha(mark.getchannel('A').filter(ImageFilter.MaxFilter(2*border + 1)))
+            outline.alpha_composite(mark)
+            mark = outline
+        out.paste(background, (2 * left, 2 * top, 2 * right, 2 * bottom))
+        out.alpha_composite(mark, ((box[0] + box[2] - mark.width) // 2, (box[1] + box[3] - mark.height) // 2))
+    return out
 
 
 def source4(packed,palette):
@@ -136,6 +178,11 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
                 else:
                     menu[slot] = ROOT / 'assets/hd/event-marks' / f'{slot}.png'
                     badge_colors[slot] = 16
+    wide_regions = defaultdict(list)
+    with (ROOT / 'docs/hd/field-wide-marks.csv').open(newline='') as inventory:
+        for row in csv.DictReader(inventory):
+            wide_regions[int(row['slot'])].append(row)
+    native_wide = set()
     pool=bytearray()
     images={}
     sizes = {}
@@ -174,7 +221,11 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             conflicts.add(ident)
         # 128 is opaque on the GS. These placeholder planes are blank or
         # have at most 1.6% opacity and must not gain visible school artwork.
-        if group == 2 and alpha_range[1] <= 2:
+        # A few field logos have isolated opaque specks in an otherwise
+        # empty plane. Their total alpha covers less than 0.1% of the area.
+        field_logo = archive_name == 'FLDDATA' and name.startswith(('mf', 'lg', 'tf'))
+        sparse_logo = field_logo and 1000 * sum(colors[3]) < 128 * w * h
+        if group == 2 and (alpha_range[1] <= 2 or sparse_logo):
             invisible.add(ident)
         groups = group if previous is None else previous[3] | group
         matches[ident] = (key(w,h,src), replacement, scale, groups, intern(src))
@@ -222,15 +273,30 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             code=name[2:-4]
             if name[:2] not in ('mf','tf','lg') or code not in arts:continue
             data=decode_method5(old,size) if r['compression']==5 else old
-            tex=planes(data,44)
-            palettes=planes(data,48)
-            if len(tex)!=3 or len(palettes)!=1:continue
-            p=palettes[0]
-            if struct.unpack_from('<4I',data,p)!=(0,3,64,0):continue
-            pal=data[p+16:p+80]
-            for plane, off in enumerate(tex):
-                w,h,mode,n=struct.unpack_from('<4I',data,off)
-                if mode or n!=w*h//2:raise ValueError('Unexpected mesh texture')
+            textures = list(field_logo_planes(data))
+            if not textures:
+                continue
+            if name.startswith('lg'):
+                regions = wide_regions[r['index']]
+                if not regions or any(row['mesh'] != name for row in regions):
+                    raise ValueError(f"Missing wide field atlas mapping for slot {r['index']}: {name}")
+                paint = wide_field_art(textures[0], regions, arts[code], menu) if regions[0]['source'] else None
+                # Mixed atlases retain goal-line glyphs and secondary marks.
+                # Reserve enough colors for those details alongside the new mark.
+                width, height = textures[0][:2]
+                mixed = paint is not None and (len(regions) > 1 or
+                    tuple(int(regions[0][axis]) for axis in ('left', 'top', 'right', 'bottom')) != (0, 0, width, height))
+                for plane, (w, h, pal, pixels) in enumerate(textures):
+                    src = source4(pixels, pal)
+                    if paint is None:
+                        colors = source_colors(src)
+                        native_wide.add((w, h, hashlib.sha256(b''.join(colors)).digest()))
+                    else:
+                        level = paint.resize((2*w, 2*h), Raster.Resampling.LANCZOS)
+                        add(w, h, src, artwork_pixels(level, 256 if mixed else 16), 2, 2, 'FLDDATA', r['index'], name, plane)
+                log.writerow(['FLDDATA', r['index'], name, len(textures) if paint is not None else 0])
+                continue
+            for plane, (w, h, pal, pixels) in enumerate(textures):
                 dstkey=(code,w,h)
                 if dstkey not in seen:
                     with Raster.open(arts[code]) as f: im=f.convert('RGBA')
@@ -239,8 +305,8 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
                     box=Raster.new('RGBA',(512,512))
                     box.paste(im,((512-im.width)//2,(512-im.height)//2))
                     seen[dstkey]=artwork_pixels(box.resize((2*w,2*h),Raster.Resampling.LANCZOS),16)
-                add(w,h,source4(data[off+16:off+16+n],pal),seen[dstkey],2,2,'FLDDATA',r['index'],name,plane)
-            log.writerow(['FLDDATA',r['index'],name,len(tex)])
+                add(w,h,source4(pixels,pal),seen[dstkey],2,2,'FLDDATA',r['index'],name,plane)
+            log.writerow(['FLDDATA',r['index'],name,len(textures)])
         _,span,records=archive(disc,'DATA/STADIUMS.DAT')
         slot, texture, _, _ = SHARED_RIBBED_SURFACE
         record = records[slot]
@@ -305,7 +371,7 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
                     log.writerow([reason, archive_name, slot, name, plane, w, h, digest.hex(), alpha_min, alpha_max])
     buckets=defaultdict(list)
     for ident,(digest,dst,scale,group,src) in matches.items():
-        if ident in conflicts or ident in invisible:continue
+        if ident in conflicts or ident in invisible or ident in native_wide:continue
         w,h,_=ident
         buckets[digest%BUCKETS].append((digest,w|(h<<16),src,dst,scale,group))
     count=sum(map(len,buckets.values()))

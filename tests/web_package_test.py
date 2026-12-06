@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A release must not inherit private files or a preloaded game executable."""
 import contextlib
+import gzip
 import importlib.util
 import io
 import json
@@ -74,6 +75,48 @@ with tempfile.TemporaryDirectory() as folder:
     assert b'<meta id="bundled-menu-font" content="available">' in (private / 'public/index.html').read_bytes()
     assert json.loads((private / 'public/release.json').read_text())['bundledTitlePack'] == 'start-menu.n11title'
     assert (private / 'public/index.html').read_bytes() == (private / 'public/ps2web.html').read_bytes()
+    combined = b'N11MENU2' + menu_bytes[8:] + bytes([128]) * (512 * 500)
+    menu_font.write_bytes(combined)
+    try:
+        module.package(build, base / 'old-shell', menu_font=menu_font)
+    except ValueError as error:
+        assert 'play-call font support' in str(error)
+    else:
+        raise AssertionError('Combined mask accepted by an older launcher')
+    shell = build / 'ps2web.html'
+    registry = base / 'team-art.n11gz'
+    shell.write_bytes(shell.read_bytes().replace(b'</html>', b'<meta id="bundled-field-logos" content=""></html>'))
+    for groups in (1, 2, 7):
+        directory_words = 8196 + 6
+        raw = b'N11MARK1' + struct.pack('<5I', groups, 4096, 1, directory_words, 0)
+        registry.write_bytes(gzip.compress(raw + bytes((directory_words - 4) * 4)))
+        if groups == 1:
+            try:
+                module.package(build, base / 'older-indexed', team_art=registry)
+            except ValueError as error:
+                assert 'indexed menu logo support' in str(error)
+            else:
+                raise AssertionError('Indexed menu silently disabled by an older shell')
+            shell.write_bytes(shell.read_bytes().replace(b'</html>', b'<!-- indexed-menu --></html>'))
+        release_dir = base / f'registry-{groups}'
+        with contextlib.redirect_stdout(io.StringIO()):
+            module.package(build, release_dir, team_art=registry)
+        html = (release_dir / 'public/index.html').read_bytes()
+        assert (b'<meta id="bundled-logo-pack" content="indexed-menu">' in html) == bool(groups & 1)
+        assert not (release_dir / 'public/branding.n11brand').exists()
+        assert (release_dir / 'public/team-art.n11gz').read_bytes() == registry.read_bytes()
+    shell.write_bytes(shell.read_bytes().replace(b'</html>', b'<script>const version="N11MENU2"</script></html>'))
+    with contextlib.redirect_stdout(io.StringIO()):
+        module.package(build, base / 'play-call', menu_font=menu_font)
+    assert (base / 'play-call/public/menu-lettering.n11font').read_bytes() == combined
+    menu_font.write_bytes(combined[:-1])
+    try:
+        module.package(build, base / 'short-play-call', menu_font=menu_font)
+    except ValueError as error:
+        assert 'menu mask' in str(error)
+    else:
+        raise AssertionError('Truncated play-call lettering accepted')
+    menu_font.write_bytes(menu_bytes)
     extended_prompts = b'N11PAD02' + bytes(8 * 128 * 128 * 4)
     prompts.write_bytes(extended_prompts)
     with contextlib.redirect_stdout(io.StringIO()):

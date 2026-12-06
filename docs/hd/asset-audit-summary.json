@@ -7,12 +7,13 @@
   "terf_record_slots": 30044,
   "nonempty_terf_records": 28627,
   "probed_kinds": {
-    "unidentified_record": 18552,
+    "unidentified_record": 18541,
     "compressed_record": 7239,
     "MMAP_resource": 3932,
     "DMF_resource": 155,
     "FNTS_resource": 18,
-    "database_resource": 148
+    "database_resource": 148,
+    "memory_card_view_icon": 11
   },
   "compression_methods": {
     "0": 22805,
@@ -577,8 +578,8 @@
       "sector": 74904,
       "sha256": "f522c9539b669c023a844a23e466d4fd56461d93491053853feafe70b35bfb34",
       "format": "54455246",
-      "family_hint": "mixed_visual_candidates",
-      "action": "decode_before_deciding",
+      "family_hint": "memory_card_icons",
+      "action": "keep_original",
       "terf": {
         "count": 11,
         "alignment_hint": 64,
@@ -594,7 +595,7 @@
         }
       },
       "record_disposition": {
-        "unidentified_record": 11
+        "memory_card_view_icon": 11
       },
       "compression_methods": {
         "0": 11

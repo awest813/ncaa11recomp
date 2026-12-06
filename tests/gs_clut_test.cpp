@@ -152,5 +152,47 @@ int main(int argc, char **argv) {
             ++cases;
         }
     }
+#ifdef PS2_GPU
+    if (use_gpu) {
+        constexpr unsigned wrap_palette = 640, bank_palette = 800, tail_palette = 832;
+        std::memset(memory(), 0, kMemorySize);
+        std::vector<std::uint32_t> initial_clut(512);
+        for (unsigned i = 0; i < initial_clut.size(); ++i) initial_clut[i] = 0x77770000u | i;
+        auto expected = initial_clut;
+        for (unsigned i = 0; i < 256; ++i) {
+            const auto color = 0x88550000u | i;
+            write_pixel(PSMCT32, wrap_palette, 5, 16 + i, 3, color);
+            expected[(31 * 16 + i) & 511u] = color;
+        }
+        for (unsigned i = 0; i < 16; ++i) {
+            const auto color = 0x3400u | i;
+            write_pixel(PSMCT16, bank_palette, 1, i % 8, i / 8, color);
+            expected[30 * 16 + i] = color;
+        }
+        for (unsigned i = 240; i < 256; ++i) {
+            const unsigned swizzled = (i & ~24u) | ((i & 8u) << 1) | ((i & 16u) >> 1);
+            const auto color = 0x99660000u | i;
+            write_pixel(PSMCT32, tail_palette, 1, swizzled % 16, swizzled / 16, color);
+            expected[i] = color;
+        }
+        std::memcpy(vram.data(), memory(), kMemorySize);
+        gpu::write_state(vram, 1, initial_clut);
+        const auto tex0 = [](unsigned psm, unsigned base, unsigned cpsm, unsigned csm, unsigned csa) {
+            return (std::uint64_t(psm) << 20) | (std::uint64_t(base) << 37) |
+                (std::uint64_t(cpsm) << 51) | (std::uint64_t(csm) << 55) | (std::uint64_t(csa) << 56);
+        };
+        gpu::load_clut(tex0(PSMT8, wrap_palette, PSMCT32, 1, 31), 5u | (1u << 6) | (3u << 12));
+        gpu::load_clut(tex0(PSMT4, bank_palette, PSMCT16, 0, 30), 0);
+        gpu::load_clut(tex0(PSMT8, tail_palette, PSMCT32, 0, 15), 0);
+        std::uint32_t scale;
+        std::vector<std::uint32_t> actual;
+        gpu::read_state(vram, scale, actual);
+        if (actual != expected) {
+            std::fprintf(stderr, "GPU chained CLUT load changed wrapped, banked or untouched entries\n");
+            return 1;
+        }
+        cases += static_cast<unsigned>(expected.size());
+    }
+#endif
     std::printf("%u %s CLUT bank and format samples passed\n", cases, use_gpu ? "GPU" : "CPU");
 }

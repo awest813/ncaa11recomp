@@ -52,6 +52,7 @@ const slow=file(iso('SLUS_000.00'),'slow.iso',true);const pending=context.select
 // Canceled file pickers leave the selected source intact.
 element('disc-input').files=[];for(const fn of element('disc-input').listeners.get('change'))fn();assert.equal(context.Module.discFile,good);
 element('bundled-controller-prompts').content='with-bumpers';
+element('bundled-logo-pack').content='available';
 element('bundled-menu-font').content='available';
 const settingsStart=shell.indexOf("const hdChalkboard ="),settingsEnd=shell.indexOf('// One quick save',settingsStart);run(shell.slice(settingsStart,settingsEnd));
 const change=async id=>{for(const fn of element(id).listeners.get('change'))await fn();};

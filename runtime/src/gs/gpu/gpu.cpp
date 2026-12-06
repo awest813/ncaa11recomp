@@ -38,9 +38,11 @@ namespace ps2::gs::gpu {
 namespace {
 
 enum Pipeline { kUpload, kCopyRead, kCopyWrite, kLoadClut, kDisplay, kRaster, kResolve, kSnapshot, kDecode, kMatchReplacement,
-                kRasterTriangles, kRasterSprites, kRasterCt32Z16s, kRasterTrianglesCt32Z16s, kPipelines };
+                kRasterTriangles, kRasterSprites, kRasterCt32Z16s, kRasterTrianglesCt32Z16s,
+                kRasterFogModulateTriangles, kDenseTriangles, kPipelines };
 const char *const kPipelineNames[kPipelines] = {"upload", "copy_read", "copy_write", "load_clut", "display", "raster", "resolve", "snapshot", "decode", "match_replacement",
-                                                "raster_triangles", "raster_sprites", "raster_ct32_z16s", "raster_triangles_ct32_z16s"};
+                                                "raster_triangles", "raster_sprites", "raster_ct32_z16s", "raster_triangles_ct32_z16s",
+                                                "raster_fog_modulate_triangles", "dense_triangles"};
 
 constexpr std::uint32_t kParamStride = 256;
 constexpr std::uint32_t kClutSlots = 2048;
@@ -170,6 +172,7 @@ WGPUBuffer g_vram = nullptr, g_tables = nullptr, g_params = nullptr, g_data = nu
 std::uint32_t g_decoded_used = 0;
 bool g_rendered[512] = {};
 bool g_decode = true;
+bool g_raster_fog_modulate = false;
 std::uint32_t g_decode_min_coverage = 0;
 std::uint32_t g_decode_threads = 64;
 std::uint64_t g_params_size = 0, g_data_size = 0;
@@ -237,26 +240,32 @@ struct Range {
     }
 };
 
+using PrimitiveRecord = std::array<std::uint32_t, kPrimWords>;
+static_assert(sizeof(PrimitiveRecord) == kPrimWords * sizeof(std::uint32_t));
+
 struct Batch {
-    std::vector<std::uint32_t> prims;
+    std::vector<PrimitiveRecord> prims;
     std::vector<std::uint32_t> setups;
-    std::vector<std::uint32_t> boxes;
     std::uint64_t key = ~0ull;
+    std::uint32_t kinds = 0;
     int minx = 1 << 30, miny = 1 << 30, maxx = -1, maxy = -1;
     std::uint32_t fbp = 0, fbw = 0, fpsm = 0, zbp = 0, zpsm = 0;
     bool zte = false, zwrite = false;
+    bool fog_modulate = false;
     std::uint32_t texflushes = 0;
     int rx0 = 0, ry0 = 0, rx1 = -2, ry1 = -2;
     Range fb_range, z_range;
 } g_batch;
 
 struct SetupCache {
+    std::uint32_t batch_index = ~0u;
     std::uint32_t generation = ~0u, clut = ~0u;
     std::uint64_t attr = ~0ull;
     std::uint32_t setup[kSetupWords] = {};
     std::uint32_t flags = 0;
     std::uint64_t key = 0;
     Range tex;
+    bool fog_modulate = false;
 } g_setup_cache;
 
 struct PreOp {
@@ -277,7 +286,7 @@ bool uploads_overlap(const PreOp &a, const PreOp &b) {
 std::vector<PreOp> g_pre;
 std::vector<Range> g_batch_reads;
 
-int g_tile_size = 16, g_tiles_per_row = 128;
+int g_tile_size = 16, g_dense_tile_size = 0;
 std::vector<std::uint32_t> g_tile_count(128 * 128), g_tile_fill(128 * 128);
 std::vector<std::uint32_t> g_touched;
 
@@ -469,10 +478,96 @@ struct Span {
 std::vector<Span> g_spans;
 std::vector<std::uint32_t> g_span_start;
 
-void add_spans(const std::uint32_t *rec, std::uint32_t lo, std::uint32_t hi) {
+bool tiny_triangle_covered(const std::uint32_t *rec, int x0, int y0, int x1, int y1) {
+    const float ax = u2f(rec[4]), ay = u2f(rec[5]), bx = u2f(rec[6]), by = u2f(rec[7]);
+    const float cx = u2f(rec[8]), cy = u2f(rec[9]);
+    // A scissor can shrink a large triangle to one pixel. Only test edges
+    // when the original 12.4 coordinates give exact products in float.
+    if (std::max({ax, bx, cx}) - std::min({ax, bx, cx}) > 32.0f ||
+        std::max({ay, by, cy}) - std::min({ay, by, cy}) > 32.0f) return true;
+    const float sign = u2f(rec[10]) > 0.0f ? 1.0f : -1.0f;
+    const auto inside = [&](float from_x, float from_y, float to_x, float to_y, int x, int y, unsigned bit) {
+        const float edge = ((from_x - x) * (to_y - y) - (to_x - x) * (from_y - y)) * sign;
+        return edge > 0.0f || (edge == 0.0f && (rec[27] & bit));
+    };
+    for (int y = y0; y <= y1; ++y)
+        for (int x = x0; x <= x1; ++x)
+            if (inside(bx, by, cx, cy, x, y, 1u) && inside(cx, cy, ax, ay, x, y, 2u) &&
+                inside(ax, ay, bx, by, x, y, 4u)) return true;
+    return false;
+}
+
+// Enumerate native GS sample positions for small triangles. The 32-pixel
+// vertex extent keeps the shader's 12.4 edge products exactly representable.
+bool add_pixel_spans(const std::uint32_t *rec, int x0, int y0, int x1, int y1) {
+    int vx[3], vy[3];
+    for (int i = 0; i < 3; ++i) {
+        vx[i] = static_cast<int>(u2f(rec[4 + 2 * i]) * 16);
+        vy[i] = static_cast<int>(u2f(rec[5 + 2 * i]) * 16);
+    }
+    if (std::max({vx[0], vx[1], vx[2]}) - std::min({vx[0], vx[1], vx[2]}) > 512 ||
+        std::max({vy[0], vy[1], vy[2]}) - std::min({vy[0], vy[1], vy[2]}) > 512) return false;
+
+    const int winding = u2f(rec[10]) > 0.0f ? 1 : -1;
+    int row_start[3], step_x[3], step_y[3];
+    for (int edge = 0; edge < 3; ++edge) {
+        const int from = (edge + 1) % 3, to = (edge + 2) % 3;
+        const int gx = (vy[from] - vy[to]) * winding;
+        const int gy = (vx[to] - vx[from]) * winding;
+        const bool inclusive = (rec[27] & (1u << edge)) != 0;
+        row_start[edge] = gx * (16 * x0 - vx[from]) + gy * (16 * y0 - vy[from]) - !inclusive;
+        step_x[edge] = gx * 16;
+        step_y[edge] = gy * 16;
+    }
+    for (int y = y0; y <= y1; ++y) {
+        int a = row_start[0], b = row_start[1], c = row_start[2];
+        int left = x1 + 1, right = x0 - 1;
+        for (int x = x0; x <= x1; ++x) {
+            if ((a | b | c) >= 0) {
+                left = std::min(left, x);
+                right = x;
+            }
+            a += step_x[0];
+            b += step_x[1];
+            c += step_x[2];
+        }
+        if (left <= right) {
+            g_spans.push_back({static_cast<std::int16_t>(y), static_cast<std::int16_t>(left),
+                               static_cast<std::int16_t>(right)});
+        }
+        for (int edge = 0; edge < 3; ++edge) row_start[edge] += step_y[edge];
+    }
+    return true;
+}
+
+void add_spans(const std::uint32_t *rec, std::uint32_t lo, std::uint32_t hi, int tile_size) {
     const int sc = static_cast<int>(g_scale);
-    const int tx0 = static_cast<int>(lo & 0xFFFFu) * sc / g_tile_size, ty0 = static_cast<int>(lo >> 16) * sc / g_tile_size;
-    const int tx1 = (static_cast<int>(hi & 0xFFFFu) * sc + sc - 1) / g_tile_size, ty1 = (static_cast<int>(hi >> 16) * sc + sc - 1) / g_tile_size;
+    // Skip empty tile entries only. Batch history also controls texture decoding
+    // and framebuffer feedback, even when a triangle has no covered samples.
+    if (sc == 1 && rec[1] == 0) {
+        const int x0 = lo & 0xFFFFu, y0 = lo >> 16, x1 = hi & 0xFFFFu, y1 = hi >> 16;
+        if (tile_size == 1 && x1 - x0 < 16 && y1 - y0 < 16 && add_pixel_spans(rec, x0, y0, x1, y1)) return;
+        // Small triangles can straddle a tile boundary while touching
+        // samples on only one side. Test each clipped tile independently.
+        static const bool clipped_tiles = !std::getenv("PS2_COARSE_SMALL_TILES");
+        if (clipped_tiles && tile_size > 1 && x1 - x0 < 4 && y1 - y0 < 4) {
+            for (int ty = y0 / tile_size; ty <= y1 / tile_size; ++ty) {
+                const int top = std::max(y0, ty * tile_size);
+                const int bottom = std::min(y1, (ty + 1) * tile_size - 1);
+                for (int tx = x0 / tile_size; tx <= x1 / tile_size; ++tx) {
+                    const int left = std::max(x0, tx * tile_size);
+                    const int right = std::min(x1, (tx + 1) * tile_size - 1);
+                    if (tiny_triangle_covered(rec, left, top, right, bottom))
+                        g_spans.push_back({static_cast<std::int16_t>(ty), static_cast<std::int16_t>(tx),
+                                           static_cast<std::int16_t>(tx)});
+                }
+            }
+            return;
+        }
+        if (x1 - x0 <= 1 && y1 - y0 <= 1 && !tiny_triangle_covered(rec, x0, y0, x1, y1)) return;
+    }
+    const int tx0 = static_cast<int>(lo & 0xFFFFu) * sc / tile_size, ty0 = static_cast<int>(lo >> 16) * sc / tile_size;
+    const int tx1 = (static_cast<int>(hi & 0xFFFFu) * sc + sc - 1) / tile_size, ty1 = (static_cast<int>(hi >> 16) * sc + sc - 1) / tile_size;
     const auto whole = [&] {
         for (int ty = ty0; ty <= ty1; ++ty) g_spans.push_back({static_cast<std::int16_t>(ty), static_cast<std::int16_t>(tx0), static_cast<std::int16_t>(tx1)});
     };
@@ -496,7 +591,7 @@ void add_spans(const std::uint32_t *rec, std::uint32_t lo, std::uint32_t hi) {
         m[e] = kind[e] ? -cb / ca : cb;
         q[e] = kind[e] ? -cc / ca : cc;
     }
-    const double span = static_cast<double>(g_tile_size) / sc;
+    const double span = static_cast<double>(tile_size) / sc;
     for (int ty = ty0; ty <= ty1; ++ty) {
         const double y0 = ty * span - 1.0, y1 = (ty + 1) * span + 1.0;
         double left = -1e30, right = 1e30;
@@ -594,6 +689,7 @@ struct Replacement {
     std::uint32_t first_two_match_rows = 0;
     unsigned field_levels = 0, mip_level = 0;
     bool uniform_detail = false;
+    unsigned registry_mips = 0;
 };
 
 Replacement uniform_detail_for(const std::uint32_t *setup, bool mipmapped) {
@@ -741,7 +837,7 @@ void plan_decodes(std::uint32_t prims) {
         }
         if (has_candidates) {
             for (std::uint32_t i = 0; i < prims; ++i) {
-                const auto *rec = b.prims.data() + i * kPrimWords;
+                const auto *rec = b.prims[i].data();
                 auto &lod = g_uniform_lod[rec[0]];
                 if (lod == UniformLod::distant &&
                     possibly_samples_base_mip(rec, b.setups.data() + rec[0] * kSetupWords))
@@ -754,10 +850,10 @@ void plan_decodes(std::uint32_t prims) {
         // setup covers few pixels. Use the clipped boxes as an upper bound.
         g_decode_coverage.assign(setups, 0);
         for (std::uint32_t i = 0; i < prims; ++i) {
-            const auto lo = b.boxes[2 * i], hi = b.boxes[2 * i + 1];
+            const auto lo = b.prims[i][2], hi = b.prims[i][3];
             const auto width = (hi & 0xffffu) - (lo & 0xffffu) + 1;
             const auto height = (hi >> 16u) - (lo >> 16u) + 1;
-            g_decode_coverage[b.prims[i * kPrimWords]] += static_cast<std::uint64_t>(width) * height;
+            g_decode_coverage[b.prims[i][0]] += static_cast<std::uint64_t>(width) * height;
         }
     }
     static const int kKey[] = {12, 13, 14, 15, 16, 17, 20, 22};
@@ -778,11 +874,17 @@ void plan_decodes(std::uint32_t prims) {
             auto replacement = ((w[7] >> 24) & 10u) == 0 ? replacement_for(w[14], w[15], mipmapped) : Replacement{};
             if (!replacement.source && g_uniform_offset) replacement = uniform_detail_for(w, mipmapped);
             const auto tw = w[15] & 255u, th = w[15] >> 8;
-            if (!replacement.source && g_mark_groups && tw < kMarkSizeCount && th < kMarkSizeCount) {
-                const auto levels = mipmapped ? std::min({3u, mipmap::maximum(w[31]) + 1u, tw + 1u, th + 1u}) : 1u;
-                for (unsigned level = 0; level < levels; ++level) {
-                    if (team_art_size(w[14], tw - level, th - level))
-                        replacement = {1, 1u << tw, 1u << th, 2, 0, 0, 0, mipmapped ? level + 1u : 0u};
+            if (!replacement.source && team_art_size(w[14], tw, th)) {
+                replacement = {1, 1u << tw, 1u << th, 2};
+                if (mipmapped) {
+                    // Sampling lower replacement levels requires a verified base.
+                    const auto levels = std::min({3u, mipmap::maximum(w[31]) + 1u, tw + 1u, th + 1u});
+                    for (unsigned level = 0; level < levels; ++level) {
+                        if (team_art_size(w[14], tw - level, th - level)) {
+                            replacement.registry_mips |= 1u << level;
+                            replacement.field_levels = level + 1u;
+                        }
+                    }
                 }
             }
             if (replacement.source) {
@@ -805,7 +907,8 @@ void plan_decodes(std::uint32_t prims) {
                         g_decodes.push_back({i, offset, 0, replacement});
                         g_decoded_used += 3 * levels;
                         if (replacement.field_levels) {
-                            g_field_match_jobs += levels;
+                            g_field_match_jobs += replacement.registry_mips ? 1u : levels;
+                            if (replacement.registry_mips) continue;
                             for (unsigned level = 1; level < levels; ++level) {
                                 replacement.source += replacement.width * replacement.height * 5u;
                                 replacement.width >>= 1;
@@ -866,7 +969,7 @@ void emit_decodes(const Batch &b, std::uint32_t setup_offset) {
             const bool team_art = std::has_single_bit(r.width) && std::has_single_bit(r.height) &&
                 team_art_size(psm, std::countr_zero(r.width), std::countr_zero(r.height));
             matches.push_back({at, d.offset, r.count, r.source, r.width, r.height,
-                               (team_art ? 0x10000u : 0u) | r.scale | (r.field_levels << 8u) | (r.mip_level << 12u) | (r.uniform_detail ? 0x8000u : 0u),
+                               (r.registry_mips << 17u) | (team_art ? 0x10000u : 0u) | r.scale | (r.field_levels << 8u) | (r.mip_level << 12u) | (r.uniform_detail ? 0x8000u : 0u),
                                r.last_match_rows, r.first_two_match_rows});
         }
     }
@@ -915,7 +1018,7 @@ std::uint32_t snapshot_batch(std::uint32_t prims, std::uint32_t &lo, std::uint32
     bool rect = fx1 < per_row;
     Range shared;
     for (std::uint32_t i = 0; i < prims; ++i) {
-        const std::uint32_t *rec = b.prims.data() + i * kPrimWords;
+        const std::uint32_t *rec = b.prims[i].data();
         const std::uint32_t *setup = b.setups.data() + rec[0] * kSetupWords;
         if (!(setup[0] & 2u) || reads_own_word(rec, setup)) continue;
         int u0, v0, u1, v1;
@@ -971,8 +1074,8 @@ void note_raster(std::uint32_t prims, std::uint32_t tiles, std::uint32_t entries
     const Batch &b = g_batch;
     const std::uint32_t *first = b.setups.data();
     std::uint32_t textured = 0;
-    for (std::uint32_t i = 0; i < prims; ++i) textured += (b.setups[b.prims[i * kPrimWords] * kSetupWords] & 2u) ? 1u : 0u;
-    g_command_info.push_back({g_commands.size(), {prims, tiles, entries, snapshot, b.prims[1], first[3] | (first[14] << 8) | (first[6] << 16), first[0], textured}});
+    for (std::uint32_t i = 0; i < prims; ++i) textured += (b.setups[b.prims[i][0] * kSetupWords] & 2u) ? 1u : 0u;
+    g_command_info.push_back({g_commands.size(), {prims, tiles, entries, snapshot, b.prims.front()[1], first[3] | (first[14] << 8) | (first[6] << 16), first[0], textured}});
 }
 
 void flush_batch() {
@@ -981,72 +1084,115 @@ void flush_batch() {
         b.key = ~0ull;
         return;
     }
-    const std::uint32_t prims = static_cast<std::uint32_t>(b.prims.size() / kPrimWords);
+    const std::uint32_t prims = static_cast<std::uint32_t>(b.prims.size());
+    // Compact player geometry can put hundreds of triangles in one ordinary tile.
+    // Use more workgroups for those batches while preserving each sample's draw order.
+    const bool dense = g_dense_tile_size && b.kinds == 1u && b.fpsm == PSMCT32 && b.zpsm == PSMZ16S &&
+        prims >= 512 && (b.maxx - b.minx + 1) * (b.maxy - b.miny + 1) <= 32768;
+    const int tile_size = dense ? g_dense_tile_size : g_tile_size;
+    // The scissor-clipped batch bounds enclose every span. Index the CPU scratch
+    // arrays relative to this rectangle, then restore GS tile coordinates on upload.
+    const int scale = static_cast<int>(g_scale);
+    const int first_x = b.minx * scale / tile_size, first_y = b.miny * scale / tile_size;
+    const int columns = ((b.maxx + 1) * scale - 1) / tile_size - first_x + 1;
+    const int rows = ((b.maxy + 1) * scale - 1) / tile_size - first_y + 1;
+    const auto cells = static_cast<std::size_t>(rows) * columns;
+    if (cells > g_tile_count.size()) {
+        g_tile_count.resize(cells);
+        g_tile_fill.resize(cells);
+    }
+    const int origin = first_y * columns + first_x;
     g_touched.clear();
     g_spans.clear();
     g_span_start.resize(prims + 1);
-    std::uint32_t kinds = 0;
+    std::uint32_t empty_count = 0;
     for (std::uint32_t i = 0; i < prims; ++i) {
-        const std::uint32_t *primitive = b.prims.data() + i * kPrimWords;
-        kinds |= 1u << primitive[1];
+        const std::uint32_t *primitive = b.prims[i].data();
         g_span_start[i] = static_cast<std::uint32_t>(g_spans.size());
-        add_spans(primitive, b.boxes[i * 2], b.boxes[i * 2 + 1]);
+        add_spans(primitive, primitive[2], primitive[3], tile_size);
+        if (g_span_start[i] == g_spans.size()) ++empty_count;
         for (std::size_t k = g_span_start[i]; k < g_spans.size(); ++k) {
             const Span &sp = g_spans[k];
-            std::uint32_t t = static_cast<std::uint32_t>(sp.ty * g_tiles_per_row + sp.tx0);
+            std::uint32_t t = static_cast<std::uint32_t>(sp.ty * columns + sp.tx0 - origin);
             for (int tx = sp.tx0; tx <= sp.tx1; ++tx, ++t)
                 if (!g_tile_count[t]++) g_touched.push_back(t);
         }
     }
     g_span_start[prims] = static_cast<std::uint32_t>(g_spans.size());
     plan_decodes(prims);
-    const std::uint32_t prim_offset = arena_append(b.prims.data(), b.prims.size() * 4);
+    // Decode and feedback planning still see the complete draw history. Only
+    // records referenced by raster tiles need a slot in the GPU upload.
+    static const bool compact_upload = !std::getenv("PS2_FULL_PRIM_UPLOAD");
+    const bool compact = compact_upload && prims >= 512 && empty_count >= prims / 8;
+    const auto prim_offset = static_cast<std::uint32_t>(g_arena.size());
+    if (compact) {
+        if (g_profile_out && frame_count() >= g_profile_from && frame_count() < g_profile_to)
+            std::fprintf(stderr, "[compact-upload] %u/%u records omitted\n", empty_count, prims);
+        auto *destination = g_arena.grow((prims - empty_count) * kPrimWords + 1);
+        for (std::uint32_t i = 0; i < prims;) {
+            while (i < prims && g_span_start[i] == g_span_start[i + 1]) ++i;
+            const auto start = i;
+            while (i < prims && g_span_start[i] != g_span_start[i + 1]) ++i;
+            const auto words = (i - start) * kPrimWords;
+            if (words) {
+                std::memcpy(destination, b.prims.data() + start, words * 4);
+                destination += words;
+            }
+        }
+        *destination = 0;
+    } else {
+        arena_append(b.prims.data(), b.prims.size() * sizeof(PrimitiveRecord));
+    }
     const std::uint32_t setup_offset = arena_append(b.setups.data(), b.setups.size() * 4);
     emit_decodes(b, setup_offset);
-    std::uint32_t total = 0;
-    for (std::uint32_t t : g_touched) total += g_tile_count[t];
     const std::uint32_t tiles = static_cast<std::uint32_t>(g_touched.size());
     const std::uint32_t tile_offset = static_cast<std::uint32_t>(g_arena.size());
     const std::uint32_t list_offset = tile_offset + tiles * 2 + 2;
-    const std::uint32_t list_words = (total + 1) / 2;
-    std::uint32_t *grown = g_arena.grow(tiles * 2 + 2 + list_words);
-    if (list_words) grown[tiles * 2 + 2 + list_words - 1] = 0;
-    std::uint32_t cursor = 0;
+    std::uint32_t *headers = g_arena.grow(tiles * 2 + 2);
+    std::uint32_t total = 0;
     for (std::uint32_t i = 0; i < tiles; ++i) {
         const std::uint32_t t = g_touched[i];
-        grown[i * 2] = (t % static_cast<std::uint32_t>(g_tiles_per_row)) | ((t / static_cast<std::uint32_t>(g_tiles_per_row)) << 16);
-        grown[i * 2 + 1] = cursor;
-        g_tile_fill[t] = cursor;
-        cursor += g_tile_count[t];
+        const std::uint32_t tx = first_x + t % columns, ty = first_y + t / columns;
+        headers[i * 2] = tx | (ty << 16);
+        headers[i * 2 + 1] = total;
+        g_tile_fill[t] = total;
+        total += g_tile_count[t];
+        g_tile_count[t] = 0;
     }
-    grown[tiles * 2] = 0;
-    grown[tiles * 2 + 1] = cursor;
-    auto *halves = reinterpret_cast<unsigned char *>(grown + tiles * 2 + 2);
+    headers[tiles * 2] = 0;
+    headers[tiles * 2 + 1] = total;
+    const std::uint32_t list_words = (total + 1) / 2;
+    auto *list = g_arena.grow(list_words);
+    if (total & 1u) list[list_words - 1] = 0;
+    auto *halves = reinterpret_cast<unsigned char *>(list);
+    std::uint32_t live_index = 0;
     for (std::uint32_t i = 0; i < prims; ++i) {
-        const auto index = static_cast<std::uint16_t>(i);
+        if (g_span_start[i] == g_span_start[i + 1]) continue;
+        const auto index = static_cast<std::uint16_t>(compact ? live_index++ : i);
         for (std::uint32_t k = g_span_start[i]; k < g_span_start[i + 1]; ++k) {
             const Span &sp = g_spans[k];
-            std::uint32_t t = static_cast<std::uint32_t>(sp.ty * g_tiles_per_row + sp.tx0);
+            std::uint32_t t = static_cast<std::uint32_t>(sp.ty * columns + sp.tx0 - origin);
             for (int tx = sp.tx0; tx <= sp.tx1; ++tx, ++t) std::memcpy(halves + 2u * g_tile_fill[t]++, &index, 2);
         }
     }
-    for (std::uint32_t t : g_touched) g_tile_count[t] = 0;
     std::uint32_t snapshot_lo, snapshot_hi, snapshot_stride, snapshot_run;
     const std::uint32_t snapshot = snapshot_batch(prims, snapshot_lo, snapshot_hi, snapshot_stride, snapshot_run);
     const std::uint32_t param = push_params({tile_offset, prim_offset, setup_offset, tiles, list_offset, snapshot_lo, snapshot_hi, snapshot_stride, snapshot_run});
     note_raster(prims, tiles, total, snapshot);
     // Specialize whole batches without splitting mixed batches or changing draw order.
-    Pipeline pipeline = kinds == 1u ? kRasterTriangles : kinds == 2u ? kRasterSprites : kRaster;
+    Pipeline pipeline = b.kinds == 1u ? kRasterTriangles : b.kinds == 2u ? kRasterSprites : kRaster;
     if (b.fpsm == PSMCT32 && b.zpsm == PSMZ16S) {
         if (pipeline == kRaster) pipeline = kRasterCt32Z16s;
-        if (pipeline == kRasterTriangles) pipeline = kRasterTrianglesCt32Z16s;
+        if (pipeline == kRasterTriangles) {
+            pipeline = g_raster_fog_modulate && b.fog_modulate ? kRasterFogModulateTriangles : kRasterTrianglesCt32Z16s;
+        }
     }
+    if (dense) pipeline = kDenseTriangles;
     g_commands.push_back({pipeline, std::min(tiles, 1024u), (tiles + 1023) / 1024, param});
     mark_rendered(pages(b.fbp, b.fbw, b.fpsm, b.minx, b.miny, b.maxx, b.maxy));
     if (b.zwrite) mark_rendered(pages(b.zbp, b.fbw, b.zpsm, b.minx, b.miny, b.maxx, b.maxy));
     b.prims.clear();
     b.setups.clear();
-    b.boxes.clear();
     g_batch_reads.clear();
     b.key = ~0ull;
     b.minx = b.miny = 1 << 30;
@@ -1099,6 +1245,8 @@ void emit_pre() {
                 total += g_pre[k].rec[7];
             }
         }
+        // Consecutive CLUT jobs form a chain: each job reads the previous
+        // destination slot. The shader carries those entries in its lanes.
         if (clut) g_commands.push_back({kLoadClut, 1, 1, push_params({offset, count})});
         else dispatch_linear(kUpload, total, push_params({offset, count, total}));
         i = j;
@@ -1321,7 +1469,6 @@ void profile_submit() {
     g_clut_loads = 0;
 }
 
-// Browsers copy writes above about 1 MiB through a slower path, so large uploads go in pieces.
 void submit(WGPUTextureView present_view, WGPURenderPipeline present_pipeline) {
     if (g_commands.empty() && !present_view) return;
     if (g_profile_out && g_timestamps && frame_count() >= g_profile_from && frame_count() < g_profile_to) {
@@ -1562,10 +1709,10 @@ bool shares_frame(const std::uint32_t *setup, const Batch &b) {
 
 bool drawn_under(const Batch &b, const int rect[4]) {
     const auto hits = [&](int x0, int y0, int x1, int y1) { return rect[0] <= x1 && x0 <= rect[2] && rect[1] <= y1 && y0 <= rect[3]; };
-    const std::size_t prims = b.boxes.size() / 2;
+    const std::size_t prims = b.prims.size();
     if (prims > 64) return hits(b.minx, b.miny, b.maxx, b.maxy);
     for (std::size_t i = 0; i < prims; ++i) {
-        const std::uint32_t lo = b.boxes[i * 2], hi = b.boxes[i * 2 + 1];
+        const std::uint32_t lo = b.prims[i][2], hi = b.prims[i][3];
         if (hits(static_cast<int>(lo & 0xFFFFu), static_cast<int>(lo >> 16), static_cast<int>(hi & 0xFFFFu), static_cast<int>(hi >> 16))) return true;
     }
     return false;
@@ -1665,9 +1812,14 @@ bool init(Mode m) {
     if (const char *tile = std::getenv("PS2_RASTER_TILE")) {
         if (std::strcmp(tile, "8") == 0) g_tile_size = 8;
     }
-    g_tiles_per_row = (2048 * static_cast<int>(g_scale) + g_tile_size - 1) / g_tile_size;
-    g_tile_count.assign(static_cast<std::size_t>(g_tiles_per_row) * g_tiles_per_row, 0);
-    g_tile_fill.assign(static_cast<std::size_t>(g_tiles_per_row) * g_tiles_per_row, 0);
+    const char *dense_tile = std::getenv("PS2_DENSE_TILE");
+    g_dense_tile_size = 0;
+    if (g_scale == 1) {
+        if (!dense_tile && !std::getenv("PS2_RASTER_TILE")) g_dense_tile_size = 1;
+        if (dense_tile && std::strcmp(dense_tile, "1") == 0) g_dense_tile_size = 1;
+        if (dense_tile && std::strcmp(dense_tile, "2") == 0) g_dense_tile_size = 2;
+        if (dense_tile && std::strcmp(dense_tile, "4") == 0) g_dense_tile_size = 4;
+    }
     g_field_words = (1u << 19) * g_scale * g_scale;
     g_vram = make_buffer(static_cast<std::uint64_t>(kMemorySize) * g_scale * g_scale, WGPUBufferUsage_Storage | WGPUBufferUsage_CopySrc | WGPUBufferUsage_CopyDst);
     std::vector<std::uint32_t> tables;
@@ -1693,6 +1845,8 @@ bool init(Mode m) {
                 const std::uint64_t words = static_cast<std::uint64_t>(header[2]) + header[3];
                 if (words <= (128u << 18) && (tables.size() + words + 2) * 4 <= supported.maxStorageBufferBindingSize) {
                     const auto start = tables.size();
+                    // Include the two lookup words appended before the GPU upload.
+                    tables.reserve(start + words + 2);
                     tables.insert(tables.end(), std::begin(header), std::end(header));
                     tables.resize(start + words);
                     if (std::fread(tables.data() + start + 4, 4, words - 4, file) == words - 4 &&
@@ -1927,29 +2081,40 @@ bool init(Mode m) {
     WGPUShaderModuleDescriptor md = WGPU_SHADER_MODULE_DESCRIPTOR_INIT;
     md.nextInChain = &source.chain;
     WGPUShaderModule module = wgpuDeviceCreateShaderModule(g_device, &md);
+    if (const char *specialized = std::getenv("PS2_RASTER_FOG_MODULATE")) g_raster_fog_modulate = std::strcmp(specialized, "1") == 0;
+    const char *hash = std::getenv("PS2_PARALLEL_TEXTURE_HASH");
+    const bool parallel_hash = hash && std::strcmp(hash, "1") == 0;
     for (int i = 0; i < kPipelines; ++i) {
         if (i == kMatchReplacement && !g_chalkboard && !g_brand_offset && !g_uniform_offset && !g_mark_groups) continue;
+        if (i == kDenseTriangles && !g_dense_tile_size) continue;
+        if (i == kRasterFogModulateTriangles && !g_raster_fog_modulate) continue;
         WGPUComputePipelineDescriptor cd = WGPU_COMPUTE_PIPELINE_DESCRIPTOR_INIT;
         cd.layout = g_pipeline_layout;
         cd.compute.module = module;
-        const bool triangles = i == kRasterTriangles || i == kRasterTrianglesCt32Z16s;
-        const bool ct32_z16s = i == kRasterCt32Z16s || i == kRasterTrianglesCt32Z16s;
+        const bool triangles = i == kRasterTriangles || i == kRasterTrianglesCt32Z16s || i == kRasterFogModulateTriangles || i == kDenseTriangles;
+        const bool ct32_z16s = i == kRasterCt32Z16s || i == kRasterTrianglesCt32Z16s || i == kRasterFogModulateTriangles || i == kDenseTriangles;
         const bool raster = i == kRaster || triangles || i == kRasterSprites || ct32_z16s;
         cd.compute.entryPoint = view(raster ? "raster" : kPipelineNames[i]);
-        WGPUConstantEntry constants[5] = {WGPU_CONSTANT_ENTRY_INIT, WGPU_CONSTANT_ENTRY_INIT,
+        WGPUConstantEntry constants[6] = {WGPU_CONSTANT_ENTRY_INIT, WGPU_CONSTANT_ENTRY_INIT,
                                           WGPU_CONSTANT_ENTRY_INIT, WGPU_CONSTANT_ENTRY_INIT,
-                                          WGPU_CONSTANT_ENTRY_INIT};
+                                          WGPU_CONSTANT_ENTRY_INIT, WGPU_CONSTANT_ENTRY_INIT};
         constants[0].key = view("SCALE");
         constants[0].value = static_cast<double>(g_scale);
         constants[1].key = view(raster ? "TILE_SIZE" : "DECODE_THREADS");
-        constants[1].value = raster ? g_tile_size : g_decode_threads;
+        constants[1].value = raster ? (i == kDenseTriangles ? g_dense_tile_size : g_tile_size) : g_decode_threads;
         constants[2].key = view("RASTER_KIND");
         constants[2].value = triangles ? 0 : i == kRasterSprites ? 1 : 4;
         constants[3].key = view("RASTER_CT32_Z16S");
         constants[3].value = ct32_z16s ? 1 : 0;
         constants[4].key = view("TILED_TEAM_ART");
         constants[4].value = tiled_team_art ? 1 : 0;
-        cd.compute.constantCount = raster ? 5 : i == kDecode || i == kMatchReplacement ? 2 : 1;
+        constants[5].key = view("RASTER_FOG_MODULATE");
+        constants[5].value = i == kRasterFogModulateTriangles ? 1 : 0;
+        if (i == kMatchReplacement) {
+            constants[2].key = view("TEAM_ART_PARALLEL_HASH");
+            constants[2].value = parallel_hash ? 1 : 0;
+        }
+        cd.compute.constantCount = raster ? 6 : i == kMatchReplacement ? 3 : i == kDecode ? 2 : 1;
         cd.compute.constants = constants;
         g_pipelines[i] = wgpuDeviceCreateComputePipeline(g_device, &cd);
         if (!g_pipelines[i]) return false;
@@ -1968,11 +2133,16 @@ void draw(const State &st, const Vertex *v, int count) {
     const Context &c = st.ctx[(attr >> 9) & 1u];
     SetupCache &cache = g_setup_cache;
     if (cache.generation != g_setup_generation || cache.attr != attr || cache.clut != g_clut_slot) {
+        cache.batch_index = ~0u;
         cache.generation = g_setup_generation;
         cache.attr = attr;
         cache.clut = g_clut_slot;
         const std::uint32_t *w = cache.setup;
         cache.flags = make_setup(st, attr, cache.setup);
+        // Both textured and untextured draws can share the specialized
+        // batch. Textured draws use MODULATE. All draws use fog with no DATE.
+        cache.fog_modulate = (attr & 0x20u) && !(c.test & 0x4000u) &&
+            (!(attr & 0x10u) || ((c.tex0 >> 35) & 3u) == 0);
         // The raster shader uses the first setup's target layouts for the
         // entire batch. A change to either base, pitch or format must flush it.
         cache.key = static_cast<std::uint64_t>(w[1]) | (static_cast<std::uint64_t>(w[2]) << 14) | (static_cast<std::uint64_t>(w[3]) << 20) |
@@ -1992,18 +2162,28 @@ void draw(const State &st, const Vertex *v, int count) {
     const float samples = static_cast<float>(g_scale);
     const auto first = [&](float lo) { return static_cast<int>(std::floor(std::ceil(lo * samples) / samples)); };
 
-    std::uint32_t rec[kPrimWords] = {};
+    PrimitiveRecord record{};
+    auto *rec = record.data();
     int minx, miny, maxx, maxy;
     switch (prim) {
     case 3: case 4: case 5: {
         if (count < 3) return;
+        // GS positions and offsets are unsigned 12.4 values. Find the
+        // clipped sample bounds before unpacking attributes for this triangle.
+        const auto first_pixel = [&](std::uint32_t raw, int offset) {
+            const int fixed = std::max(0, static_cast<int>(raw) - offset);
+            if (g_scale == 1) return (fixed + 15) >> 4;
+            const int scale = static_cast<int>(g_scale);
+            return ((fixed * scale + 15) >> 4) / scale;
+        };
+        minx = std::max(scax0, first_pixel(std::min({v[0].x, v[1].x, v[2].x}), ofx));
+        miny = std::max(scay0, first_pixel(std::min({v[0].y, v[1].y, v[2].y}), ofy));
+        maxx = std::min(scax1, (static_cast<int>(std::max({v[0].x, v[1].x, v[2].x})) - ofx - 1) >> 4);
+        maxy = std::min(scay1, (static_cast<int>(std::max({v[0].y, v[1].y, v[2].y})) - ofy - 1) >> 4);
+        if (minx > maxx || miny > maxy) return;
         const float x0 = sx(v[0]), y0 = sy(v[0]), x1 = sx(v[1]), y1 = sy(v[1]), x2 = sx(v[2]), y2 = sy(v[2]);
         const float area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
         if (area == 0.0f) return;
-        minx = std::max(scax0, first(std::min({x0, x1, x2})));
-        maxx = std::min(scax1, static_cast<int>(std::ceil(std::max({x0, x1, x2}))) - 1);
-        miny = std::max(scay0, first(std::min({y0, y1, y2})));
-        maxy = std::min(scay1, static_cast<int>(std::ceil(std::max({y0, y1, y2}))) - 1);
         rec[1] = 0;
         const float xy[6] = {x0, y0, x1, y1, x2, y2};
         for (int i = 0; i < 6; ++i) rec[4 + i] = f2u(xy[i]);
@@ -2100,6 +2280,7 @@ void draw(const State &st, const Vertex *v, int count) {
         }
     }
     if (b.prims.empty()) {
+        b.kinds = 0;
         b.texflushes = g_texflushes;
         b.key = key;
         b.fbp = setup[1];
@@ -2109,36 +2290,40 @@ void draw(const State &st, const Vertex *v, int count) {
         b.zpsm = setup[6];
         b.zte = false;
         b.zwrite = false;
+        b.fog_modulate = true;
         b.rx1 = -2;
     }
+    b.fog_modulate = b.fog_modulate && cache.fog_modulate;
     b.zte = b.zte || zte;
     b.zwrite = b.zwrite || (zte && !(flags & 32u));
-    const std::size_t setups = b.setups.size() / kSetupWords;
-    std::uint32_t setup_index;
-    if (setups && std::memcmp(b.setups.data() + (setups - 1) * kSetupWords, setup, kSetupWords * 4) == 0) {
-        setup_index = static_cast<std::uint32_t>(setups - 1);
-    } else {
-        setup_index = static_cast<std::uint32_t>(setups);
-        b.setups.insert(b.setups.end(), setup, setup + kSetupWords);
-    }
-    if (flags & 2u) {
-        if (g_batch_reads.empty() || g_batch_reads.back().lo != tex.lo || g_batch_reads.back().hi != tex.hi) {
-            bool known = false;
-            for (const Range &t : g_batch_reads) known = known || (t.lo <= tex.lo && tex.hi <= t.hi);
-            if (!known) g_batch_reads.push_back(tex);
+    // A rebuilt setup may compare equal to the previous one. Compare it once
+    // when it first reaches a batch, including after intervening clipped draws.
+    if (b.setups.empty() || cache.batch_index == ~0u) {
+        const auto setups = static_cast<std::uint32_t>(b.setups.size() / kSetupWords);
+        if (setups && std::memcmp(b.setups.data() + (setups - 1) * kSetupWords, setup, kSetupWords * 4) == 0) {
+            cache.batch_index = setups - 1;
+        } else {
+            cache.batch_index = setups;
+            b.setups.insert(b.setups.end(), setup, setup + kSetupWords);
+        }
+        if (flags & 2u) {
+            if (g_batch_reads.empty() || g_batch_reads.back().lo != tex.lo || g_batch_reads.back().hi != tex.hi) {
+                bool known = false;
+                for (const Range &t : g_batch_reads) known = known || (t.lo <= tex.lo && tex.hi <= t.hi);
+                if (!known) g_batch_reads.push_back(tex);
+            }
         }
     }
-    rec[0] = setup_index;
+    rec[0] = cache.batch_index;
     rec[2] = static_cast<std::uint32_t>(minx) | (static_cast<std::uint32_t>(miny) << 16);
     rec[3] = static_cast<std::uint32_t>(maxx) | (static_cast<std::uint32_t>(maxy) << 16);
-    b.prims.insert(b.prims.end(), rec, rec + kPrimWords);
-    b.boxes.push_back(rec[2]);
-    b.boxes.push_back(rec[3]);
+    b.kinds |= 1u << rec[1];
+    b.prims.push_back(record);
     b.minx = std::min(b.minx, minx);
     b.miny = std::min(b.miny, miny);
     b.maxx = std::max(b.maxx, maxx);
     b.maxy = std::max(b.maxy, maxy);
-    if (b.prims.size() >= kPrimWords * 65536) emit_all();
+    if (b.prims.size() >= 65536) emit_all();
 }
 
 void image_begin(const State &s) {

@@ -120,6 +120,7 @@ void vblank_edge(bool start);
 void install_sif();
 void install_cdvdfsv();
 void install_cdvd();
+bool read_disc_job(const Job &job, std::vector<std::uint8_t> &data);
 void install_io();
 
 void trace_hle(const char *library, const char *function, const Cpu &c);

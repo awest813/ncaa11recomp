@@ -171,6 +171,30 @@ private:
 
     bool in_unit(std::uint32_t a) const { return a >= base_ && a < base_ + layout_.size(); }
 
+    // Only a game-declared RAM word can be batched. Preserve one full
+    // iteration for its delay slot, timeout and original preemption check.
+    void batch_ram_poll(const Insn &load, std::uint32_t ram_word) {
+        const auto a = load.pc;
+        if (load.op != Lw || !in_unit(a + 16) || !labels_.contains(a)) return;
+        for (auto pc = a; pc <= a + 16; pc += 4)
+            if (!p_.is_code(pc) || link_at(pc) || options_.probes.contains(pc)) return;
+        const auto match = at(a + 4), dec = at(a + 8), back = at(a + 12);
+        const auto count = dec.rt();
+        if (match.op != Beq || match.rs() != load.rt() || match.branch_target() != a + 20 ||
+            dec.op != Addiu || dec.rs() != count || dec.simm() != -1 ||
+            back.op != Bne || back.rs() != count || back.rt() || back.branch_target() != a ||
+            at(a + 16).word || !count || !load.rt() || count == load.rs() || count == load.rt() ||
+            count == match.rt() || load.rt() == load.rs() || load.rt() == match.rt()) return;
+        line(std::format("if (c.budget >= 5 && {} == {} && {} != {}) {{", address(load), hex(ram_word),
+                         d(load.rt()), d(match.rt())));
+        line("    const auto affordable = static_cast<unsigned>(c.budget) / 5u;");
+        line(std::format("    const auto remaining = {} - 1u;", w(count)));
+        line("    const auto skip = affordable < remaining ? affordable : remaining;");
+        line(std::format("    set32({}, {} - skip);", reg(count), w(count)));
+        line("    c.budget -= static_cast<int>(5u * skip);");
+        line("}");
+    }
+
     void write_unit(std::uint32_t u) {
         base_ = layout_.base_of(u);
         labels_.clear();
@@ -224,6 +248,10 @@ private:
             const Flow fl = flow(i.op);
             if (fl == Flow::None) {
                 simple(i);
+                if (prefix_.empty() && !options_.ram_polls.empty()) {
+                    const auto poll = options_.ram_polls.find(a);
+                    if (poll != options_.ram_polls.end()) batch_ram_poll(i, poll->second);
+                }
                 ++pending_;
                 falls = true;
             } else if (i.op == Eret) {

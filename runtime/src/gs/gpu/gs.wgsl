@@ -359,44 +359,48 @@ fn copy_write(@builtin(global_invocation_id) gid: vec3<u32>) {
     write_sample(prm(2u), prm(0u), prm(1u), (prm(3u) + x) & 0x7FFu, (prm(4u) + y) & 0x7FFu, k, scratch[(sy * w + sx) * n + k]);
 }
 
+fn palette_entry(r: u32, slot: u32, previous: u32) -> u32 {
+    let cbp = data[r + 2u];
+    let cpsm = data[r + 3u];
+    let csm = data[r + 4u];
+    let csa = data[r + 5u];
+    let eight = data[r + 6u] != 0u;
+    let bank = clut_bank(cpsm, csa);
+    if (csm != 0u) {
+        let index = select(slot - bank, (slot - csa * 16u) & 511u, eight);
+        if (index < select(16u, 256u, eight)) {
+            return read_pixel(cpsm, cbp, data[r + 7u], data[r + 8u] * 16u + index, data[r + 9u]);
+        }
+    } else if (eight) {
+        let first = select(0u, bank, cpsm == PSMCT32);
+        if (slot >= first && slot < 256u) {
+            let j = (slot & ~0x18u) | ((slot & 0x08u) << 1u) | ((slot & 0x10u) >> 1u);
+            return read_pixel(cpsm, cbp, 1u, j & 15u, j >> 4u);
+        }
+    } else {
+        let index = slot - bank;
+        if (index < 16u) {
+            return read_pixel(cpsm, cbp, 1u, index & 7u, index >> 3u);
+        }
+    }
+    return previous;
+}
+
 @compute @workgroup_size(256)
 fn load_clut(@builtin(local_invocation_index) k: u32) {
-    let count = prm(1u);
-    for (var n = 0u; n < count; n = n + 1u) {
-        let r = prm(0u) + n * 12u;
-        let src = data[r] * CLUT_ENTRIES;
+    let base = prm(0u);
+    let src = data[base] * CLUT_ENTRIES;
+    var low = clut[src + k];
+    var high = clut[src + k + 256u];
+    // Each job in the group starts with the preceding job's palette. A lane
+    // owns the same two entries throughout, including entries a load preserves.
+    for (var n = 0u; n < prm(1u); n += 1u) {
+        let r = base + n * 12u;
         let dst = data[r + 1u] * CLUT_ENTRIES;
-        clut[dst + k] = clut[src + k];
-        clut[dst + k + 256u] = clut[src + k + 256u];
-        storageBarrier();
-        let cbp = data[r + 2u];
-        let cpsm = data[r + 3u];
-        let csm = data[r + 4u];
-        let csa = data[r + 5u];
-        let eight = data[r + 6u] != 0u;
-        let first = select(0u, clut_bank(cpsm, csa), eight && cpsm == PSMCT32 && csm == 0u);
-        var entries = 16u;
-        if (eight) {
-            entries = 256u;
-        }
-        if (k >= first && k < entries) {
-            if (csm != 0u) {
-                let slot = select(clut_bank(cpsm, csa) + k, (csa * 16u + k) & 511u, eight);
-                clut[dst + slot] = read_pixel(cpsm, cbp, data[r + 7u], data[r + 8u] * 16u + k, data[r + 9u]);
-            } else {
-                var x = k & 7u;
-                var y = k >> 3u;
-                var slot = clut_bank(cpsm, csa) + k;
-                if (eight) {
-                    let j = (k & ~0x18u) | ((k & 0x08u) << 1u) | ((k & 0x10u) >> 1u);
-                    x = j & 15u;
-                    y = j >> 4u;
-                    slot = k;
-                }
-                clut[dst + slot] = read_pixel(cpsm, cbp, 1u, x, y);
-            }
-        }
-        storageBarrier();
+        low = palette_entry(r, k, low);
+        high = palette_entry(r, k + 256u, high);
+        clut[dst + k] = low;
+        clut[dst + k + 256u] = high;
     }
 }
 
@@ -890,6 +894,7 @@ fn blend4(c00: u32, c10: u32, c01: u32, c11: u32, fx: u32, fy: u32) -> u32 {
 }
 
 override RASTER_CT32_Z16S: bool = false;
+override RASTER_FOG_MODULATE: bool = false;
 
 fn read_frame(s: Setup, l: Loc, k: u32) -> u32 {
     let raw = load_at(l, k);
@@ -979,7 +984,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
 
     var dst = 0u;
     var have_dst = false;
-    if (has(s, F_DATE)) {
+    if (!RASTER_FOG_MODULATE && has(s, F_DATE)) {
         dst = read_frame(s, fl, k);
         have_dst = true;
         if (((dst & 0x80000000u) != 0u) != has(s, F_DATM)) {
@@ -1025,7 +1030,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
         let tb = i32((t >> 16u) & 0xFFu);
         let ta = i32(t >> 24u);
         let tcc = has(s, F_TCC);
-        switch mode(s, 20u, 2u) {
+        switch select(mode(s, 20u, 2u), 0u, RASTER_FOG_MODULATE) {
             case 0u {
                 r = clamp255(modulate_color(tr, at.r));
                 g = clamp255(modulate_color(tg, at.g));
@@ -1060,7 +1065,7 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
             }
         }
     }
-    if (has(s, F_FGE)) {
+    if (RASTER_FOG_MODULATE || has(s, F_FGE)) {
         let f = i32(at.f * 128.0);
         let fr = i32(s.fogcol & 0xFFu);
         let fg = i32((s.fogcol >> 8u) & 0xFFu);
@@ -1245,7 +1250,43 @@ fn line_sample(start: f32, delta: f32, step: i32, count: i32, t: f32) -> i32 {
 
 override RASTER_KIND: u32 = 4u;
 
-fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
+struct TriangleCoverage {
+    edges: vec3<f32>,
+    weights: vec2<f32>,
+    inside: bool,
+}
+
+fn triangle_coverage(p: u32, px: f32, py: f32) -> TriangleCoverage {
+    let x0 = fat(p + 4u);
+    let y0 = fat(p + 5u);
+    let x1 = fat(p + 6u);
+    let y1 = fat(p + 7u);
+    let x2 = fat(p + 8u);
+    let y2 = fat(p + 9u);
+    let inv = fat(p + 10u);
+    let e0 = (x1 - px) * (y2 - py) - (x2 - px) * (y1 - py);
+    let e1 = (x2 - px) * (y0 - py) - (x0 - px) * (y2 - py);
+    let e2 = (x0 - px) * (y1 - py) - (x1 - px) * (y0 - py);
+    let w0 = e0 * inv;
+    let w1 = e1 * inv;
+    var coverage = vec3<f32>(w0, w1, e2 * inv);
+    if (SCALE == 3u) {
+        // Thirds cannot be represented exactly in GS pixel coordinates. Make
+        // edge ownership decisions on the 3× grid, where samples are integers.
+        let pos = round(vec2<f32>(px, py) * 3.0);
+        let a = vec2<f32>(x0, y0) * 3.0 - pos;
+        let b = vec2<f32>(x1, y1) * 3.0 - pos;
+        let c = vec2<f32>(x2, y2) * 3.0 - pos;
+        coverage = vec3<f32>(b.x * c.y - c.x * b.y, c.x * a.y - a.x * c.y, a.x * b.y - b.x * a.y) * inv;
+    }
+    let inclusive = data[p + 27u];
+    if (!edge_in(coverage.x, inclusive & 1u) || !edge_in(coverage.y, inclusive & 2u) || !edge_in(coverage.z, inclusive & 4u)) {
+        return TriangleCoverage(vec3<f32>(0.0), vec2<f32>(0.0), false);
+    }
+    return TriangleCoverage(vec3<f32>(e0, e1, e2), vec2<f32>(w0, w1), true);
+}
+
+fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32, prepared: TriangleCoverage) {
     var kind = RASTER_KIND;
     if (RASTER_KIND == 4u) {
         kind = data[p + 1u];
@@ -1253,23 +1294,18 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32) {
     var at: Attr;
     switch kind {
         case 0u {
-            let x0 = fat(p + 4u);
-            let y0 = fat(p + 5u);
-            let x1 = fat(p + 6u);
-            let y1 = fat(p + 7u);
-            let x2 = fat(p + 8u);
-            let y2 = fat(p + 9u);
-            let inv = fat(p + 10u);
-            let e0 = (x1 - px) * (y2 - py) - (x2 - px) * (y1 - py);
-            let e1 = (x2 - px) * (y0 - py) - (x0 - px) * (y2 - py);
-            let e2 = (x0 - px) * (y1 - py) - (x1 - px) * (y0 - py);
-            let w0 = e0 * inv;
-            let w1 = e1 * inv;
-            let c2 = e2 * inv;
-            let inclusive = data[p + 27u];
-            if (!edge_in(w0, inclusive & 1u) || !edge_in(w1, inclusive & 2u) || !edge_in(c2, inclusive & 4u)) {
-                return;
+            var coverage = prepared;
+            if (RASTER_KIND != 0u) {
+                coverage = triangle_coverage(p, px, py);
+                if (!coverage.inside) {
+                    return;
+                }
             }
+            let e0 = coverage.edges.x;
+            let e1 = coverage.edges.y;
+            let e2 = coverage.edges.z;
+            let w0 = coverage.weights.x;
+            let w1 = coverage.weights.y;
             let w2 = 1.0 - w0 - w1;
             let c = color3(vertex_attr(p, 0u), vertex_attr(p, 1u), vertex_attr(p, 2u), w0, w1, w2);
             let q0 = vertex_tex(p, 0u).z;
@@ -1408,50 +1444,77 @@ fn replacement_rows(mark: u32, candidates: u32, height: u32, last: u32, first_tw
     return height;
 }
 
-var<workgroup> mark_bucket: vec3<u32>;
-var<workgroup> mark_descriptor: vec3<u32>;
+var<workgroup> mark_descriptor: vec4<u32>;
 var<workgroup> mark_mismatch: atomic<u32>;
 var<workgroup> mark_verified: u32;
+var<workgroup> mark_probes: array<u32, 16>;
+override TEAM_ART_PARALLEL_HASH: bool = false;
+
+fn mark_probe(s: Setup, w: u32, h: u32, i: u32) -> u32 {
+    let x = ((i * 37u + 17u) % 61u + 1u) * w / 64u;
+    let y = ((i * 23u + 29u) % 59u + 2u) * h / 64u;
+    return convert(s, load_at(addr(s.tf, x, y), 0u));
+}
+
+fn next_mark(registry: u32, key: vec3<u32>, size: u32, groups: u32, start: u32) -> vec4<u32> {
+    for (var i = start; i < key.z; i++) {
+        let at = key.y + i * 6u;
+        if (tables[at] == key.x && tables[at + 1u] == size && (tables[at + 5u] & groups) != 0u) {
+            return vec4<u32>(registry + tables[at + 2u], registry + tables[at + 3u], tables[at + 4u], i + 1u);
+        }
+    }
+    return vec4<u32>(0u);
+}
 
 fn match_team_art(s: Setup, w: u32, h: u32, lane: u32) -> vec2<u32> {
     let end = arrayLength(&tables);
     let registry = tables[end - 1u];
+    let groups = tables[end - 2u];
+    let size = w | (h << 16u);
+    var key: vec3<u32>;
+    if (TEAM_ART_PARALLEL_HASH) {
+        if (lane < 16u) {
+            mark_probes[lane] = mark_probe(s, w, h, lane);
+        }
+        workgroupBarrier();
+    }
     if (lane == 0u) {
         var hash = w * 65536u + h;
         for (var i = 0u; i < 16u; i++) {
-            let x = ((i * 37u + 17u) % 61u + 1u) * w / 64u;
-            let y = ((i * 23u + 29u) % 59u + 2u) * h / 64u;
-            hash = (hash ^ convert(s, load_at(addr(s.tf,x,y),0u))) * 16777619u;
+            var color: u32;
+            if (TEAM_ART_PARALLEL_HASH) {
+                color = mark_probes[i];
+            } else {
+                color = mark_probe(s, w, h, i);
+            }
+            hash = (hash ^ color) * 16777619u;
         }
         let bucket = registry + 4u + 2u * (hash & 4095u);
-        mark_bucket = vec3<u32>(hash, registry + tables[bucket], tables[bucket + 1u]);
+        key = vec3<u32>(hash, registry + tables[bucket], tables[bucket + 1u]);
+        mark_descriptor = next_mark(registry, key, size, groups, 0u);
+        atomicStore(&mark_mismatch, 0u);
     }
-    let bucket = workgroupUniformLoad(&mark_bucket);
-    for (var i = 0u; i < bucket.z; i++) {
-        if (lane == 0u) {
-            let at = bucket.y + i * 6u;
-            mark_descriptor = vec3<u32>(0u);
-            if (tables[at] == bucket.x && tables[at + 1u] == (w | (h << 16u)) &&
-                (tables[at + 5u] & tables[end - 2u]) != 0u) {
-                mark_descriptor = vec3<u32>(registry + tables[at + 2u], registry + tables[at + 3u], tables[at + 4u]);
+    // Broadcast only a descriptor that needs full verification. Empty
+    // buckets and entries with the wrong hash, size or group need no vote.
+    var desc = workgroupUniformLoad(&mark_descriptor);
+    while (desc.x != 0u) {
+        for (var p = lane; p < w*h; p += DECODE_THREADS) {
+            let color = convert(s, load_at(addr(s.tf, p % w, p / w), 0u));
+            if (color != indexed_mark_color(desc.x, p)) {
+                atomicOr(&mark_mismatch, 1u);
+                break;
             }
+        }
+        workgroupBarrier();
+        if (lane == 0u) { mark_verified = 1u - atomicLoad(&mark_mismatch); }
+        if (workgroupUniformLoad(&mark_verified) != 0u) {
+            return vec2<u32>(desc.y | 0x80000000u, desc.z);
+        }
+        if (lane == 0u) {
+            mark_descriptor = next_mark(registry, key, size, groups, desc.w);
             atomicStore(&mark_mismatch, 0u);
         }
-        let desc = workgroupUniformLoad(&mark_descriptor);
-        if (desc.x != 0u) {
-            for (var p = lane; p < w*h; p += DECODE_THREADS) {
-                let color = convert(s,load_at(addr(s.tf,p%w,p/w),0u));
-                if (color != indexed_mark_color(desc.x,p)) {
-                    atomicOr(&mark_mismatch,1u);
-                    break;
-                }
-            }
-            workgroupBarrier();
-            if (lane == 0u) { mark_verified = 1u - atomicLoad(&mark_mismatch); }
-            if (workgroupUniformLoad(&mark_verified) != 0u) {
-                return vec2<u32>(desc.y | 0x80000000u, desc.z);
-            }
-        }
+        desc = workgroupUniformLoad(&mark_descriptor);
     }
     return vec2<u32>(0u);
 }
@@ -1478,6 +1541,31 @@ fn match_replacement(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invoc
     if (level != 0u) {
         let desc = data[s.base + 24u + level];
         s.tf = fmt_of(s.tpsm, desc & 16383u, desc >> 14u);
+    }
+    let registry_mips = geometry_flags >> 17u;
+    if (registry_mips != 0u) {
+        let levels = (geometry_flags >> 8u) & 15u;
+        for (var mip = 0u; mip < levels; mip++) {
+            let w = width >> mip;
+            let h = height >> mip;
+            let entry = out + 3u * mip;
+            var mark = vec2<u32>(0u);
+            if ((registry_mips & (1u << mip)) != 0u) {
+                if (mip != 0u) {
+                    let desc = data[s.base + 24u + mip];
+                    s.tf = fmt_of(s.tpsm, desc & 16383u, desc >> 14u);
+                }
+                mark = match_team_art(s, w, h, lane);
+            }
+            if (lane == 0u) {
+                decoded[entry] = mark.x;
+                decoded[entry + 1u] = h;
+                decoded[entry + 2u] = w | (((geometry_flags & 0xff00u) | mark.y) << 16u);
+            }
+            // sample_level consults the root before accessing any child entry.
+            if (mip == 0u && mark.x == 0u) { break; }
+        }
+        return;
     }
     if ((geometry_flags & 0x10000u) != 0u) {
         let mark = match_team_art(s,width,height,lane);
@@ -1660,6 +1748,14 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
         if (x < i32(lo & 0xFFFFu) || y < i32(lo >> 16u) || x > i32(hi & 0xFFFFu) || y > i32(hi >> 16u)) {
             continue;
         }
+        // Triangle-only batches can reject an uncovered sample before loading draw state.
+        var coverage: TriangleCoverage;
+        if (RASTER_KIND == 0u) {
+            coverage = triangle_coverage(p, px, py);
+            if (!coverage.inside) {
+                continue;
+            }
+        }
         let si = data[p];
         if (si != last_setup) {
             s = load_setup(setups + si * SETUP_WORDS);
@@ -1669,6 +1765,6 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
             }
             last_setup = si;
         }
-        shade_at(p, s, x, y, k, px, py);
+        shade_at(p, s, x, y, k, px, py, coverage);
     }
 }

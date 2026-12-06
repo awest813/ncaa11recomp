@@ -128,6 +128,11 @@ of `PS2_SCALE`. The NCAA 11 web launcher caps the canvas backing buffer at
 in-game resolution. On desktop, `PS2_OUTPUT_HEIGHT=480` opens a 480p-sized
 window.
 
+The NCAA 11 native and web build scripts enable the recognized IOP audio
+loops and compile two VU0 programs from the US executable. Set
+`PS2_NCAA11_IOP_MIXER=OFF` or `PS2_NCAA11_VU0_AOT=0` when building
+to compare the interpreter paths.
+
 The NCAA Football 11 web launcher and desktop WebGPU window upscale the mapped
 Game Modes and play-call artwork by default. Both read it from the ISO and use
 the same C++ decoder. The upscaled textures work at 1× internal resolution

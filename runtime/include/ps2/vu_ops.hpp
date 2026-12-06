@@ -218,21 +218,28 @@ inline std::uint32_t q_delay(const std::uint8_t *code, std::uint32_t mask, std::
 // straight line as q_delay assumes. A result is waited for at most three
 // pairs later, but whether those pairs waited themselves depends on the ones
 // before them, so the run starts eight pairs back.
-inline std::uint32_t stall(const std::uint8_t *code, std::uint32_t mask, std::uint32_t pc) {
+template <typename Decode>
+inline std::uint32_t stall_with_operands(std::uint32_t mask, std::uint32_t pc, Decode decode) {
     std::uint32_t ready[32][4] = {}, vi_ready[16] = {};
     std::uint32_t cycle = 0;
     for (int k = -8; k <= 0; ++k) {
         const std::uint32_t at = (pc + static_cast<std::uint32_t>(k) * 8u) & mask;
-        std::uint32_t lo, hi;
-        std::memcpy(&lo, code + at, 4);
-        std::memcpy(&hi, code + at + 4, 4);
-        const VfUse u = vf_use(lo, hi);
+        const VfUse &u = decode(at);
         const std::uint32_t issued = issue(u, cycle + 1u, ready, vi_ready);
         if (k == 0) return issued - (cycle + 1u);
         cycle = issued;
         retire(u, cycle, ready, vi_ready);
     }
     return 0;
+}
+
+inline std::uint32_t stall(const std::uint8_t *code, std::uint32_t mask, std::uint32_t pc) {
+    return stall_with_operands(mask, pc, [&](std::uint32_t at) {
+        std::uint32_t lo, hi;
+        std::memcpy(&lo, code + at, 4);
+        std::memcpy(&hi, code + at + 4, 4);
+        return vf_use(lo, hi);
+    });
 }
 
 // FCEQ, FCAND, FCOR and FCGET read the clip flags

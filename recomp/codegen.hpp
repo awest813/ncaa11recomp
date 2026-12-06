@@ -5,6 +5,7 @@
 #include "snr2.hpp"
 
 #include <cstdint>
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -16,6 +17,7 @@ struct CodegenOptions {
     std::string output;
     std::uint32_t unit_bits = 14;
     std::set<std::uint32_t> probes;
+    std::map<std::uint32_t, std::uint32_t> ram_polls;
 };
 
 struct Translation {

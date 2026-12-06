@@ -22,6 +22,10 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#if defined(PS2_VU0_AOT_HEADER) && defined(__wasm_simd128__)
+#include <wasm_simd128.h>
+#endif
+
 namespace ps2::vu {
 
 namespace {
@@ -55,7 +59,15 @@ struct QDelay {
     std::uint32_t generation = 0, value = 0;
 };
 
-QDelay g_q_delay[2][2048], g_q_kind[2][2048], g_stall[2][2048];
+QDelay g_q_delay[2][2048], g_q_kind[2][2048];
+// Each VU has a single execution owner. Keep its operand cache local to that
+// unit so VU0 and the VU1 worker can decode independently.
+struct DecodedPair {
+    std::uint32_t lo = 0, hi = 0;
+    VfUse use = vf_use(0, 0);
+};
+DecodedPair g_operands[2][256];
+QDelay g_stall[2][2048];
 
 void read_q(const Unit &u, vuops::FlagPipe &pipe, Vu0Regs &r, std::uint32_t pc, std::uint32_t hi) {
     if (!pipe.q_pending || !reads_q(hi)) return;
@@ -83,7 +95,18 @@ std::uint32_t stall_of(const Unit &u, std::uint32_t pc) {
     QDelay &d = g_stall[u.n][(pc & u.code_mask) >> 3];
     if (d.generation != g_generation[u.n]) {
         d.generation = g_generation[u.n];
-        d.value = stall(u.code, u.code_mask, pc);
+        d.value = stall_with_operands(u.code_mask, pc, [&](std::uint32_t at) -> const VfUse & {
+            std::uint32_t lo, hi;
+            std::memcpy(&lo, u.code + at, 4);
+            std::memcpy(&hi, u.code + at + 4, 4);
+            auto &pair = g_operands[u.n][(at >> 3) & 255u];
+            if (lo != pair.lo || hi != pair.hi) {
+                pair.lo = lo;
+                pair.hi = hi;
+                pair.use = vf_use(lo, hi);
+            }
+            return pair.use;
+        });
     }
     return d.value;
 }
@@ -107,7 +130,15 @@ struct UpperOut {
 
 constexpr int kAcc = 32;
 
-std::uint32_t mac_flags(const Reg128 &v, unsigned dest) {
+#ifdef PS2_VU0_AOT_HEADER
+#define PS2_VU0_INLINE PS2_VU_INLINE
+#define PS2_VU0_INLINE_CALL [[clang::always_inline]]
+#else
+#define PS2_VU0_INLINE
+#define PS2_VU0_INLINE_CALL
+#endif
+
+PS2_VU0_INLINE std::uint32_t mac_flags(const Reg128 &v, unsigned dest) {
     std::uint32_t mac = 0;
     for (int i = 0; i < 4; ++i) {
         if (!(dest & (8u >> i))) continue;
@@ -120,7 +151,7 @@ std::uint32_t mac_flags(const Reg128 &v, unsigned dest) {
     return mac;
 }
 
-void set_flags(Vu0Regs &r, const Reg128 &v, unsigned dest) {
+PS2_VU0_INLINE void set_flags(Vu0Regs &r, const Reg128 &v, unsigned dest) {
     const std::uint32_t mac = mac_flags(v, dest);
     r.mac = mac;
     std::uint32_t status = r.status & 0xFF0u;
@@ -133,15 +164,21 @@ void set_flags(Vu0Regs &r, const Reg128 &v, unsigned dest) {
 }
 
 template <typename F>
-UpperOut lanes(int target, unsigned dest, bool flags, F f) {
+PS2_VU0_INLINE UpperOut lanes(int target, unsigned dest, bool flags, F f) {
     UpperOut o;
     o.target = target;
     o.dest = dest;
     o.flags = flags;
-    for (int i = 0; i < 4; ++i)
-        if (dest & (8u >> i)) o.value.w[i] = f(i);
+    for (int i = 0; i < 4; ++i) {
+        if (dest & (8u >> i)) {
+            PS2_VU0_INLINE_CALL o.value.w[i] = f(i);
+        }
+    }
     return o;
 }
+
+#undef PS2_VU0_INLINE
+#undef PS2_VU0_INLINE_CALL
 
 UpperOut upper(Vu0Regs &r, std::uint32_t w) {
     const unsigned dest = (w >> 21) & 15u, ft = (w >> 16) & 31u, fs = (w >> 11) & 31u, fd = (w >> 6) & 31u, bc = w & 3u;
@@ -705,6 +742,85 @@ void lower(Unit &u, std::uint32_t w, std::uint32_t pc, std::uint32_t &npc, bool 
     }
 }
 
+#ifdef PS2_VU0_AOT_HEADER
+struct Vu0Block {
+    std::uint32_t entry;
+    const std::uint8_t *code;
+    std::size_t size;
+    void (*execute)(Unit &);
+    mutable std::uint64_t calls = 0;
+};
+
+// The generator only selects straight-line programs with no lower branch,
+// Q producer or flag reader. Each upper operation still commits after its
+// paired lower operation and updates the architectural MAC and status.
+template <std::uint32_t Lo, std::uint32_t Hi, bool LaterWritesMac = false>
+inline void vu0_pair(Unit &u) {
+    Vu0Regs &r = *u.regs;
+    UpperOut out;
+    [[clang::always_inline]] out = upper(r, Hi);
+    if constexpr (Hi & 0x80000000u) {
+        r.i = Lo;
+    } else {
+        std::uint32_t next = 0;
+        bool branch = false;
+        [[clang::always_inline]] lower(u, Lo, 0, next, branch);
+    }
+    // The compiled subset cannot read flags. Once all sticky flags this
+    // ALU can raise are set, a later MAC writer supersedes the current flags.
+    if constexpr (LaterWritesMac) {
+        constexpr unsigned sticky_zero_sign_overflow = 0x2C0u;
+        if ((r.status & sticky_zero_sign_overflow) == sticky_zero_sign_overflow) out.flags = false;
+    }
+    [[clang::always_inline]] commit(r, out);
+    if (out.has_clip) r.clip = out.clip;
+    r.vf[0].d[0] = 0;
+    r.vf[0].w[2] = 0;
+    r.vf[0].w[3] = fp::kOne;
+    r.vi[0] = 0;
+}
+
+#include PS2_VU0_AOT_HEADER
+
+bool matches_vu0_code(const std::uint8_t *live, const std::uint8_t *expected, std::size_t size) {
+#ifdef __wasm_simd128__
+    while (size >= 64) {
+        const auto difference = [&](std::size_t offset) {
+            return wasm_v128_xor(wasm_v128_load(live + offset), wasm_v128_load(expected + offset));
+        };
+        const auto first = wasm_v128_or(difference(0), difference(16));
+        const auto second = wasm_v128_or(difference(32), difference(48));
+        if (wasm_v128_any_true(wasm_v128_or(first, second))) return false;
+        live += 64;
+        expected += 64;
+        size -= 64;
+    }
+    while (size >= 16) {
+        if (wasm_v128_any_true(wasm_v128_xor(wasm_v128_load(live), wasm_v128_load(expected)))) return false;
+        live += 16;
+        expected += 16;
+        size -= 16;
+    }
+#endif
+    return size == 0 || std::memcmp(live, expected, size) == 0;
+}
+
+bool run_compiled_vu0(Unit &unit, std::uint32_t address) {
+    const std::uint32_t entry = address & unit.code_mask;
+    for (const auto &block : kVu0Blocks) {
+        // Check the live bytes. Scratchpad DMA can write code without changing
+        // the VIF generation, and a snapshot can contain different microcode.
+        if (entry == block.entry && matches_vu0_code(unit.code + entry, block.code, block.size)) {
+            block.execute(unit);
+            unit.regs->tpc = (entry + static_cast<std::uint32_t>(block.size)) & unit.code_mask;
+            ++block.calls;
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
 }
 
 void reset() {
@@ -807,6 +923,61 @@ ProgramFn lookup(std::uint32_t address);
 std::string record_dir() {
     const char *env = std::getenv("PS2_VU_RECORD");
     return env ? std::string(env) : g_options.vu_record_dir;
+}
+
+struct Vu0Coverage {
+    std::uint32_t entry = 0;
+    std::size_t reachable = 0;
+    std::uint64_t calls = 0, executed = 0;
+};
+
+std::unordered_map<std::uint64_t, Vu0Coverage> g_vu0_coverage;
+
+void record_vu0(const std::filesystem::path &directory, const Unit &unit,
+                std::uint32_t address, std::uint32_t executed) {
+    struct CachedEntry {
+        std::uint32_t generation = 0;
+        Vu0Coverage *coverage = nullptr;
+    };
+    static CachedEntry cache[512];
+    const std::uint32_t entry = address & unit.code_mask;
+    auto &cached = cache[entry >> 3];
+    if (cached.generation != g_generation[0]) {
+        const auto instructions = reachable(unit.code, unit.code_mask, entry);
+        const auto key = program_key(unit.code, instructions, entry);
+        auto [row, inserted] = g_vu0_coverage.try_emplace(key, Vu0Coverage{entry, instructions.size()});
+        cached = {g_generation[0], &row->second};
+        if (inserted) {
+            char name[64];
+            std::snprintf(name, sizeof name, "%016llX_%04X.bin", static_cast<unsigned long long>(key), entry);
+            const auto path = directory / name;
+            std::error_code error;
+            if (!std::filesystem::exists(path, error)) {
+                std::filesystem::create_directories(directory, error);
+                std::ofstream output(path, std::ios::binary);
+                output.write(reinterpret_cast<const char *>(unit.code), unit.code_mask + 1);
+                if (!output) std::fprintf(stderr, "[vu0] could not record %s\n", name);
+            }
+        }
+    }
+    ++cached.coverage->calls;
+    cached.coverage->executed += executed;
+}
+
+void report_vu0_coverage() {
+    for (const auto &[key, row] : g_vu0_coverage) {
+        std::fprintf(stderr, "[vu0] entry %04X key %016llX reachable %zu calls %llu executed %llu\n",
+                     row.entry, static_cast<unsigned long long>(key), row.reachable,
+                     static_cast<unsigned long long>(row.calls), static_cast<unsigned long long>(row.executed));
+    }
+#ifdef PS2_VU0_AOT_HEADER
+    for (const auto &block : kVu0Blocks) {
+        if (block.calls) {
+            std::fprintf(stderr, "[vu0-aot] entry %04X pairs %zu calls %llu\n",
+                         block.entry, block.size / 8, static_cast<unsigned long long>(block.calls));
+        }
+    }
+#endif
 }
 
 std::atomic<std::uint64_t> g_interpreted_calls{0};
@@ -1144,6 +1315,11 @@ void run(int n, std::uint32_t address) {
         return;
     }
     Unit u = unit_of(n);
+    static const char *record = std::getenv("PS2_VU0_RECORD");
+#ifdef PS2_VU0_AOT_HEADER
+    static const bool interpret_vu0 = (record && *record) || std::getenv("PS2_VU0_INTERPRET");
+    if (n == 0 && !interpret_vu0 && run_compiled_vu0(u, address)) return;
+#endif
     Vu0Regs &r = *u.regs;
     vuops::FlagPipe pipe;
     pipe.start(r);
@@ -1193,6 +1369,7 @@ void run(int n, std::uint32_t address) {
         if (ending) {
             pipe.flush_q(r);
             r.tpc = pc;
+            if (n == 0 && record && *record) record_vu0(record, u, address, steps + 1);
             return;
         }
         if (hi & 0x40000000u) ending = true;

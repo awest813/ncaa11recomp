@@ -1,0 +1,133 @@
+slot,mesh,source,left,top,right,bottom,ccw_degrees,background_rgba,retained
+656,lgAIRFOR.smf,336,0,0,180,128,0,,
+657,lgAKRONX.smf,,,,,,,,sparse or blank
+658,lgARIZON.smf,,,,,,,,stadium lettering
+659,lgARMYXX.smf,,,,,,,,stadium lettering
+660,lgBAYLOR.smf,,,,,,,,sparse or blank
+661,lgBETHUN.smf,335,0,0,256,128,0,,
+662,lgBROWNX.smf,333,0,0,256,128,0,,
+663,lgBYUXXX.smf,336,0,0,256,128,0,,
+664,lgCINCIN.smf,329,0,0,256,128,0,,
+665,lgCOLORA.smf,,,,,,,,faint field artwork
+666,lgCOLOST.smf,336,0,0,256,128,270,,
+667,lgDELWST.smf,335,0,0,256,128,0,,
+668,lgECUXXX.smf,331,0,0,181,128,0,,
+669,lgFLORAM.smf,335,0,0,256,128,0,,
+670,lgFLORID.smf,school,0,0,256,128,0,,
+671,lgGATECH.smf,school,0,0,166,128,0,,
+671,lgGATECH.smf,325,166,0,256,128,270,,
+672,lgGEORGA.smf,,,,,,,,sparse or blank
+673,lgHAMPTO.smf,335,0,0,256,47,0,,
+674,lgHAWAII.smf,341,0,0,256,128,0,,
+675,lgHOUSTO.smf,school,0,0,128,128,0,,
+675,lgHOUSTO.smf,331,176,0,256,128,270,,
+676,lgHOWARD.smf,335,0,0,256,128,0,,
+677,lgLATECH.smf,,,,,,,,sparse or blank
+678,lgLOUISV.smf,329,0,0,256,128,0,,
+679,lgMARSHA.smf,331,0,0,256,128,0,,
+680,lgMIAMOH.smf,,,,,,,,sparse or blank
+681,lgMISSST.smf,,,,,,,,field symbol
+682,lgNCAATX.smf,,,,,,,,goal-line G
+683,lgNEBRAS.smf,327,0,0,256,128,0,,
+684,lgNEWMEX.smf,336,0,0,256,128,0,,
+685,lgNILLIN.smf,334,0,0,256,128,0,,
+686,lgNORFOL.smf,335,0,0,256,128,0,,
+687,lgPURDUE.smf,,,,,,,,goal-line G
+688,lgSCARST.smf,335,0,0,256,128,0,,
+689,lgSMISSI.smf,331,0,0,256,128,0,,
+690,lgTCUXXX.smf,336,0,0,175,128,0,,
+691,lgTEXAAM.smf,,,,,,,,sparse or blank
+692,lgUCFXXX.smf,331,0,0,135,128,0,,
+692,lgUCFXXX.smf,school,135,0,256,128,0,,
+693,lgUNLVXX.smf,336,0,0,175,128,0,,
+694,lgUTAHXX.smf,336,0,0,256,128,0,,
+695,lgWAKEFO.smf,325,0,0,256,128,0,,
+696,lgWYOMIN.smf,336,0,0,256,128,0,,
+697,lgCMICHI.smf,334,0,0,256,128,0,,
+698,lgOREGST.smf,,,,,,,,stadium lettering
+699,lgTOLEDO.smf,334,0,0,256,128,0,,
+700,lgAUBURN.smf,,,,,,,,goal-line G
+701,lgFLORST.smf,325,0,0,182,128,0,,
+702,lgIDAHOX.smf,,,,,,,,sparse or blank
+703,lgIOWAXX.smf,,,,,,,,sparse or blank
+704,lgSCAROL.smf,school,0,0,181,128,0,ffffff1c,
+705,lgFRESNO.smf,341,152,0,256,128,90,,
+706,lgOREGON.smf,school,0,0,256,128,0,,
+707,lgARKSTX.smf,,,,,,,,sparse or blank
+708,lgUCLAXX.smf,,,,,,,,goal-line G
+709,lgBOISES.smf,341,0,0,256,128,0,,
+710,lgCHATTA.smf,345,0,0,179,128,0,,
+711,lgDELAWA.smf,,,,,,,,stadium lettering
+712,lgMOSTAT.smf,343,0,0,256,128,0,,
+713,lgNTEXAS.smf,339,0,0,256,128,0,,
+714,lgRICHMO.smf,342,0,0,256,128,0,,
+715,lgALBAAM.smf,340,0,0,256,128,0,,
+716,lgAPPAST.smf,school,0,0,256,128,0,,
+717,lgARKANS.smf,school,0,0,256,128,0,,
+718,lgCITADE.smf,345,0,0,179,128,0,,
+719,lgDUKEXX.smf,325,0,0,256,128,0,,
+720,lgEKENTU.smf,347,0,0,256,128,0,,
+721,lgELONXX.smf,345,0,0,179,128,0,,
+722,lgGEOSOU.smf,school,0,0,180,128,0,,
+723,lgKANSAS.smf,327,0,0,256,128,0,,
+724,lgMIAMFL.smf,325,0,0,256,128,0,,
+725,lgMIDTEN.smf,339,0,0,256,128,0,,
+726,lgNARIZO.smf,school,0,0,256,128,0,,
+727,lgNIOWAX.smf,,,,,,,,sparse or blank
+728,lgNORWST.smf,346,0,0,256,128,0,,
+729,lgOLEMIS.smf,338,0,0,256,128,0,,
+730,lgPRINCE.smf,,,,,,,,sparse or blank
+731,lgRICEXX.smf,331,0,0,256,128,0,,
+732,lgSMUXXX.smf,331,0,0,256,128,180,,
+733,lgSWMISS.smf,,,,,,,,stadium lettering
+734,lgTEXAST.smf,346,0,0,256,128,0,,
+735,lgULLAFY.smf,339,0,0,256,128,0,,
+736,lgULMONR.smf,339,0,0,256,128,0,,
+737,lgVATECH.smf,325,0,0,256,128,0,,
+738,lgWKENTU.smf,,,,,,,,sparse or blank
+739,lgWOFFOR.smf,,,,,,,,stadium lettering
+740,lgMCNEST.smf,,,,,,,,goal-line G
+741,lgNAVYXX.smf,,,,,,,,goal-line G
+742,lgNOTDAM.smf,,,,,,,,goal-line G
+743,lgNEWHAM.smf,,,,,,,,goal-line G
+744,lgSOUTHE.smf,,,,,,,,goal-line G
+745,lgWEBEST.smf,,,,,,,,goal-line G
+746,lgWMMARY.smf,,,,,,,,goal-line G
+747,lgYALEXX.smf,,,,,,,,goal-line G
+748,lgBOWLGR.smf,,,,,,,,sparse or blank
+749,lgEWASHI.smf,343,0,0,181,128,0,,
+750,lgTROYST.smf,,,,,,,,stadium lettering
+751,lgMEMPHI.smf,331,0,0,180,128,0,,
+752,lgKENTUC.smf,,,,,,,,field symbol
+753,lgUABXXX.smf,331,0,0,256,128,0,,
+754,lgNEVADA.smf,341,0,0,256,128,0,,
+755,lgNMEXST.smf,341,0,0,183,128,0,,
+756,lgEMICHI.smf,334,0,0,256,128,0,,
+757,lgKENTXX.smf,334,0,0,256,128,0,,
+758,lgNCAROL.smf,325,0,0,256,128,0,,
+759,lgWCAROL.smf,345,0,0,256,128,0,,
+760,lgHARVAR.smf,333,0,0,256,128,0,,
+761,lgSANJOS.smf,341,0,0,168,128,0,,
+762,lgTULSAX.smf,331,0,0,256,128,0,,
+763,lgTOWSON.smf,342,0,0,256,128,0,,
+764,lgOKLAST.smf,school,0,0,125,128,0,,
+764,lgOKLAST.smf,327,125,0,256,128,0,,
+765,lgUCONNX.smf,329,0,0,256,128,0,,
+766,lgFURMAN.smf,345,0,0,256,128,0,,
+767,lgNCSTAT.smf,325,0,0,256,128,0,,
+768,lgMARYLA.smf,325,0,0,256,128,0,,
+769,lgBOSTON.smf,325,0,0,256,128,0,,
+770,lgRUTGER.smf,329,0,0,256,128,180,,
+771,lgTXTECH.smf,327,0,0,256,128,0,,
+772,lgWVIRGI.smf,329,0,0,256,128,0,,
+773,lgVIRGIN.smf,325,0,0,256,128,0,,
+774,lgFIUXXX.smf,339,0,0,256,128,0,,
+775,lgFAUXXX.smf,339,0,0,256,128,0,,
+776,lgCLEMSO.smf,325,0,0,256,128,0,,
+777,lgBALLST.smf,,,,,,,,sparse or blank
+778,lgSYRACU.smf,329,0,0,256,128,0,,
+779,lgALCORN.smf,340,0,0,256,128,0,,
+780,lgMICHST.smf,,,,,,,,sparse or blank
+781,lgVANDER.smf,338,0,0,112,128,270,,
+782,lgUTEPXX.smf,331,0,0,256,128,0,,
+783,lgUTAHST.xbm,341,0,0,256,128,0,,

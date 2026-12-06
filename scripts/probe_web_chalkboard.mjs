@@ -1,11 +1,17 @@
 // Run against an isolated Chromium CDP profile and the local NCAA web server.
 // Serve the matching widescreen checkpoints and cards for the selected pilot.
 import assert from 'node:assert/strict';
+import { measureCanvasPass, measureComputeDispatches, measureQueueCalls } from './probe_web_present_gpu.mjs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const [base, iso, directory, port = '9347', packArgument, ...selected] = process.argv.slice(2);
-const unbranded = ['playability', 'defensive-drive', 'iso-ui-menu-stock', 'iso-ui-menu-hd',
+const receiverScenes = {
+  'packaged-receivers': { state: 'receiver.state', card: 'receiver-card.ps2', stop: 60150 },
+  'packaged-shoulders': { state: 'receiver-first.state', card: 'receiver-first-card.ps2', stop: 12480 },
+};
+const receiverTrials = Object.keys(receiverScenes).flatMap(name => [name, name + '-symbols']);
+const unbranded = [...receiverTrials, 'playability', 'defensive-drive', 'packaged-drive', 'packaged-fourth-down', 'packaged-play-selection', 'iso-ui-menu-stock', 'iso-ui-menu-hd',
   'iso-ui-scoreboard-stock', 'iso-ui-scoreboard-hd', 'iso-ui-drive-stock', 'iso-ui-drive-hd',
   'iso-ui-kickoff-stock', 'iso-ui-kickoff-hd'].includes(packArgument);
 const brandPack = unbranded ? undefined : packArgument;
@@ -64,6 +70,19 @@ async function wait(expression, attempts = 180) {
   throw Error('Wait timed out: ' + expression);
 }
 const exists = id => 'document.getElementById(' + JSON.stringify(id) + ')';
+async function capturePcmDigest() {
+  return read(`(async () => {
+    const wav = FS.readFile('/probe-audio.wav');
+    const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+    const bytes = view.getUint32(40, true);
+    if (view.getUint32(0, true) !== 0x46464952 || view.getUint32(20, true) !== 0x00020001 ||
+        view.getUint32(24, true) !== 48000 || view.getUint16(34, true) !== 16 ||
+        !bytes || bytes % 4 || bytes + 44 !== wav.length) throw Error('Invalid SPU2 stereo PCM capture');
+    const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(wav));
+    return { stereoFrames: bytes / 4, wavSha256: Array.from(new Uint8Array(digest),
+      byte => byte.toString(16).padStart(2, '0')).join('') };
+  })()`);
+}
 async function sendKey(code, hold = 120) {
   await call('Input.dispatchKeyEvent', { type: 'rawKeyDown', code, key: code === 'ArrowDown' ? code : code.slice(-1).toLowerCase() });
   await new Promise(done => setTimeout(done, hold));
@@ -74,16 +93,33 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
   logs = [];
   const mode = new URL(origin);
   const scenario = brand?.scenario;
+  const decodeThreads = scenario?.playability && process.env.PLAYABILITY_DECODE_THREADS
+    ? Number(process.env.PLAYABILITY_DECODE_THREADS) : undefined;
+  if (decodeThreads !== undefined) assert.ok([64, 128, 256].includes(decodeThreads), 'Unsupported decode workgroup size');
+  const traceCpu = name === 'packaged-drive' && process.env.PLAYABILITY_CPU_TRACE === '1';
+  const traceDiscWaits = scenario?.playability && process.env.PLAYABILITY_TRACE_DISC_WAITS === '1';
+  const fieldArt = process.env.PLAYABILITY_FIELD_ART !== '0';
   const state = scenario?.state ?? 'hd-verify.state';
   const card = scenario ? scenario.card : 'hd-verify.ps2';
   const stop = scenario?.stop ?? (navigate ? 2300 : 2270);
   mode.search = new URLSearchParams({ state, aspect: '16:9', PS2_SCALE: scenario?.scale ?? '2', pad: 'keys' });
   const outputHeight = scenario?.playability && process.env.PLAYABILITY_OUTPUT_HEIGHT === '480' ? '480' : '720';
   mode.searchParams.set('output', outputHeight);
+  // The launcher uses these same presses to hold off live controller polling.
+  for (const press of scenario?.presses ?? []) mode.searchParams.append('press', press);
   if (scenario?.playability) {
-    mode.searchParams.set('statslog', '');
-    mode.searchParams.set('PS2_WEB_LOOP_PROFILE', '1');
-    if (process.env.PLAYABILITY_DECODE_THREADS) mode.searchParams.set('PS2_DECODE_THREADS', process.env.PLAYABILITY_DECODE_THREADS);
+    if (traceDiscWaits) mode.searchParams.set('PS2_WEB_DISC_WAITS', '1');
+    if (process.env.PLAYABILITY_PCM_DIGEST === '1') mode.searchParams.set('PS2_DUMP_AUDIO', '/probe-audio.wav');
+    if (process.env.PLAYABILITY_VU0_INTERPRET === '1') mode.searchParams.set('PS2_VU0_INTERPRET', '1');
+    if (!brand?.packaged || process.env.PLAYABILITY_LOOP_PROFILE === '1') {
+      mode.searchParams.set('statslog', '');
+      mode.searchParams.set('PS2_WEB_LOOP_PROFILE', '1');
+    }
+    if (decodeThreads !== undefined) mode.searchParams.set('PS2_DECODE_THREADS', String(decodeThreads));
+    if (process.env.PLAYABILITY_TEXTURE_DECODE !== undefined) {
+      assert.ok(['0', '1'].includes(process.env.PLAYABILITY_TEXTURE_DECODE));
+      mode.searchParams.set('PS2_DECODE', process.env.PLAYABILITY_TEXTURE_DECODE);
+    }
     if (process.env.PLAYABILITY_DECODE_COVERAGE) mode.searchParams.set('PS2_DECODE_MIN_COVERAGE', process.env.PLAYABILITY_DECODE_COVERAGE);
     if (process.env.PLAYABILITY_RASTER_TILE) mode.searchParams.set('PS2_RASTER_TILE', process.env.PLAYABILITY_RASTER_TILE);
   }
@@ -92,12 +128,58 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
   await call('Page.navigate', { url: mode.href });
   await call('Page.bringToFront');
   await wait(`location.href === ${JSON.stringify(mode.href)} && document.readyState === 'complete' && typeof Module !== 'undefined' && Module.buildInfo?.isoBoot && !${exists('choose-disc')}?.disabled`);
+  if (scenario?.presses?.length) {
+    const end = Math.max(...scenario.presses.map(spec => {
+      const [field, , duration = '6'] = spec.split(':');
+      return Number(field) + Number(duration);
+    }));
+    assert.equal(await read('scriptedEnd'), end, 'live input must respect the last scripted release');
+  }
   const { root } = await call('DOM.getDocument');
   const { nodeId } = await call('DOM.querySelector', { nodeId: root.nodeId, selector: '#disc-input' });
   assert.ok(nodeId);
   await call('DOM.setFileInputFiles', { nodeId, files: [resolve(iso)] });
   await wait(`!${exists('start')}?.disabled && !!Module.discFile`);
   if (scenario?.playability) {
+    if (decodeThreads !== undefined) {
+      await read(`{
+        Module.probeDecodeThreads = {};
+        const create = GPUDevice.prototype.createComputePipeline;
+        GPUDevice.prototype.createComputePipeline = function(descriptor) {
+          const pipeline = create.call(this, descriptor);
+          const {entryPoint, constants} = descriptor.compute;
+          if (entryPoint === 'decode' || entryPoint === 'match_replacement')
+            Module.probeDecodeThreads[entryPoint] = constants?.DECODE_THREADS;
+          return pipeline;
+        };
+      }`);
+    }
+    const discDelay = Number(process.env.PLAYABILITY_DISC_DELAY_MS ?? 0);
+    assert.ok(Number.isSafeInteger(discDelay) && discDelay >= 0 && discDelay <= 1000);
+    const traceDisc = traceDiscWaits || process.env.PLAYABILITY_TRACE_DISC === '1';
+    if (discDelay || traceDisc) {
+      await read(`{
+        const readChunk = Module.readDiscChunk.bind(Module);
+        Module.probeDiscReads = [];
+        if (${traceDisc}) {
+          const file = Module.discFile;
+          const slice = file.slice.bind(file);
+          Module.probeIsoSlices = [];
+          file.slice = (...args) => {
+            const blob = slice(...args);
+            Module.probeIsoSlices.push([performance.now(), blob.size]);
+            return blob;
+          };
+        }
+        Module.readDiscChunk = async (...args) => {
+          const start = performance.now(), field = Module.submittedField ?? 0;
+          const bytes = await readChunk(...args);
+          if (${discDelay}) await new Promise(resolve => setTimeout(resolve, ${discDelay}));
+          if (${traceDisc}) Module.probeDiscReads.push([field, args[0], args[1], start, performance.now()]);
+          return bytes;
+        };
+      }`);
+    }
     await read(`${exists('audio-buffer')}.value = ${JSON.stringify(process.env.PLAYABILITY_AUDIO_MS ?? '80')};
       ${exists('audio-buffer')}.dispatchEvent(new Event('change'));`);
   }
@@ -127,6 +209,11 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
     input.dispatchEvent(new Event('change'));
     const ui = ${exists('hd-ui')};
     if (${Boolean(brand?.isoUi)} && (!ui || ui.parentElement.hidden)) throw Error('ISO HD UI control is unavailable');
+    if (${Boolean(brand?.packaged)}) fieldLogos.checked = ${fieldArt};
+    if (${scenario?.symbols !== undefined}) {
+      letteredPrompts.checked = ${!scenario?.symbols};
+      letteredPrompts.dispatchEvent(new Event('change'));
+    }
     if (ui) {
       ui.checked = ${Boolean(brand?.isoUi)};
       ui.dispatchEvent(new Event('change'));
@@ -137,16 +224,54 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
       FS.writeFile('/memcard/Mcd001.ps2', new Uint8Array(await response.arrayBuffer()));
     }
     Module.arguments.push('--frames', ${JSON.stringify(String(stop))});
-    for (const press of ${JSON.stringify(scenario?.presses ?? [])}) Module.arguments.push('--press', press);
     if (${Boolean(scenario?.timing)}) {
+      if (${process.env.PLAYABILITY_PRESENT_GPU === '1'}) {
+        Module.finishPresentTiming = (${measureCanvasPass.toString()})(Module.canvas,
+          () => Module.submittedField >= ${scenario?.timing ?? 0} && Module.submittedField < ${stop},
+          ${stop - (scenario?.timing ?? stop)});
+      }
+      const queueProbe = ${process.env.PLAYABILITY_QUEUE_CALLS === '1'}
+        ? (${measureQueueCalls.toString()})() : null;
+      if (queueProbe) Module.probeQueueCalls = [];
+      const computeProbe = ${process.env.PLAYABILITY_COMPUTE_DISPATCHES === '1'}
+        ? (${measureComputeDispatches.toString()})() : null;
       const onFrame = Module.onFrame;
       Module.probeFrameTimes = [];
+      Module.probeRefreshTimes = [];
+      Module.probeAudioTimeline = [];
+      let lastObservedField;
+      const sampleRefresh = () => {
+        const field = Module.submittedField;
+        if (field >= ${scenario?.timing ?? 0} && field !== lastObservedField) {
+          Module.probeRefreshTimes.push([field, performance.now()]);
+          lastObservedField = field;
+        }
+        if (!(field >= ${stop})) requestAnimationFrame(sampleRefresh);
+      };
+      requestAnimationFrame(sampleRefresh);
       Module.onFrame = submittedField => {
         const field = Number.isSafeInteger(submittedField) ? submittedField : Module._ps2web_frames();
         if (field >= ${scenario?.timing ?? 0}) {
+          if (computeProbe && !Module.probeComputeDispatches) {
+            if (field >= ${stop}) Module.probeComputeDispatches = computeProbe.finish();
+            else if (!Module.probeFrameTimes.length) computeProbe.start();
+          }
+          // Mark each distinct field so a slow window discovered after the run
+          // can be selected in the CPU trace without replaying the game.
+          if (${traceCpu} && field !== Module.probeLastMarkedField) {
+            performance.mark('ncaa-field-' + field);
+            Module.probeLastMarkedField = field;
+          }
           Module.probeFrameTimes.push([field, performance.now()]);
-          if (!Module.probeFirstAudio) Module.probeFirstAudio = {...audioDiagnostics};
-          Module.probeLastAudio = {...audioDiagnostics};
+          if (queueProbe && Module.probeQueueCalls.at(-1)?.[0] !== field) {
+            Module.probeQueueCalls.push(queueProbe.snapshot(field));
+            if (field >= ${stop}) queueProbe.restore();
+          }
+          if (audioDiagnostics.renderedFrames !== Module.probeLastAudio?.renderedFrames) {
+            Module.probeFirstAudio ??= audioDiagnostics;
+            Module.probeLastAudio = audioDiagnostics;
+            Module.probeAudioTimeline.push([field, audioDiagnostics.renderedFrames, audioDiagnostics.missingPcmFrames]);
+          }
         }
         onFrame(submittedField);
       };
@@ -176,6 +301,11 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
   })()`);
   await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
   if (process.env.PROBE_DISABLE_AUDIO === '1') await read('startAudio = async () => {}; true');
+  if (traceCpu) {
+    // Browser-wide V8 sampling also reaches the busy synchronous Wasm workers.
+    await call('Tracing.start', { categories: '-*,devtools.timeline,blink.user_timing,disabled-by-default-v8.cpu_profiler',
+      transferMode: 'ReturnAsStream', streamCompression: 'gzip' });
+  }
   await read(`${exists('start')}.click()`);
   if (navigate) {
     await wait('Module.hasFrame && Module.running');
@@ -199,11 +329,40 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
     await wait(`Module.submittedField === ${stop}`);
     await read('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
   }
+  if (traceCpu) {
+    let onMessage;
+    let timer;
+    try {
+      const streamReady = new Promise((done, reject) => {
+        onMessage = event => {
+          const message = JSON.parse(event.data);
+          if (message.method === 'Tracing.tracingComplete') done(message.params.stream);
+        };
+        wire.addEventListener('message', onMessage);
+        timer = setTimeout(() => reject(Error('Timed out flushing the gameplay CPU trace')), 35000);
+      });
+      const [stream] = await Promise.all([streamReady, call('Tracing.end')]);
+      const blocks = [];
+      try {
+        for (;;) {
+          const chunk = await call('IO.read', { handle: stream });
+          blocks.push(Buffer.from(chunk.data, chunk.base64Encoded ? 'base64' : 'utf8'));
+          if (chunk.eof) break;
+        }
+        await writeFile(resolve(directory, name + '-cpu.json.gz'), Buffer.concat(blocks));
+      } finally {
+        await call('IO.close', { handle: stream });
+      }
+    } finally {
+      clearTimeout(timer);
+      wire.removeEventListener('message', onMessage);
+    }
+  }
   const geometry = await read(`(() => {
     const {x,y,width,height} = canvas.getBoundingClientRect();
     return { x,y,width,height, framebuffer: [canvas.width,canvas.height], gpu: Module.gpuInfo,
              hd: Module.hdChalkboardPrepared, brand: Module.hdBrandPrepared, isoUi: Module.hdUiPrepared, frame: Module._ps2web_frames(),
-             submittedField: Module.submittedField,
+             submittedField: Module.submittedField, wasmHeapBytes: Module.HEAPU8.byteLength,
              status: document.getElementById('status').textContent,
              widescreen: document.body.classList.contains('wide'), direct: !Module.presentCopy && !Module.noSurface,
              interlace: ${exists('interlace')}?.value, smoothEdges: ${exists('aa')}?.checked,
@@ -215,6 +374,11 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
   assert.equal(geometry.width, 1280);
   assert.equal(geometry.height, 720);
   assert.equal(geometry.widescreen, true);
+  if (decodeThreads !== undefined) {
+    geometry.decodeThreads = await read('Module.probeDecodeThreads');
+    assert.equal(geometry.decodeThreads.decode, decodeThreads);
+    if (brand?.packaged) assert.equal(geometry.decodeThreads.match_replacement, decodeThreads);
+  }
   assert.equal(geometry.direct, true);
   if (smoothEdges !== undefined) assert.equal(geometry.smoothEdges, smoothEdges === '1');
   if (brand?.interlace) {
@@ -223,20 +387,70 @@ async function trial(name, enabled, failure = '', navigate = false, brand = null
   }
   assert.equal(geometry.hd, enabled && failure !== 'source');
   assert.equal(logs.some(line => line.includes('[gpu] HD chalkboard ready')), enabled && failure !== 'source');
-  assert.equal(Boolean(geometry.brand), Boolean(brand?.enabled));
+  const indexedMenu = brand?.packaged && await read("document.getElementById('bundled-logo-pack')?.content === 'indexed-menu'");
+  const expectBrand = Boolean(brand?.enabled || (brand?.packaged && !indexedMenu));
+  if (indexedMenu) {
+    assert.equal(await read("performance.getEntriesByType('resource').some(r => r.name.endsWith('/branding.n11brand'))"), false);
+    assert.equal(await read('Module.hdBrandLoadError'), false);
+  }
+  assert.equal(Boolean(geometry.brand), expectBrand);
   assert.equal(Boolean(geometry.isoUi), Boolean(brand?.isoUi));
-  assert.equal(logs.some(line => line.includes('[gpu] NCAA branding pack ready')), Boolean(brand?.enabled));
+  assert.equal(logs.some(line => line.includes('[gpu] NCAA branding pack ready')), expectBrand);
   assert.equal(logs.some(line => line.includes('[gpu] NCAA HD UI from ISO ready')), Boolean(brand?.isoUi));
   assert.equal(logs.some(line => line.includes('[gpu] NCAA menu textures ready')), Boolean(brand?.isoUi || (brand?.enabled && menuPack)));
   assert.equal(logs.some(line => line.includes('[gpu] NCAA play-call textures ready')), Boolean(brand?.isoUi || (brand?.enabled && playCallPack)));
+  if (brand?.packaged) {
+    geometry.packagedUi = await read(`(() => {
+      const file = FS.open('/game/team-art.bin', 'r');
+      const header = new Uint8Array(12);
+      try { FS.read(file, header, 0, header.length, 0); } finally { FS.close(file); }
+      return { groups: header[8], xbox: Module.hdLetteredPrepared, status: hdUiStatus.textContent };
+    })()`);
+    assert.equal(geometry.packagedUi.groups, 1 | (fieldArt ? 2 : 0) | (scenario?.symbols ? 0 : 4));
+    assert.equal(Boolean(geometry.packagedUi.xbox), !scenario?.symbols);
+    for (const label of ['menu lettering', 'team headings', 'scoreboard numbers', 'HD start menu applied.'])
+      assert.ok(geometry.packagedUi.status.includes(label), geometry.packagedUi.status);
+    assert.doesNotMatch(geometry.packagedUi.status, /Using upscaled ISO text/);
+    assert.ok(logs.some(line => line.includes('[gpu] NCAA team artwork ready')));
+    if (process.env.PLAYABILITY_EXPECT_VU0_AOT === '1') {
+      for (const entry of ['01E8', '02F8'])
+        assert.ok(logs.some(line => line.includes('[vu0-aot] entry ' + entry) && / calls [1-9]\d*$/.test(line)),
+          'Compiled VU0 program did not execute at ' + entry);
+    }
+    if (process.env.PLAYABILITY_VU0_INTERPRET === '1')
+      assert.ok(!logs.some(line => line.includes('[vu0-aot]')), 'Interpreter control dispatched a compiled VU0 program');
+  }
   const { data } = await call('Page.captureScreenshot', {
     format: 'png', clip: { x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height, scale: 1 }
   });
   await writeFile(resolve(directory, name + '.png'), Buffer.from(data, 'base64'));
   const frameTimes = scenario?.timing ? await read('Module.probeFrameTimes') : undefined;
+  const refreshTimes = scenario?.timing ? await read('Module.probeRefreshTimes') : undefined;
   const audio = scenario?.timing ? await read(`({first: Module.probeFirstAudio, last: Module.probeLastAudio,
-    state: typeof audio === 'object' ? audio?.state : null, bufferMs: Module.audioBufferMs})`) : undefined;
-  return { ...geometry, iso: result.iso, logs, frameTimes, audio };
+    timeline: Module.probeAudioTimeline, state: typeof audio === 'object' ? audio?.state : null, bufferMs: Module.audioBufferMs})`) : undefined;
+  const presentGpuMs = scenario?.timing && process.env.PLAYABILITY_PRESENT_GPU === '1'
+    ? await read('Module.finishPresentTiming()') : undefined;
+  if (scenario?.timing && process.env.PLAYABILITY_QUEUE_CALLS === '1')
+    geometry.queueCalls = await read('Module.probeQueueCalls');
+  if (scenario?.timing && process.env.PLAYABILITY_COMPUTE_DISPATCHES === '1') {
+    geometry.computeDispatches = await read('Module.probeComputeDispatches');
+    geometry.decodeCoverageSetting = await read('Module.ENV.PS2_DECODE_MIN_COVERAGE ?? null');
+  }
+  if (scenario?.playability && (traceDiscWaits || process.env.PLAYABILITY_TRACE_DISC === '1')) {
+    geometry.discReads = await read('Module.probeDiscReads');
+    geometry.isoSlices = await read('Module.probeIsoSlices');
+  }
+  if (traceDiscWaits) {
+    const originMs = await read('performance.timeOrigin');
+    geometry.discWaits = logs.filter(line => line.includes('[disc-wait]')).map(line => {
+      const match = line.match(/\[disc-wait\] (\d+) ([\d.]+) ([\d.]+) (read|space)$/);
+      assert.ok(match, 'Malformed worker ISO wait');
+      return [Number(match[1]), Number(match[2]) - originMs, Number(match[3]) - originMs, match[4]];
+    });
+    assert.ok(geometry.discWaits.length, 'Expected ISO wait instrumentation during boot or replay');
+  }
+  if (mode.searchParams.has('PS2_DUMP_AUDIO')) geometry.spu2Pcm = await capturePcmDigest();
+  return { ...geometry, loopProfile: mode.searchParams.has('PS2_WEB_LOOP_PROFILE'), iso: result.iso, logs, frameTimes, refreshTimes, audio, presentGpuMs };
 }
 const result = {};
 const saveReport = () => writeFile(resolve(directory, 'browser-report.json'), JSON.stringify(result, null, 2) + '\n');
@@ -289,10 +503,31 @@ try {
       state: 'motion-return.state', card: 'motion-return-card.ps2', stop: 9900, timing: 9210, scale: '1', playability: true,
     } }]);
   }
-  if (selected.includes('defensive-drive')) {
-    trials.push(['defensive-drive', false, '', false, { enabled: false, interlace: 'blend', scenario: {
+  for (const name of ['defensive-drive', 'packaged-drive']) {
+    if (!selected.includes(name)) continue;
+    const packaged = name === 'packaged-drive';
+    trials.push([name, packaged, '', false, { packaged, isoUi: packaged, interlace: packaged ? 'default' : 'blend', scenario: {
       state: 'motion-possession.state', card: 'motion-return-card.ps2', stop: 10740, timing: 9840, scale: '1',
       playability: true, presses: ['9827:cross:12', '9865:cross:12'],
+    } }]);
+  }
+  for (const [name, scene] of Object.entries(receiverScenes)) {
+    for (const symbols of [false, true]) {
+      const key = symbols ? name + '-symbols' : name;
+      if (selected.includes(key)) trials.push([key, true, '', false, {
+        packaged: true, isoUi: true, scenario: { ...scene, scale: '1', symbols },
+      }]);
+    }
+  }
+  if (selected.includes('packaged-play-selection')) {
+    trials.push(['packaged-play-selection', true, '', false, { packaged: true, isoUi: true, scenario: {
+      state: 'motion-possession.state', card: 'motion-return-card.ps2', stop: 9808, scale: '1',
+    } }]);
+  }
+  if (selected.includes('packaged-fourth-down')) {
+    trials.push(['packaged-fourth-down', true, '', false, { packaged: true, isoUi: true, interlace: 'default', scenario: {
+      state: 'fourth-down.state', card: 'fourth-down.ps2', stop: 17160, timing: 16260, scale: '1',
+      playability: true, presses: ['16248:cross:12', '16330:cross:12', '16450:cross:12', '16530:cross:12'],
     } }]);
   }
   for (const [name, scenario] of Object.entries({ menu: scenarios.menus,

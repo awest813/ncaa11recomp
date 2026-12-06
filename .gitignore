@@ -2,6 +2,7 @@
 !/games/ncaa11/
 /games/ncaa11/*
 !/games/ncaa11/entries.txt
+!/games/ncaa11/ram-polls.txt
 !/games/ncaa11/windows.txt
 !/games/ncaa11/reader-templates.json
 *.iso

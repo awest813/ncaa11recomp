@@ -130,6 +130,9 @@ fi
 templates=()
 [ -d "$game/templates" ] && templates=(--templates "$game/templates")
 
+ram_polls=()
+[ -f "$game/ram-polls.txt" ] && ram_polls=(--ram-polls "$game/ram-polls.txt")
+
 translate() {
   if [ -f "$game/reader-templates.json" ]; then
     local reader_source
@@ -145,19 +148,30 @@ PY
       templates=(--templates "$game/templates")
     fi
   fi
-  "$tools/eerecomp" "$elf" --entries "$game/entries.txt" "${modules[@]}" "${overlays[@]}" "${templates[@]}" --out "$generated" | tail -1
+  "$tools/eerecomp" "$elf" --entries "$game/entries.txt" "${ram_polls[@]}" "${modules[@]}" "${overlays[@]}" "${templates[@]}" --out "$generated" | tail -1
 }
 
 echo "== [3/6] machine code to C++"
 touch "$game/entries.txt"
 translate
 
+game_options=()
+if [ "$name" = ncaa11 ]; then
+  source "$here/ncaa11_runtime_options.sh"
+  ncaa11_runtime_options "$native" "$elf"
+fi
+
+native_configured=0
 build_native() {
-  if [ ! -f "$native/build.ninja" ]; then
-    . "$here/cxx.sh"
-    cmake -S "$ROOT" -B "$native" -G Ninja -DCMAKE_BUILD_TYPE=Release "${cxx_flags[@]}" -DPS2_GENERATED="$generated" -DPS2_GAME_FLAGS="$game_flags" > /dev/null
-  elif [ "$(sed -n 's/^PS2_GAME_FLAGS:STRING=//p' "$native/CMakeCache.txt")" != "$game_flags" ]; then
-    cmake -S "$ROOT" -B "$native" -DPS2_GAME_FLAGS="$game_flags" > /dev/null
+  if [ "$native_configured" = 0 ]; then
+    if [ ! -f "$native/build.ninja" ]; then
+      . "$here/cxx.sh"
+      cmake -S "$ROOT" -B "$native" -G Ninja -DCMAKE_BUILD_TYPE=Release "${cxx_flags[@]}" \
+        -DPS2_GENERATED="$generated" -DPS2_GAME_FLAGS="$game_flags" "${game_options[@]}" > /dev/null
+    elif [ "$name" = ncaa11 ] || [ "$(sed -n 's/^PS2_GAME_FLAGS:STRING=//p' "$native/CMakeCache.txt")" != "$game_flags" ]; then
+      cmake -S "$ROOT" -B "$native" -DPS2_GAME_FLAGS="$game_flags" "${game_options[@]}" > /dev/null
+    fi
+    native_configured=1
   fi
   ninja -C "$native" ps2run > "$native/ninja.log" 2>&1 || { tail -30 "$native/ninja.log"; exit 1; }
 }

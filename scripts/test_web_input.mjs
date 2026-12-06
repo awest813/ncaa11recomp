@@ -93,8 +93,28 @@ events.get('gamepadconnected')();
 assert.equal(state(0)[1], 1 << 14, 'first pad Cross maps to player one');
 assert.deepEqual(state(1), [1, 1 << 13, 0, 255, 188, 67]);
 assert.match(padStatus.textContent, /P1 .* Test pad 0\. Local P2 uses Test pad 1/);
+pads[0].connected = false; events.get('gamepaddisconnected')();
+assert.equal(state(0)[1], 0, 'automatic routing releases the disconnected first player');
+assert.equal(state(1)[1], 1 << 13, 'the remaining player keeps port two in automatic mode');
+assert.match(padStatus.textContent, /P1 uses keyboard and touch\. Local P2 uses Test pad 1/);
+pads[0].connected = true; events.get('gamepadconnected')();
+assert.equal(state(0)[1], 1 << 14, 'the returning pad fills the vacant first seat');
+assert.equal(state(1)[1], 1 << 13);
 const packed = pressures.findLast(p => p[0] === 0);
 assert.equal((packed[4] >>> 16) & 255, 128, 'analog button pressure is preserved');
+pads[0].buttons[7] = { pressed: true, value: 0.25 };
+pads[0].buttons[2] = { pressed: true, value: 0.75 };
+poll();
+const livePressure = () => pressures.findLast(p => p[0] === 0);
+assert.equal((livePressure()[3] >>> 8) & 255, 64, 'RT uses its own pressure byte');
+assert.equal(livePressure()[4] >>> 24, 191, 'X uses the high pressure byte');
+key('keydown', 'KeyA');
+assert.equal(livePressure()[4] >>> 24, 255, 'keyboard X takes priority over analog X');
+key('keyup', 'KeyA');
+pads[0].buttons[2] = pads[0].buttons[7] = { pressed: false, value: 0 };
+poll();
+assert.equal(livePressure()[3], -1, 'released triggers reset to default pressure');
+assert.equal(livePressure()[4] >>> 24, 255, 'released face buttons reset independently');
 const beforeRefresh = states.length;
 poll();
 assert.ok(states.length > beforeRefresh, 'physical controls refresh after a backend reset or state load');
@@ -227,6 +247,8 @@ const startButton = (port, down) => { pads[port].buttons[9] = { pressed: down, v
 publish();
 startButton(1, true);
 assert.equal(starts, 0, 'no launch until the disc is ready');
+assert.equal(launchHint.hidden, false);
+assert.match(launchHint.textContent, /both sticks to open settings/i);
 launch.disabled = false;
 publish();
 assert.equal(startFocus, 0, 'a press held during disc selection cannot start after it becomes ready');
@@ -259,9 +281,12 @@ console.log('Controller launch, audio gesture, settings, and first in-game packe
 run("padChoice = ''");
 startButton(1, false);
 let outputChanges = 0;
-for (const id of ['settings-close', 'output-height', 'aa', 'interlace', 'pad', 'controls-toggle']) {
+const settingsOrder = ['settings-close', 'output-height', 'open-menu-font', 'lettered-prompts', 'aa', 'interlace', 'pad', 'controls-toggle'];
+menu.querySelectorAll = () => settingsOrder.map(id => elements[id]);
+for (const id of settingsOrder) {
   const control = elements[id] ??= {};
-  Object.assign(control, { id, focus: () => { document.activeElement = control; }, getClientRects: () => [1] });
+  Object.assign(control, { id, focus: () => { document.activeElement = control; },
+    matches: () => !!control.disabled, getClientRects: () => [1] });
 }
 elements['output-height'].tagName = 'SELECT';
 elements['output-height'].selectedIndex = 0;
@@ -289,6 +314,14 @@ assert.equal(outputChanges, 1, 'right changes the live output setting once');
 overlayButtons(15);
 assert.equal(outputChanges, 1, 'holding right cannot repeat the change');
 overlayButtons(13);
+assert.equal(document.activeElement.id, 'open-menu-font');
+let fontChanges = 0;
+elements['open-menu-font'].click = () => fontChanges++;
+overlayButtons(0);
+overlayButtons(0);
+assert.equal(fontChanges, 1, 'A toggles the focused font setting once per press');
+elements['lettered-prompts'].disabled = true;
+overlayButtons(13);
 assert.equal(document.activeElement.id, 'aa', 'D-pad down moves through visible controls');
 overlayButtons(1, 13);
 assert.equal(menu.hidden, true);
@@ -298,6 +331,17 @@ assert.equal(state(0)[1], 0, 'overlay buttons remain consumed until release');
 overlayButtons();
 overlayButtons(1);
 assert.equal(state(0)[1], 1 << 13, 'a new Circle press returns to the game');
+overlayButtons();
+overlay.isConnected = true;
+run('inputReady = false');
+overlayButtons(10, 11);
+assert.equal(menu.hidden, false, 'the settings chord also works before the game starts');
+overlayButtons(13);
+assert.equal(document.activeElement.id, 'open-menu-font');
+overlayButtons(0);
+assert.equal(fontChanges, 2, 'HD preferences are editable from a pad before boot');
+overlayButtons(1);
+assert.equal(menu.hidden, true);
 console.log('Controller settings chord, 720p/480p selection and gameplay input isolation passed');
 
 // Feed actual multitouch events to the embedded handler, including one finger

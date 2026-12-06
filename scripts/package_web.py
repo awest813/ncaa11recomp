@@ -56,6 +56,11 @@ def package(build, output, private_logo_pack=None, heading_font=None, score_font
         if not source:
             continue
         mask = Path(source).read_bytes()
+        if kind == 'menu' and mask[:8] == b'N11MENU2':
+            signature = b'N11MENU2'
+            rows += 500  # The play-call atlas has 125 active rows at 4×.
+            if b'N11MENU2' not in html:
+                raise ValueError('Rebuild the launcher with play-call font support')
         if (len(mask) != 8 + 512 * rows or mask[:8] != signature
                 or any(value > 128 and value != 255 for value in mask[8:])):
             raise ValueError(f'Expected a valid NCAA 11 open-font {kind} mask')
@@ -83,7 +88,7 @@ def package(build, output, private_logo_pack=None, heading_font=None, score_font
             header = src.read(28)
             if len(header) != 28 or header[:8] not in (b'N11MARK1', b'N11MARK2'):
                 raise ValueError('Invalid team artwork pack')
-            _, buckets, count, pool, words = struct.unpack_from('<5I',header,8)
+            groups, buckets, count, pool, words = struct.unpack_from('<5I',header,8)
             if buckets != 4096 or not 0 < count <= 4096 or pool != 8196+6*count or pool+words > (128<<18):
                 raise ValueError('Invalid team artwork directory')
             remaining = (pool+words-4)*4
@@ -93,6 +98,10 @@ def package(build, output, private_logo_pack=None, heading_font=None, score_font
                 remaining -= len(chunk)
             if src.read(1): raise ValueError('Unexpected team artwork data')
         html = enable_bundled_asset(html, b'bundled-field-logos')
+        if groups & 1 and not private_logo_pack:
+            if b'indexed-menu' not in html:
+                raise ValueError('Rebuild the launcher with indexed menu logo support')
+            html = enable_bundled_asset(html, b'bundled-logo-pack', b'indexed-menu')
     if output.exists():
         raise ValueError('Output already exists; use a new release directory')
     public = output / 'public'

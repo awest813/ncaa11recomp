@@ -33,6 +33,21 @@ def planes(data, directory):
     return struct.unpack_from(f'<{count}I',data,table+4)
 
 
+def field_logo_planes(data):
+    textures, palettes = planes(data, 44), planes(data, 48)
+    if len(textures) != 3 or len(palettes) != 1:
+        return
+    p = palettes[0]
+    if struct.unpack_from('<4I', data, p) != (0, 3, 64, 0):
+        return
+    palette = data[p+16:p+80]
+    for offset in textures:
+        width, height, mode, size = struct.unpack_from('<4I', data, offset)
+        if mode or size != width * height // 2 or offset + 16 + size > len(data):
+            raise ValueError('Unexpected field logo texture')
+        yield width, height, palette, data[offset+16:offset+16+size]
+
+
 def material_texture_pairs(data):
     """Read texture and palette bindings from a primary stadium mesh."""
     if len(data) < 56 or data[:4] != b'SMF\0':

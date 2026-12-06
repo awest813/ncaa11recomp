@@ -137,6 +137,8 @@ bool read(std::uint32_t sector, std::uint32_t count, void *out) {
     return got == want;
 }
 
+bool has_async_reader() { return static_cast<bool>(g_probe); }
+
 bool ready(std::uint32_t sector, std::uint32_t count) {
     return !g_probe || g_probe(static_cast<std::uint64_t>(sector) * kSector, static_cast<std::size_t>(count) * kSector);
 }

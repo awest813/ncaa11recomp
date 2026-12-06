@@ -26,12 +26,12 @@ function session(counter = 0) {
     ring,
     pause,
     processor,
-    push(frames) {
+    push(frames, left = 16384, right = -8192) {
       let write = ring[0];
       assert.ok(((write - ring[1]) >>> 0) + frames <= capacity);
       for (let i = 0; i < frames; ++i, write = (write + 1) >>> 0) {
         const at = (write & (capacity - 1)) * 2;
-        samples[at] = 16384; samples[at + 1] = -8192;
+        samples[at] = left; samples[at + 1] = right;
       }
       Atomics.store(ring, 0, write);
     },
@@ -88,6 +88,7 @@ for (const counter of [0, 0xfffffff0]) {
   s.push(64);
   s.render();
   assert.equal(s.ring[1], read, 'recovery also waits for a full prebuffer');
+  assert.equal(s.processor.refillWaitFrames, 128, 'only prebuffering with queued PCM counts as a refill wait');
   s.push(2816);
   assert.ok(Math.abs(s.render()[0][0] - 0.5 / 240) < 1e-8, 'recovery fades in again');
 }
@@ -110,6 +111,28 @@ for (const counter of [0, 0xfffffff0]) {
   s.push(256);
   s.render();
   assert.equal(s.ring[1], stopped, 'repeated shortages use the full prebuffer');
+}
+{
+  const s = session();
+  s.push(2880, 30000, -24000);
+  for (let i = 0; i < 96; ++i) { s.render(); s.push(128, 30000, -24000); }
+  for (let i = 0; i < 22; ++i) s.render();
+  const before = s.render();
+  s.push(256, -30000, 24000);
+  const resumed = s.render();
+  for (let ch = 0; ch < 2; ++ch) {
+    let previous = before[ch].at(-1);
+    for (const sample of resumed[ch]) {
+      assert.ok(Math.abs(sample - previous) < 0.04, 'isolated recovery blends across a polarity change');
+      previous = sample;
+    }
+  }
+  assert.ok(resumed[0][127] < 0 && resumed[1][127] > 0);
+  assert.equal(s.ring[0] - s.ring[1], 128, 'the bridge consumes new stereo PCM at the device rate');
+  assert.equal(s.processor.shortRecoveries, 1);
+  const steady = s.render();
+  assert.equal(steady[0][127], -30000 / 32768);
+  assert.equal(steady[1][127], 24000 / 32768);
 }
 {
   const s = session(); s.push(2880); s.render(); s.render();

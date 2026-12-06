@@ -75,15 +75,20 @@ bool start_read(std::uint32_t lsn, std::uint32_t sectors, std::uint32_t buffer, 
 
 }
 
+bool read_disc_job(const Job &job, std::vector<std::uint8_t> &data) {
+    data.resize(static_cast<std::size_t>(job.b) * disc::kSector);
+    // Wait on the host at the scheduled completion time. Advancing IOP time
+    // for a pending browser fetch changes when the sound driver receives its data.
+    if (disc::read(job.a, job.b, data.data()) || !disc::has_async_reader()) return true;
+    schedule(now() + usec_to_cycles(1000), job);
+    return false;
+}
+
 void install_cdvd() {
     g_cd = CdState{};
     register_job(kJobCdRead, [](const Job &j) {
-        if (!disc::ready(j.a, j.b)) {
-            schedule(now() + usec_to_cycles(1000), j);
-            return;
-        }
-        std::vector<std::uint8_t> data(static_cast<std::size_t>(j.b) * disc::kSector);
-        disc::read(j.a, j.b, data.data());
+        std::vector<std::uint8_t> data;
+        if (!read_disc_job(j, data)) return;
         for (std::size_t i = 0; i < data.size(); ++i) write8(j.c + static_cast<std::uint32_t>(i), data[i]);
         finish_command(kCdFuncRead);
     });

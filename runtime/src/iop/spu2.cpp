@@ -213,7 +213,7 @@ void check_irq(std::uint32_t address, std::uint32_t words) {
     }
 }
 
-void key_on(Voice &v) {
+void key_on(Voice &v, DecodeFifo &fifo) {
     v.key_on = false;
     v.lsax_written = false;
     v.end = false;
@@ -223,17 +223,29 @@ void key_on(Voice &v) {
     v.position = 0;
     v.phase = kAttack;
     v.env = Envelope{};
-    decoder(v) = DecodeFifo{};
+    fifo = DecodeFifo{};
 }
 
 std::int16_t clamp16(std::int32_t v);
 
-void fetch_samples(Voice &v) {
-    DecodeFifo &fifo = decoder(v);
+// The IOP cannot change IRQ registers while a sample is being mixed. A match
+// still goes through check_irq, which latches each core only once.
+struct MixerIrqs {
+    static std::uint32_t target(const Core &core) {
+        return (core.attr & 0x40u) && !core.irq ? core.irqa & kRamMask : kRamWords;
+    }
+    std::uint32_t first = target(g_cores[0]), second = target(g_cores[1]);
+
+    void check(std::uint32_t address) const {
+        if (address == first || address == second) check_irq(address, 1);
+    }
+};
+
+void fetch_samples(Voice &v, DecodeFifo &fifo, const MixerIrqs &irqs) {
     const unsigned block = v.next & ~7u;
     const std::uint16_t header = g_ram[block];
     const unsigned flags = header >> 8;
-    check_irq(block, 1);
+    irqs.check(block);
     if ((flags & 4u) && !v.lsax_written) v.lsax = block;
     if (fifo.count > 12) return;
     if ((v.next & 7u) == 1) fifo.header = header;
@@ -253,7 +265,7 @@ void fetch_samples(Voice &v) {
         }
     }
     fifo.count += 4;
-    check_irq(v.next, 1);
+    irqs.check(v.next);
     v.next = (v.next + 1) & kRamMask;
     if (!(v.next & 7u)) {
         if (flags & 1u) {
@@ -261,7 +273,7 @@ void fetch_samples(Voice &v) {
             v.next = v.lsax & ~7u;
             if (!(flags & 2u)) { v.phase = kOff; v.env.level = 0; }
         }
-        check_irq(v.next, 1);
+        irqs.check(v.next);
         v.next = (v.next + 1) & kRamMask; // skip the next block's header
     }
     v.block[0] = v.next & ~7u;
@@ -303,8 +315,7 @@ int envelope_increment(const Voice &v) {
 
 std::int16_t clamp16(std::int32_t v) { return static_cast<std::int16_t>(std::clamp(v, -32768, 32767)); }
 
-std::int32_t interpolate(const Voice &v) {
-    const DecodeFifo &fifo = decoder(v);
+std::int32_t interpolate(const Voice &v, const DecodeFifo &fifo) {
     const unsigned phase = (v.position >> 4) & 0xFFu;
     const unsigned coefficients[4] = {255u - phase, 511u - phase, 256u + phase, phase};
     std::int32_t out = 0;
@@ -313,16 +324,16 @@ std::int32_t interpolate(const Voice &v) {
     return out;
 }
 
-void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], const std::uint32_t *gates, unsigned bit, std::int16_t *raw,
+void render_voice(Voice &v, DecodeFifo &fifo, const MixerIrqs &irqs, std::int32_t (*sum)[2], std::int32_t (*wet)[2], const std::uint32_t *gates, unsigned bit, std::int16_t *raw,
                   const std::int16_t *noise, bool modulated, std::int32_t *previous, std::int32_t &last_output) {
-    if (v.key_on) key_on(v);
+    if (v.key_on) key_on(v, fifo);
     for (unsigned n = 0; n < kBatch; ++n) {
         // Volume sweeps keep clocking even without an active ADSR/sample.
         const auto gain_l = v.vol[0].advance(v.voll), gain_r = v.vol[1].advance(v.volr);
-        fetch_samples(v);
+        fetch_samples(v, fifo, irqs);
         std::int32_t out = 0;
         if (v.phase != kOff) {
-            const auto sample = noise ? noise[n] : interpolate(v);
+            const auto sample = noise ? noise[n] : interpolate(v, fifo);
             update_envelope(v);
             out = sample * v.env.level >> 15;
             last_output = out;
@@ -337,9 +348,9 @@ void render_voice(Voice &v, std::int32_t (*sum)[2], std::int32_t (*wet)[2], cons
         previous[n] = last_output;
         const unsigned consumed = v.position >> 12;
         v.position &= 0xFFFu;
-        DecodeFifo &fifo = decoder(v);
         fifo.head = (fifo.head + consumed) & 31u;
         fifo.count -= consumed;
+        if (!out) continue;
         const std::int32_t left = out * gain_l >> 15;
         const std::int32_t right = out * gain_r >> 15;
         if (gates[0] & bit) sum[n][0] += left;
@@ -372,12 +383,12 @@ void feed_input(int core) {
     if (!(dma.write_position & 0x80)) dma.write_position = 0xFFFF;
 }
 
-void render_input(int core, std::int32_t &left, std::int32_t &right, std::int16_t &raw_l, std::int16_t &raw_r) {
+void render_input(int core, const MixerIrqs &irqs, std::int32_t &left, std::int32_t &right, std::int16_t &raw_l, std::int16_t &raw_r) {
     Core &k = g_cores[core];
     auto &dma = g_input_dma[core];
     const unsigned pos = g_ring_position;
-    check_irq(kInputBase[core] + pos, 1);
-    check_irq(kInputBase[core] + 0x200 + pos, 1);
+    irqs.check(kInputBase[core] + pos);
+    irqs.check(kInputBase[core] + 0x200 + pos);
     raw_l = static_cast<std::int16_t>(g_ram[kInputBase[core] + pos]);
     raw_r = static_cast<std::int16_t>(g_ram[kInputBase[core] + 0x200 + pos]);
     left += raw_l * static_cast<std::int16_t>(k.bvol[0]) >> 15;
@@ -409,15 +420,23 @@ std::uint32_t effect_parameter(const Core &core, unsigned reg) {
 }
 
 std::int32_t reverb_filter(const std::int16_t *history, unsigned cursor, bool upsample) {
-    std::int64_t sum = 0;
-    for (unsigned tap = 0; tap < kReverbFir.size(); ++tap) {
-        const int coefficient = upsample ? std::clamp(2 * int(kReverbFir[tap]), -32768, 32767) : kReverbFir[tap];
-        sum += std::int64_t(history[(cursor + 64 - kReverbFir.size() + tap) & 63u]) * coefficient;
+    // The 39-tap hardware filter is symmetric. All odd coefficients
+    // except the center are zero. Doubling clips only the center tap.
+    constexpr unsigned middle = kReverbFir.size() / 2;
+    const unsigned first = cursor + 64u - kReverbFir.size();
+    std::int64_t pairs = 0;
+    for (unsigned tap = 0; tap < middle; tap += 2) {
+        const int samples = history[(first + tap) & 63u] +
+                            history[(first + 2 * middle - tap) & 63u];
+        pairs += std::int64_t(samples) * kReverbFir[tap];
     }
+    const auto center = history[(first + middle) & 63u];
+    const std::int64_t sum = upsample ? 2 * pairs + 32767 * center
+                                      : pairs + kReverbFir[middle] * center;
     return clamp16(static_cast<std::int32_t>(sum >> 15));
 }
 
-void render_reverb(int c, const std::int32_t *input, std::int32_t *output) {
+void render_reverb(int c, const MixerIrqs &irqs, const std::int32_t *input, std::int32_t *output) {
     const Core &core = g_cores[c];
     ReverbState &fx = g_effects[c];
     const auto start = effect_parameter(core, 0x2E0) & 0x3FFFFFu;
@@ -434,11 +453,11 @@ void render_reverb(int c, const std::int32_t *input, std::int32_t *output) {
     };
     const auto at = [&](unsigned reg) { return address(effect_parameter(core, reg)); };
     const auto load = [&](std::uint32_t index) {
-        if (writing) check_irq(index, 1);
+        if (writing) irqs.check(index);
         return static_cast<std::int16_t>(g_ram[index]);
     };
     const auto store = [&](std::uint32_t index, int value) {
-        if (writing) { check_irq(index, 1); g_ram[index] = static_cast<std::uint16_t>(clamp16(value)); }
+        if (writing) { irqs.check(index); g_ram[index] = static_cast<std::uint16_t>(clamp16(value)); }
     };
     const auto coefficient = [&](unsigned i) { return static_cast<std::int16_t>(fx.coefficients[i]); };
     const unsigned same = effect_parameter(core, 0x2EC + side * 4), different = effect_parameter(core, 0x30C + side * 4);
@@ -464,13 +483,16 @@ void render_reverb(int c, const std::int32_t *input, std::int32_t *output) {
     fx.output[side][fx.cursor] = clamp16(echo);
     fx.output[1 - side][fx.cursor] = 0;
     fx.cursor = (fx.cursor + 1) & 63u;
-    for (int channel = 0; channel < 2; ++channel) output[channel] = reverb_filter(fx.output[channel], fx.cursor, true);
+    // A muted return still records every sample in its FIR history. Only
+    // the final convolution is inaudible, including on the tick before unmute.
+    for (int channel = 0; channel < 2; ++channel)
+        if (core.evol[channel]) output[channel] = reverb_filter(fx.output[channel], fx.cursor, true);
 }
 
 // Each core streams every sample into fixed rings in SPU RAM, per core c at c*0x800: input L/R (core 1's input is core 0's
 // output), voice 1, voice 3; at 0x1000+c*0x800: dry L/R, wet L/R. Those writes trip IRQA, and some games (Burnout 3:
 // IRQA 0x400) use that as their audio clock. Each write follows the sample clock.
-void write_rings(int core, const std::int16_t (*rings)[kBatch]) {
+void write_rings(int core, const MixerIrqs &irqs, const std::int16_t (*rings)[kBatch]) {
     const auto pos = g_ring_position;
     for (std::uint32_t r = 0; r < 8; ++r) {
         // PS2 input lives at0x2000/0x2400. The PS1 CD input-capture areas
@@ -478,7 +500,8 @@ void write_rings(int core, const std::int16_t (*rings)[kBatch]) {
         if (!core && r < 2) continue;
         const std::uint32_t at = (r < 4 ? 0u : 0x1000u) + core * 0x800u + (r & 3u) * kRingWords + pos;
         for (unsigned n = 0; n < kBatch; ++n) g_ram[at + n] = static_cast<std::uint16_t>(rings[r][n]);
-        check_irq(at, kBatch);
+        // Capture rings never cross the end of sound RAM.
+        if (irqs.first - at < kBatch || irqs.second - at < kBatch) check_irq(at, kBatch);
     }
 }
 
@@ -497,6 +520,7 @@ void tick() {
     static std::uint64_t level_samples = 0;
     std::int32_t voices[2][kBatch][2] = {};
     std::int32_t wet[2][kBatch][2] = {};
+    const MixerIrqs irqs;
     std::int32_t master_gain[2][kBatch][2];
     for (int c = 0; c < 2; ++c) {
         const Core &core = g_cores[c];
@@ -514,7 +538,7 @@ void tick() {
                 ++active;
                 ++phases[v.phase];
             }
-            render_voice(v, sum[c], wet[c], gates, 1u << i, i == 1 ? rings[c][2] : i == 3 ? rings[c][3] : nullptr,
+            render_voice(v, g_decode[c][i], irqs, sum[c], wet[c], gates, 1u << i, i == 1 ? rings[c][2] : i == 3 ? rings[c][3] : nullptr,
                          (noise_mask & (1u << i)) ? noise : nullptr, i && (modulation & (1u << i)), previous, g_voice_output[c][i]);
         }
         // Voice buses saturate before MMIX/input mixing and master gain.
@@ -528,7 +552,7 @@ void tick() {
         }
         std::int16_t unused[2];
         for (unsigned n = 0; n < kBatch; ++n)
-            render_input(c, sum[c][n][0], sum[c][n][1], c ? unused[0] : rings[0][0][n], c ? unused[1] : rings[0][1][n]);
+            render_input(c, irqs, sum[c][n][0], sum[c][n][1], c ? unused[0] : rings[0][0][n], c ? unused[1] : rings[0][1][n]);
         for (unsigned n = 0; n < kBatch; ++n)
             for (int s = 0; s < 2; ++s) {
                 const unsigned mmix = core.regs[0x198 / 2];
@@ -566,7 +590,7 @@ void tick() {
                 dry[side] = sum[c][n][side] + ((mmix & (side ? 4u : 8u)) ? incoming : 0);
                 effect_input[side] = wet[c][n][side] + ((mmix & (side ? 1u : 2u)) ? incoming : 0);
             }
-            render_reverb(c, effect_input, result);
+            render_reverb(c, irqs, effect_input, result);
             for (int side = 0; side < 2; ++side) {
                 const auto mixed = dry[side] + scale_mix(result[side], static_cast<std::int16_t>(core.evol[side]));
                 const auto sample = clamp16(scale_mix(clamp16(mixed), master_gain[c][n][side]));
@@ -575,8 +599,8 @@ void tick() {
             }
         }
     }
-    write_rings(0, rings[0]);
-    write_rings(1, rings[1]);
+    write_rings(0, irqs, rings[0]);
+    write_rings(1, irqs, rings[1]);
     if (count && ++ticks % 15000 == 0)
         std::fprintf(stderr, "[spu2] %.1f voices per batch (attack %.1f decay %.1f sustain %.1f release %.1f)\n", static_cast<double>(active) / ticks,
                      static_cast<double>(phases[1]) / ticks, static_cast<double>(phases[2]) / ticks, static_cast<double>(phases[3]) / ticks, static_cast<double>(phases[4]) / ticks);

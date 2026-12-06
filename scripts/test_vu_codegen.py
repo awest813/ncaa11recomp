@@ -5,6 +5,7 @@ Requires a C++20 compiler with std::format and Node with Wasm SIMD/tail calls.
 Run from any directory: python3 scripts/test_vu_codegen.py [c++ compiler]
 """
 import pathlib
+import struct
 import subprocess
 import sys
 import tempfile
@@ -159,8 +160,43 @@ def run(*args):
     subprocess.run(args, check=True, cwd=ROOT)
 
 
+def check_vu0_generator(tmp):
+    capture = tmp / 'capture_0000.bin'
+    header = tmp / 'vu0.inc'
+    command = (sys.executable, str(ROOT / 'scripts/compile_vu0.py'), str(header), str(capture))
+    code = bytearray(4096)
+    struct.pack_into('<IIII', code, 0, 0x8000033C, 0x400002FF, 0x8000033C, 0x000002FF)
+    capture.write_bytes(code)
+    run(*command)
+    generated = header.read_text()
+    assert generated.count('vu0_pair<') == 2, 'VU0 compiler omitted the ending delay slot'
+    for unsupported in (0x50000000, 0x800003BC, 0x34000000):
+        struct.pack_into('<I', code, 8, unsupported)
+        capture.write_bytes(code)
+        result = subprocess.run(command, capture_output=True, text=True)
+        assert result.returncode and 'unsupported lower opcode at 0008' in result.stderr
+        assert header.read_text() == generated, 'Failed capture replaced the previous header'
+    result = subprocess.run((*command[:3], '--ncaa11-elf', str(capture)), capture_output=True, text=True)
+    assert result.returncode and 'unrecognized NCAA 11 executable' in result.stderr
+    assert header.read_text() == generated, 'Unrecognized ELF replaced the previous header'
+    result = subprocess.run((*command[:3], '--ncaa11-elf', str(capture), '--skip-unknown-elf'),
+                            check=True, capture_output=True, text=True)
+    assert not result.stdout.strip(), 'Unsupported revision reused a stale header path'
+    for final_hi, may_skip in ((0x00000008, True), (0x0000003C, True), (0x000002FF, False)):
+        # Last pair is the E-bit delay slot. A NOP there leaves the earlier
+        # flags observable on return. MADDbc and ADDAbc supersede them.
+        struct.pack_into('<IIII', code, 0, 0x8000033C, 0x40000008, 0x8000033C, final_hi)
+        capture.write_bytes(code)
+        run(*command)
+        calls = [line for line in header.read_text().splitlines() if 'vu0_pair<' in line]
+        assert len(calls) == 2 and (', true>' in calls[0]) == may_skip
+        assert ', true>' not in calls[1]
+    print('VU0 block generator regressions passed')
+
+
 with tempfile.TemporaryDirectory(prefix='vu-codegen-') as tmp:
     tmp = pathlib.Path(tmp)
+    check_vu0_generator(tmp)
     (tmp / 'generator.cpp').write_text(GENERATOR)
     run(CXX, '-std=c++20', '-O2', '-I.', '-Iruntime/include',
         str(tmp / 'generator.cpp'), 'runtime/src/vu_jit.cpp', '-o', str(tmp / 'generator'))

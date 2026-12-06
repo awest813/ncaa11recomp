@@ -136,5 +136,24 @@ int main() {
             ++cases;
         }
     }
+    // Muting an effect return must preserve the history heard on unmute.
+    // Use the final core so changing its output cannot feed another effect.
+    const ReverbCase unmute{1, 0, 1, 0, 0, 1, 0, {}};
+    setup(unmute);
+    const auto audible = capture(512);
+    const auto tail = capture(256);
+    for (unsigned channel : {0u, 1u}) {
+        setup(unmute);
+        const auto reg = 0x764u + 0x28u + 2u * channel;
+        const auto gain = read(reg);
+        write(reg, 0);
+        const auto muted = capture(512);
+        if (muted == audible || muted.size() != audible.size()) return 1;
+        for (unsigned i = 1 - channel; i < muted.size(); i += 2)
+            if (muted[i] != audible[i]) return 1;
+        write(reg, gain);
+        if (capture(256) != tail) return 1;
+        ++cases;
+    }
     std::printf("%u scheduled reverb DSP, wet routing, memory/IRQ and snapshot cases passed\n", cases);
 }

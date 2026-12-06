@@ -6,6 +6,7 @@ from bisect import bisect_left
 import hashlib
 import json
 import math
+from statistics import median
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
@@ -43,6 +44,42 @@ PLAY_CALL_AREAS = {
 
 def changed(diff, box):
     return sum(any(pixel) for pixel in diff.crop(box).getdata())
+
+
+def compare_receivers(directory):
+    """Compare matching 720p Xbox and original-symbol passing-play frames."""
+    scenes = {
+        'packaged-receivers': (60150, {'X': (238, 143, 325, 215), 'Y': (913, 145, 1000, 215),
+                                        'B': (1132, 162, 1234, 248)}),
+        'packaged-shoulders': (12480, {'RB': (368, 139, 460, 211), 'LB': (790, 127, 875, 196),
+                                       'X': (48, 126, 123, 191)}),
+    }
+    report = json.loads((directory / 'browser-report.json').read_text())
+    counts = {}
+    for name, (field, regions) in scenes.items():
+        captures = []
+        for xbox in (True, False):
+            key = name if xbox else name + '-symbols'
+            result = report[key]
+            if (result['frame'] != field or result['submittedField'] != field or not result['direct']
+                    or not result['widescreen'] or result['framebuffer'] != [1280, 720]
+                    or bool(result['packagedUi']['xbox']) != xbox):
+                raise ValueError(f'{key}: mismatched display, prompt setting or field')
+            with Image.open(directory / (key + '.png')) as image:
+                if image.size != (1280, 720):
+                    raise ValueError(f'{key}: wrong screenshot size')
+                captures.append(image.convert('RGB'))
+        diff = ImageChops.difference(*captures)
+        counts[name] = {}
+        for label, box in regions.items():
+            count = changed(diff, box)
+            if count < 1000:
+                raise ValueError(f'{name}: {label} changed only {count} pixels')
+            counts[name][label] = count
+            diff.paste((0, 0, 0), box)
+        if diff.getbbox():
+            raise ValueError(f'{name}: pixels outside receiver markers changed')
+    print(json.dumps(counts, indent=2))
 
 
 def compare(directory):
@@ -217,10 +254,55 @@ def compare_iso_ui(directory):
     print(json.dumps(results, indent=2))
 
 
+def disc_read_window(reads, start_ms, stop_ms):
+    # Browser file promises can overlap each other and game execution.
+    spans = []
+    for _, _, _, first, last in reads:
+        if not math.isfinite(first) or not math.isfinite(last) or last < first:
+            raise ValueError('invalid browser disc read timestamps')
+        if last > start_ms and first < stop_ms:
+            spans.append((max(first, start_ms), min(last, stop_ms)))
+    covered_until = start_ms
+    pending_ms = 0
+    for first, last in sorted(spans):
+        pending_ms += max(0, last - max(first, covered_until))
+        covered_until = max(covered_until, last)
+    return {'read_count': len(spans), 'pending_ms': round(pending_ms, 2)}
+
+
+def disc_wait_window(waits, reads, start_ms, stop_ms):
+    totals = dict(before_read_ms=0.0, during_read_ms=0.0, after_read_ms=0.0,
+                  slot_space_ms=0.0, unmatched_ms=0.0)
+    count = 0
+    for offset, first, last, reason in waits:
+        if not math.isfinite(first) or not math.isfinite(last) or last < first or reason not in ('read', 'space'):
+            raise ValueError('invalid worker disc wait')
+        lo, hi = max(first, start_ms), min(last, stop_ms)
+        if hi <= lo:
+            continue
+        count += 1
+        if reason == 'space':
+            totals['slot_space_ms'] += hi - lo
+            continue
+        # Match on the whole wait before clipping. A request can start or
+        # finish outside the field window, and a chunk may be read again.
+        matches = [(a, b) for _, pos, _, a, b in reads if pos == offset and a < last and b > first]
+        if len(matches) != 1:
+            totals['unmatched_ms'] += hi - lo
+            continue
+        a, b = matches[0]
+        totals['before_read_ms'] += max(0.0, min(hi, a) - lo)
+        totals['during_read_ms'] += max(0.0, min(hi, b) - max(lo, a))
+        totals['after_read_ms'] += max(0.0, hi - max(lo, b))
+    return dict(count=count, total_ms=round(sum(totals.values()), 2),
+                **{key: round(value, 2) for key, value in totals.items()})
+
+
 def summarize_gameplay_cadence(directory):
     report = json.loads((directory / 'browser-report.json').read_text())
     results = {}
     for name, start_id, stop_id in (('playability', 9210, 9900), ('defensive-drive', 9840, 10740),
+                                    ('packaged-drive', 9840, 10740), ('packaged-fourth-down', 16260, 17160),
                                     ('iso-ui-kickoff-stock', 9230, 9350), ('iso-ui-kickoff-hd', 9230, 9350),
                                     ('iso-ui-drive-stock', 9840, 10740), ('iso-ui-drive-hd', 9840, 10740)):
         if name not in report:
@@ -229,18 +311,24 @@ def summarize_gameplay_cadence(directory):
         if capture['framebuffer'] not in ([1280, 720], [854, 480]) or not capture['widescreen'] or not capture['direct']:
             raise ValueError(f'{name}: expected a 480p or 720p widescreen WebGPU replay')
         samples = {}
+        previous_field, previous_timestamp = -1, -math.inf
         for field, timestamp in capture['frameTimes']:
+            if field < previous_field or not math.isfinite(timestamp) or timestamp < previous_timestamp:
+                raise ValueError(f'{name}: invalid field timestamp sequence')
             samples.setdefault(field, timestamp)
+            previous_field, previous_timestamp = field, timestamp
         fields = list(samples)
         if not fields or fields[0] != start_id or fields[-1] != stop_id or fields != sorted(fields):
             raise ValueError(f'{name}: incomplete or out-of-order field capture')
-        rates = []
+        windows = []
         for first in fields:
             index = bisect_left(fields, first + 60)
             if index == len(fields):
                 break
             final = fields[index]
-            rates.append(1000 * (final - first) / (samples[final] - samples[first]))
+            rate = 1000 * (final - first) / (samples[final] - samples[first])
+            windows.append((rate, first, final))
+        slowest_rate, slowest_start, slowest_end = min(windows)
         audio = capture['audio']
         callbacks = capture['frameTimes']
         callback_span = callbacks[-1][1] - callbacks[0][1]
@@ -249,12 +337,107 @@ def summarize_gameplay_cadence(directory):
             'start_field': start_id,
             'end_field': stop_id,
             'mean_fields_per_second': round(1000 * (stop_id - start_id) / (samples[stop_id] - samples[start_id]), 2),
-            'slowest_60_field_window': round(min(rates), 2),
+            'slowest_60_field_window': round(slowest_rate, 2),
+            'slowest_window_fields': [slowest_start, slowest_end],
             'presentation_callbacks_per_second': round(1000 * (len(callbacks) - 1) / callback_span, 2),
             'audio_state': audio['state'],
             'reported_underruns': audio['last']['underruns'] - audio['first']['underruns'],
             'reported_missing_pcm_ms': round((audio['last']['missingPcmFrames'] - audio['first']['missingPcmFrames']) / 48, 2),
         }
+        if 'renderedFrames' in audio['first'] and 'renderedFrames' in audio['last']:
+            output_frames = audio['last']['renderedFrames'] - audio['first']['renderedFrames']
+            missing_frames = audio['last']['missingPcmFrames'] - audio['first']['missingPcmFrames']
+            if not 0 <= missing_frames <= output_frames:
+                raise ValueError(f'{name}: invalid AudioWorklet frame counters')
+            if output_frames:
+                results[name]['missing_audio_percent'] = round(100 * missing_frames / output_frames, 2)
+            if 'refillWaitFrames' in audio['last'] and 'refillWaitFrames' in audio['first']:
+                waiting = audio['last']['refillWaitFrames'] - audio['first']['refillWaitFrames']
+                short = audio['last']['shortRecoveries'] - audio['first']['shortRecoveries']
+                if not 0 <= waiting <= missing_frames or short < 0:
+                    raise ValueError(f'{name}: invalid audio refill counters')
+                results[name].update(refill_wait_ms=round(waiting / 48, 2),
+                                     empty_ring_ms=round((missing_frames - waiting) / 48, 2),
+                                     short_recoveries=short)
+        if 'timeline' in audio:
+            timeline = audio['timeline']
+            endpoints = [[audio[key]['renderedFrames'], audio[key]['missingPcmFrames']] for key in ('first', 'last')]
+            if not timeline or [timeline[0][1:], timeline[-1][1:]] != endpoints:
+                raise ValueError(f'{name}: AudioWorklet interval endpoints disagree with totals')
+            gaps = []
+            for (first, rendered, missing), (final, next_rendered, next_missing) in zip(timeline, timeline[1:]):
+                total, absent = next_rendered - rendered, next_missing - missing
+                if not (start_id <= first < final <= stop_id and total > 0 and 0 <= absent <= total):
+                    raise ValueError(f'{name}: invalid AudioWorklet reporting interval')
+                gaps.append((100 * absent / total, first, final))
+            if gaps:
+                worst, first, final = max(gaps)
+                results[name]['audio_reporting_intervals'] = len(gaps)
+                results[name]['intervals_with_missing_pcm'] = sum(percent > 0 for percent, _, _ in gaps)
+                results[name]['worst_interval_missing_audio_percent'] = round(worst, 2)
+                results[name]['worst_audio_observation_fields'] = [first, final]
+        if 'computeDispatches' in capture:
+            counts = capture['computeDispatches']
+            if not isinstance(counts, dict) or not counts or 'unknown' in counts:
+                raise ValueError(f'{name}: incomplete WebGPU compute pipeline attribution')
+            for pipeline, values in counts.items():
+                if (not isinstance(values, dict) or
+                        any(type(values.get(k)) is not int for k in ('dispatches', 'workgroups')) or
+                        values['dispatches'] <= 0 or values['workgroups'] < 0):
+                    raise ValueError(f'{name}: invalid compute counters for {pipeline}')
+            results[name]['webgpu_compute'] = counts
+        if 'queueCalls' in capture:
+            rows = capture['queueCalls']
+            if (any(not isinstance(row, list) or len(row) != 6 for row in rows)
+                    or [row[0] for row in rows] != fields):
+                raise ValueError(f'{name}: WebGPU counters are missing field boundaries')
+            for i, row in enumerate(rows):
+                if any(not math.isfinite(v) or v < 0 for v in row[1:]) or (
+                        i and any(before > after for before, after in zip(rows[i-1][1:], row[1:]))):
+                    raise ValueError(f'{name}: WebGPU counters are invalid')
+            totals = {row[0]: row[1:] for row in rows}
+            metrics = {}
+            for label, first, last in [('full_replay', start_id, stop_id),
+                                       ('slowest_window', slowest_start, slowest_end)]:
+                writes, size, write_ms, submits, submit_ms = [
+                    b - a for a, b in zip(totals[first], totals[last])]
+                metrics[label] = dict(fields=last-first, writes=writes, bytes_written=size, submits=submits,
+                                      write_cpu_ms=round(write_ms, 2), submit_cpu_ms=round(submit_ms, 2),
+                                      wall_percent=round(100 * (write_ms + submit_ms) /
+                                                         (samples[last] - samples[first]), 2))
+            results[name]['webgpu_queue'] = metrics
+        if 'discReads' in capture:
+            results[name]['browser_disc_reads'] = {
+                'full_replay': disc_read_window(capture['discReads'], samples[start_id], samples[stop_id]),
+                'slowest_window': disc_read_window(capture['discReads'], samples[slowest_start], samples[slowest_end]),
+            }
+            if 'isoSlices' in capture:
+                for window, first, last in [('full_replay', start_id, stop_id),
+                                            ('slowest_window', slowest_start, slowest_end)]:
+                    sizes = [size for timestamp, size in capture['isoSlices']
+                             if samples[first] <= timestamp < samples[last]]
+                    results[name]['browser_disc_reads'][window].update(
+                        file_slices=len(sizes), file_slice_bytes=sum(sizes))
+            if 'discWaits' in capture:
+                results[name]['worker_disc_waits'] = {
+                    window: disc_wait_window(capture['discWaits'], capture['discReads'], samples[first], samples[last])
+                    for window, first, last in [('full_replay', start_id, stop_id),
+                                                ('slowest_window', slowest_start, slowest_end)]
+                }
+        if 'presentGpuMs' in capture:
+            spans = sorted(capture['presentGpuMs'])
+            if any(not math.isfinite(span) or span < 0 for span in spans):
+                raise ValueError(f'{name}: invalid GPU presentation timestamp')
+            results[name]['canvas_pass_samples'] = len(spans)
+            if spans:
+                results[name]['canvas_pass_median_ms'] = round(median(spans), 3)
+                results[name]['canvas_pass_p95_ms'] = round(spans[math.ceil(len(spans) * 0.95) - 1], 3)
+        if 'refreshTimes' in capture:
+            # A new field observable at a browser refresh is a proxy for presentation.
+            # Count only observations within the same wall-clock interval as the submissions.
+            observed = {field for field, timestamp in capture['refreshTimes']
+                        if callbacks[0][1] < timestamp <= callbacks[-1][1] and field in samples}
+            results[name]['refresh_observed_fields_per_second'] = round(1000 * len(observed) / callback_span, 2)
     if not results:
         raise ValueError('the capture must contain a gameplay replay')
     (directory / 'gameplay-cadence.json').write_text(json.dumps(results, indent=2) + '\n')
@@ -271,9 +454,12 @@ if __name__ == '__main__':
     checks.add_argument('--return-timing', action='store_true', help='Summarize the matched 720p kickoff return timing trials')
     checks.add_argument('--gameplay-cadence', action='store_true', help='Measure rolling gameplay field rate and reported audio gaps')
     checks.add_argument('--iso-ui', action='store_true', help='Verify ISO-derived text and icons against stock 720p captures')
+    checks.add_argument('--receivers', action='store_true', help='Check five Xbox targets against original receiver symbols')
     args = parser.parse_args()
     if args.scoreboard or args.play_call:
         compare_scoreboard(args.directory, args.play_call)
+    elif args.receivers:
+        compare_receivers(args.directory)
     elif args.interlace:
         compare_interlace(args.directory)
     elif args.return_timing:

@@ -98,6 +98,15 @@ int main() {
         for (auto sample : silent) if (sample) return 1;
         if (!(read(0x7C2) & (4u << other)) || read(base + 0xA)) return 1;
         ++cases;
+        // Both cores can watch the same decoder fetch on a stopped voice.
+        setup(core, zero_pitch, false);
+        write(base + 0x1CA, 0x4000);
+        for (unsigned target : {0u, 0x400u}) {
+            write(target + 0x19C, 0); write(target + 0x19E, 0x4003); write(target + 0x19A, 0x40);
+        }
+        capture();
+        if ((read(0x7C2) & 0xCu) != 0xCu) return 1;
+        ++cases;
     }
     std::printf("%u scheduled ADPCM FIFO, Gaussian startup, end/loop, address and cross-core IRQ cases passed\n", cases);
 }

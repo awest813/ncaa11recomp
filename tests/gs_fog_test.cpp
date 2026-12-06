@@ -24,16 +24,20 @@ int main(int argc, char **argv) {
     std::vector<std::uint8_t> actual(kMemorySize);
     unsigned cases = 0, pattern = 0;
     for (const auto &test : kFogCases) {
-        for (unsigned textured = 0; textured < 2; ++textured) for (unsigned gradient = 0; gradient < 3; ++gradient) {
+        for (unsigned textured = 0; textured < 2; ++textured) for (unsigned gradient = 0; gradient < 4; ++gradient) {
+            const bool modulate = gradient == 3;
+            if (modulate && !textured) continue;
+            const bool triangle = gradient >= 2;
             std::memset(memory(), 0, kMemorySize); raster::reset();
-            State s{}; s.prim = (gradient == 2 ? 3 : gradient) | (1u << 5) | (textured ? (1u << 4) | (1u << 8) : 0); s.prmodecont = s.colclamp = 1;
+            State s{}; s.prim = (triangle ? 3 : gradient) | (1u << 5) | (textured ? (1u << 4) | (1u << 8) : 0); s.prmodecont = s.colclamp = 1;
             s.fogcol = test.color;
             const unsigned stride = gradient ? 4 : 1;
             auto &c = s.ctx[0]; c.frame = static_cast<std::uint64_t>(stride) << 16; c.zbuf = 1ull << 32;
+            if (modulate) c.zbuf |= std::uint64_t(PSMZ16S & 15u) << 24;
             c.scissor = gradient ? 255ull << 16 : (15ull << 16) | (15ull << 48);
             if (textured) {
                 write_pixel(PSMCT32, 256, 1, 0, 0, test.source);
-                c.tex0 = 256 | (1ull << 14) | (1ull << 34) | (1ull << 35);
+                c.tex0 = 256 | (1ull << 14) | (1ull << 34) | (modulate ? 0 : (1ull << 35));
             }
 #ifdef PS2_GPU
             if (use_gpu) {
@@ -46,7 +50,13 @@ int main(int argc, char **argv) {
                 Vertex vertices[3] = {};
                 auto &v = vertices[0]; v.x = (f & 15) * 16; v.y = (f >> 4) * 16;
                 v.r = test.source; v.g = test.source >> 8; v.b = test.source >> 16; v.a = test.source >> 24;
-                if (textured) { v.r ^= 0x55; v.g ^= 0x55; v.b ^= 0x55; v.a ^= 0x55; }
+                if (modulate) {
+                    // Neutral 128/128 modulation gives the DECAL reference
+                    // colors while exercising the fog MODULATE pipeline.
+                    v.r = v.g = v.b = v.a = 128;
+                } else if (textured) {
+                    v.r ^= 0x55; v.g ^= 0x55; v.b ^= 0x55; v.a ^= 0x55;
+                }
                 v.f = f;
                 if (gradient) {
                     v.x = v.y = v.f = 0;
@@ -54,10 +64,10 @@ int main(int argc, char **argv) {
                     vertices[2] = v; vertices[2].y = 16 * 16;
                 }
 #ifdef PS2_GPU
-                if (use_gpu) gpu::draw(s, vertices, gradient == 2 ? 3 : gradient ? 2 : 1);
+                if (use_gpu) gpu::draw(s, vertices, triangle ? 3 : gradient ? 2 : 1);
                 else
 #endif
-                    raster::draw(s, vertices, gradient == 2 ? 3 : gradient ? 2 : 1);
+                    raster::draw(s, vertices, triangle ? 3 : gradient ? 2 : 1);
                 if (gradient) break;
             }
 #ifdef PS2_GPU

@@ -91,27 +91,60 @@ int main() {
     const auto field_path = write_fixture(uniforms, std::string_view("N11UNIF3\0\0\1\0\0\0\1\0\0", 17));
     // An Xbox UI registry mark can use a 4-bit original and an 8-bit replacement.
     constexpr std::uint32_t registry_original = 0xFF709030u, registry_hd = 0xFF2048E0u;
-    constexpr std::uint32_t buckets = 4096, descriptors = 4 + buckets * 2, pool = descriptors + 6;
-    constexpr std::uint32_t target = pool + 17 + logo_pixels / 8;
+    constexpr std::uint32_t buckets = 4096, descriptors = 4 + buckets * 2, pool = descriptors + 24;
+    constexpr std::uint32_t source_words = 17 + logo_pixels / 8;
+    constexpr std::uint32_t target = pool + 2 * source_words;
     const char *tiled = std::getenv("PS2_TEST_TILED_ART");
     const unsigned bits = tiled && tiled[0] == '4' ? 4u : 8u;
     const auto colors = 1u << bits, tile_words = 64u * bits / 32u;
     constexpr std::size_t tile_map_words = 64 * 64 / 2;
     const auto size = tiled ? 3 + colors + tile_map_words + 2 * tile_words : 257 + 512 * 512 / 4;
-    std::vector<std::uint32_t> registry(target + size);
+    const auto child_source = static_cast<std::uint32_t>(target + size);
+    constexpr unsigned child_words = 17 + 64 * 64 / 8;
+    const auto child_art = child_source + child_words;
+    std::vector<std::uint32_t> registry(child_art + child_words);
     registry[0] = buckets;
-    registry[1] = 1;
+    registry[1] = 4;
     registry[2] = pool;
     registry[3] = registry.size() - pool;
+    const std::uint32_t probe_colors[] = {0xFF781234u, 0xFF238901u, 0xFFE46845u};
+    const auto probe_x = [](unsigned i) { return ((i * 37u + 17u) % 61u + 1u) * 2u; };
+    const auto probe_y = [](unsigned i) { return ((i * 23u + 29u) % 59u + 2u) * 2u; };
     std::uint32_t hash = 128u * 65536u + 128u;
-    for (int i = 0; i < 16; ++i) hash = (hash ^ registry_original) * 16777619u;
+    for (unsigned i = 0; i < 16; ++i) {
+        const auto color = i % 3u;
+        const auto pixel = probe_y(i) * 128u + probe_x(i);
+        registry[pool + 17u + pixel / 8u] |= (color + 1u) << ((pixel % 8u) * 4u);
+        hash = (hash ^ probe_colors[color]) * 16777619u;
+    }
+    std::copy(std::begin(probe_colors), std::end(probe_colors), registry.begin() + pool + 2);
     const auto bucket = 4u + 2u * (hash % buckets);
     registry[bucket] = descriptors;
-    registry[bucket + 1] = 1;
-    const std::uint32_t record[] = {hash, 128u | (128u << 16), pool, target, 4, 4};
+    registry[bucket + 1] = 3;
+    // The first entry shares a bucket but not a hash. The second has the
+    // right fingerprint and fails full verification outside the probes.
+    const std::uint32_t record[] = {
+        hash ^ 4096u, 128u | (128u << 16), pool, target, 4, 4,
+        hash, 128u | (128u << 16), pool + source_words, target, 4, 4,
+        hash, 128u | (128u << 16), pool, target, 4, 4,
+    };
     std::copy(std::begin(record), std::end(record), registry.begin() + descriptors);
+    std::uint32_t child_hash = 64u * 65536u + 64u;
+    for (unsigned i = 0; i < 16; ++i) child_hash = (child_hash ^ atlas_color) * 16777619u;
+    const auto child_bucket = 4u + 2u * (child_hash % buckets);
+    if (child_bucket == bucket) return 1;
+    registry[child_bucket] = descriptors + 18;
+    registry[child_bucket + 1] = 1;
+    const std::uint32_t child_record[] = {child_hash, 64u | (64u << 16), child_source, child_art, 1, 4};
+    std::copy(std::begin(child_record), std::end(child_record), registry.begin() + descriptors + 18);
+    registry[child_source] = registry[child_art] = 4;
+    registry[child_source + 1] = atlas_color;
+    registry[child_art + 1] = field_mip_color;
     registry[pool] = 4;
     registry[pool + 1] = registry_original;
+    std::copy_n(registry.begin() + pool, source_words, registry.begin() + pool + source_words);
+    constexpr auto decoy_pixel = 7u * 128u + 7u;
+    registry[pool + source_words + 17u + decoy_pixel / 8u] |= 1u << ((decoy_pixel % 8u) * 4u);
     registry[target] = bits;
     registry[target + 1] = registry_hd;
     if (tiled) {
@@ -205,6 +238,7 @@ int main() {
     palette[2] = third;
     palette[3] = atlas_color;
     palette[4] = registry_original;
+    std::copy(std::begin(probe_colors), std::end(probe_colors), palette.begin() + 5);
     const auto logo_format = (format & ~((15ull << 26) | (15ull << 30))) | (7ull << 26) | (7ull << 30);
     const struct {
         unsigned palette_index, changed_x, changed_y, sample_y;
@@ -238,6 +272,10 @@ int main() {
                 for (unsigned x = 0; x < texture_width; ++x)
                     write_pixel(PSMT4, texture_base, pitch, x, y, test.palette_index);
         }
+        if (test.palette_index == 4) {
+            for (unsigned i = 0; i < 16; ++i)
+                write_pixel(PSMT4, texture_base, pitch, probe_x(i), probe_y(i), 5u + i % 3u);
+        }
         if (test.changed_x < texture_width)
             write_pixel(PSMT4, texture_base, pitch, test.changed_x, test.changed_y, 1);
         std::memcpy(vram.data(), memory(), kMemorySize);
@@ -262,6 +300,49 @@ int main() {
     const auto field_format = (format & ~((15ull << 26) | (15ull << 30))) | (6ull << 26) | (6ull << 30);
     state.prim &= ~(1u << 8);
     constexpr std::uint64_t mip_bilinear = (1u << 2) | (1u << 5) | (4u << 6) | 1u;
+    // The registry must verify both the base and the sampled lower mip.
+    // Reuse the draw location across writes to catch stale child descriptors.
+    ctx.tex0 = texture_base | logo_format;
+    ctx.tex1 = mip_bilinear | (16ull << 32);
+    ctx.miptbp1 = other_base | (std::uint64_t(pitch) << 14);
+    for (unsigned changed : {0u, 1u, 0u, 2u}) {
+        std::memset(memory(), 0, kMemorySize);
+        for (unsigned y = 0; y < 128; ++y)
+            for (unsigned x = 0; x < 128; ++x) write_pixel(PSMT4, texture_base, pitch, x, y, 4);
+        for (unsigned i = 0; i < 16; ++i)
+            write_pixel(PSMT4, texture_base, pitch, probe_x(i), probe_y(i), 5u + i % 3u);
+        for (unsigned y = 0; y < 64; ++y)
+            for (unsigned x = 0; x < 64; ++x) write_pixel(PSMT4, other_base, pitch, x, y, 3);
+        if (changed) write_pixel(PSMT4, changed == 1 ? texture_base : other_base, pitch, 3, 3, 1);
+        std::memcpy(vram.data(), memory(), kMemorySize);
+        gpu::write_state(vram, 1, palette);
+        ++g_setup_generation;
+        Vertex origin{};
+        origin.q = 1.0f;
+        gpu::draw(state, &origin, 1);
+        std::uint32_t width = 0, height = 0;
+        const auto expected = changed ? atlas_color : field_mip_color;
+        if (!gpu::display({0, 1, PSMCT32, 0, 0, 16, 16, false}, pixels, width, height) ||
+            pixels.empty() || pixels[0] != expected) {
+            std::fprintf(stderr, "registry mip case %u expected %08X got %08X\n",
+                         changed, expected, pixels.empty() ? 0u : pixels[0]);
+            return 1;
+        }
+    }
+    // A registered 128×128 texture used only as a lower mip of an
+    // unregistered 256×256 base must still sample the disc artwork.
+    ctx.tex0 = other_base | ((logo_format & ~((15ull << 26) | (15ull << 30))) | (8ull << 26) | (8ull << 30));
+    ctx.miptbp1 = texture_base | (std::uint64_t(pitch) << 14);
+    ++g_setup_generation;
+    Vertex lower_only{};
+    lower_only.q = 1.0f;
+    gpu::draw(state, &lower_only, 1);
+    std::uint32_t mip_width = 0, mip_height = 0;
+    if (!gpu::display({0, 1, PSMCT32, 0, 0, 16, 16, false}, pixels, mip_width, mip_height) ||
+        pixels.empty() || pixels[0] != registry_original) {
+        std::fprintf(stderr, "unexpected replacement with unregistered mip root\n");
+        return 1;
+    }
     ctx.tex0 = texture_base | field_format;
     ctx.miptbp1 = other_base | (std::uint64_t(pitch) << 14);
     const struct {

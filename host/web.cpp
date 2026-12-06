@@ -25,6 +25,10 @@ void register_generated_vu();
 
 EM_JS_DEPS(ps2web, "$stringToNewUTF8,$UTF8ToString");
 
+EM_JS(double, ps2web_trace_time, (), {
+    return performance.timeOrigin + performance.now();
+});
+
 EM_JS(void, ps2web_fetch, (const char *url, double offset, int size, void *out, std::atomic<std::uint32_t> *state), {
     const finish = (value) => {
         Atomics.store(HEAP32, state >> 2, value);
@@ -219,13 +223,32 @@ void read_ahead(std::uint64_t index) {
     for (std::uint64_t k = 1; k <= std::min(g_run * 2, kReadAhead); ++k) want(index + k);
 }
 
+void wait_disc_slot(Slot &slot, std::uint32_t state, bool waiting_for_space) {
+    static const bool trace = std::getenv("PS2_WEB_DISC_WAITS") != nullptr;
+    const double start = trace ? ps2web_trace_time() : 0.0;
+    emscripten_futex_wait(&slot.state, state, INFINITY);
+    if (trace) {
+        const double end = ps2web_trace_time();
+        std::fprintf(stderr, "[disc-wait] %llu %.3f %.3f %s\n",
+                     static_cast<unsigned long long>(slot.index * kChunk), start, end,
+                     waiting_for_space ? "space" : "read");
+    }
+}
+
 const Slot *chunk(std::uint64_t index) {
     Slot *s = want(index);
+    // A burst of asynchronous prefetches can occupy every cache slot.
+    while (!s && index * kChunk < g_disc_size) {
+        auto &state = g_slots[0].state;
+        const auto current = state.load(std::memory_order_acquire);
+        if (current == kWanted || current == kLoading)
+            wait_disc_slot(g_slots[0], current, true);
+        s = want(index);
+    }
     advance(index);
-    read_ahead(std::max(index, g_last_chunk));
     for (int attempt = 0; s && attempt < 4; ++attempt) {
         for (std::uint32_t state = s->state.load(); state != kReady && state != kFailed; state = s->state.load())
-            emscripten_futex_wait(&s->state, state, INFINITY);
+            wait_disc_slot(*s, state, false);
         if (s->state.load() == kReady) {
             s->used = ++g_use_clock;
             return s;
@@ -265,6 +288,7 @@ std::size_t read_disc(std::uint64_t offset, void *out, std::size_t size) {
         const std::size_t take = std::min<std::size_t>(size - done, c->size - within);
         std::memcpy(to + done, c->data + within, take);
         done += take;
+        read_ahead(std::max(at / kChunk, g_last_chunk));
     }
     return done;
 }
@@ -432,6 +456,18 @@ extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_idle_ms(int which) {
 }
 
 int main(int argc, char **argv) {
+    // libc may have initialized environ while the launcher was preparing HD
+    // assets. Apply settings chosen between runtime initialization and Play.
+    for (const char *key : {"PS2_SCALE", "PS2_AUDIO_BUFFER_MS", "PS2_DECODE_MIN_COVERAGE"}) {
+        char *value = reinterpret_cast<char *>(EM_ASM_PTR({
+            const value = Module.ENV[UTF8ToString($0)];
+            return value === undefined ? 0 : stringToNewUTF8(value);
+        }, key));
+        if (value) {
+            setenv(key, value, 1);
+            std::free(value);
+        }
+    }
     if (const char *buffer = std::getenv("PS2_AUDIO_BUFFER_MS")) {
         char *end = nullptr;
         const auto value = std::strtoul(buffer, &end, 10);

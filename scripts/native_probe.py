@@ -39,7 +39,8 @@ def main():
     parser.add_argument('--frame-every', type=int, default=300)
     parser.add_argument('--press', action='append', default=[])
     parser.add_argument('--axis', action='append', default=[])
-    parser.add_argument('--record-vu', type=Path, help='Record newly encountered VU programs for AOT compilation')
+    parser.add_argument('--record-vu', type=Path, help='Record newly encountered VU1 programs for AOT compilation')
+    parser.add_argument('--record-vu0', type=Path, help='Record VU0 microcode and summarize calls and executed instructions')
     parser.add_argument('--widescreen', action='store_true', help='Use 16:9 presentation when booting or loading older snapshots')
     parser.add_argument('--compact-state', action='store_true', help='Keep the output checkpoint as verified lossless gzip')
     parser.add_argument('--strict-ee', action='store_true', help='Disable EE interpreter fallback; VU/IOP coverage is separate')
@@ -83,7 +84,7 @@ def main():
     env = os.environ.copy()
     recorded_env = {key: env[key] for key in (
         'PS2_GS', 'PS2_GS_COMPARE', 'PS2_SCALE', 'PS2_DECODE', 'PS2_DECODE_THREADS',
-        'PS2_GPU_PROFILE', 'PS2_TIME', 'PS2_WATCH', 'PS2_VU_RECORD', 'PS2_DUMP',
+        'PS2_GPU_PROFILE', 'PS2_TIME', 'PS2_WATCH', 'PS2_VU_RECORD', 'PS2_VU0_RECORD', 'PS2_DUMP',
         'PS2_TEMPLATE_STATS', 'PS2_NO_TEMPLATES', 'PS2_WINDOW_FULL',
         'PS2_DUMP_AUDIO', 'PS2_SPU2_LEVELS', 'PS2_SPU2_COUNT', 'PS2_SPU2_MUTE'
     ) if key in env}
@@ -92,6 +93,8 @@ def main():
         args.record_vu = args.record_vu.resolve()
         args.record_vu.mkdir(parents=True, exist_ok=True)
         recorded_env['PS2_VU_RECORD'] = str(args.record_vu)
+    if args.record_vu0:
+        recorded_env['PS2_VU0_RECORD'] = str(args.record_vu0.resolve())
     env.update(recorded_env)
     fingerprints = {}
     for name, path in [('runner_sha256', args.runner), ('elf_sha256', args.elf), ('card_before_sha256', args.card)]:

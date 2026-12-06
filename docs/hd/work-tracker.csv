@@ -9,10 +9,10 @@ HD-006,1,Runtime capture and provenance,in_progress,HD-003,Source record to visi
 HD-007,2,HD sampler loader and fallback,in_progress,HD-006,UI logo uniform field examples; tested UV alpha readbacks and cache lifetime
 HD-008,4,School logos modern source registry,in_progress,HD-005,All in-game schools and logo variants mapped to dated official artwork
 HD-009,4,Modern uniform sets,not_started,HD-005,Every slot mapped; home away alternates numbers nameplates patches and gear reviewed
-HD-010,4,Conference logos and season-aware uniform patches,not_started,HD-005,Verified conference ID and season mapping; menu field and uniform marks agree
+HD-010,4,Conference logos and season-aware uniform patches,partial,HD-005,Menu and wide field marks mapped to game-era conferences; season-aware uniform patches pending
 HD-011,4,LSU Alabama SEC pilot,not_started,HD-007,Home away field UI and close-up comparisons pass
 HD-012,3,Bulk faithful original upscales,not_started,HD-003,Per-asset outputs hashes settings and visual review recorded
-HD-013,5,Matched stock HD performance,in_progress,HD-007,Short 720p kickoff-return comparison recorded for 1x and 2x with and without V3; longer route GPU memory loading and audio measurements pending
+HD-013,5,Matched stock HD performance,in_progress,HD-007,900-field 720p and 480p original-uniforms drive measured with audio gaps in both; native speed and GPU memory qualification open
 HD-014,5,Offline modes cards snapshots and created content,not_started,HD-011,All mode and save paths validated with HD and stock fallback
 HD-015,5,Versioned HD static pack and launcher choice,not_started,HD-013,Clean ISO-only launch; cached lazy assets; incomplete-download recovery
 HD-016,3,Faithful original menu upscale pilot at 720p,complete,HD-000;HD-003;HD-007,One mapped original menu upscale for 1280x720 with correct asset rectangle alpha UVs font edges widescreen placement and stock fallback

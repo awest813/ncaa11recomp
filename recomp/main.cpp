@@ -245,7 +245,7 @@ std::vector<TemplateFile> read_templates(const std::string &dir) {
 }
 
 int usage() {
-    std::fprintf(stderr, "usage: eerecomp <elf> [--entries file] [--modules dir] [--overlays dir] [--templates dir] [--probes file] [--out dir] [--stats]\n");
+    std::fprintf(stderr, "usage: eerecomp <elf> [--entries file] [--modules dir] [--overlays dir] [--templates dir] [--probes file] [--ram-polls file] [--out dir] [--stats]\n");
     return 2;
 }
 
@@ -253,7 +253,7 @@ int usage() {
 
 int main(int argc, char **argv) {
     if (argc < 2) return usage();
-    std::string elf_path = argv[1], entries_path, out, probes_path, modules_dir, overlays_dir, templates_dir;
+    std::string elf_path = argv[1], entries_path, out, probes_path, polls_path, modules_dir, overlays_dir, templates_dir;
     bool stats = false;
     for (int i = 2; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -261,6 +261,7 @@ int main(int argc, char **argv) {
         else if (arg == "--stats") stats = true;
         else if (arg == "--out" && i + 1 < argc) out = argv[++i];
         else if (arg == "--probes" && i + 1 < argc) probes_path = argv[++i];
+        else if (arg == "--ram-polls" && i + 1 < argc) polls_path = argv[++i];
         else if (arg == "--modules" && i + 1 < argc) modules_dir = argv[++i];
         else if (arg == "--overlays" && i + 1 < argc) overlays_dir = argv[++i];
         else if (arg == "--templates" && i + 1 < argc) templates_dir = argv[++i];
@@ -459,6 +460,18 @@ int main(int argc, char **argv) {
             options.output = out;
             if (!probes_path.empty())
                 for (std::uint32_t a : read_entries(probes_path).main) options.probes.insert(a);
+            if (!polls_path.empty()) {
+                std::ifstream polls(polls_path);
+                if (!polls) throw std::runtime_error("could not open RAM polling sites");
+                polls >> std::hex >> std::ws;
+                while (!polls.eof()) {
+                    std::uint32_t pc, word;
+                    if (!(polls >> pc >> word) || (pc & 3u) || (word & 3u) || word >= (32u << 20))
+                        throw std::runtime_error("expected aligned polling PC and main RAM word");
+                    options.ram_polls.emplace(pc, word);
+                    polls >> std::ws;
+                }
+            }
             generate(translations, options);
         }
     } catch (const std::exception &error) {

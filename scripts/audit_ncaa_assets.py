@@ -121,6 +121,8 @@ def family(name):
     base = Path(name).stem
     if base in ('SPCHDATA', 'SPCHHDRS', 'SOUNDDAT', 'FESNDDAT', 'CMNTDATA'):
         return 'audio', 'keep_original'
+    if base == 'ICONS':
+        return 'memory_card_icons', 'keep_original'
     if base == 'MOVIEDAT':
         return 'video', 'review_video_separately'
     if base == 'UNIFORM':
@@ -154,7 +156,8 @@ def merge_annotations(row, previous):
             row[key] = previous.get(key, '')
         if previous.get('status') not in ('indexed', 'needs_decode', 'empty_slot', 'parse_error'):
             row['status'] = previous['status']
-        row['action'] = previous.get('action', row['action'])
+        if not (row.get('family_hint') == 'memory_card_icons' and previous.get('action') == 'decode_before_deciding'):
+            row['action'] = previous.get('action', row['action'])
     return row
 
 
@@ -197,14 +200,19 @@ def audit(iso, output):
                         b'MMAP': 'MMAP_resource', b'DMF\0': 'DMF_resource', b'FNTS': 'FNTS_resource',
                         b'DB\0\x08': 'database_resource'}.get(signature, 'unidentified_record')
                     rid = f"{identity}#{record['index']:05d}"
+                    digest = span.digest(record['offset'], record['bytes'])
+                    # Exact view.ico bytes in the game's settings, profile and RTG saves.
+                    if name == 'DATA/ICONS.DAT' and digest == '826b5c9e4d41e5113db47ffeddabce6d70bfad04b0615dbe56ab2cd38a31fc90':
+                        kind = 'memory_card_view_icon'
                     record_counts[kind if record['bytes'] else 'empty_slot'] += 1
                     add(dict(asset_id=rid, parent_id=identity,
                              container=name, record_index=record['index'], offset=record['offset'],
                              stored_bytes=record['bytes'], decoded_bytes=record['decoded_bytes'],
                              compression_method=record['compression'], signature=signature.hex(),
-                             stored_sha256=span.digest(record['offset'], record['bytes']), kind_probe=kind,
+                             stored_sha256=digest, kind_probe=kind,
                              family_hint=hint, action=action,
-                             status='needs_decode' if record['bytes'] else 'empty_slot', width='', height=''))
+                             status=('identified' if kind == 'memory_card_view_icon' else
+                                     'needs_decode' if record['bytes'] else 'empty_slot'), width='', height=''))
                     if kind == 'MMAP_resource':
                         try:
                             groups, entries = mmap_descriptors(span, record)

@@ -133,6 +133,25 @@ int main() {
         if (!stereo(capture(), dac(core, gain(12000, 16384)), dac(core, gain(-9000, -16384)), "input RAM repeats until replaced")) return 1;
         cases += 7;
     }
+    // Both cores can watch the same input or capture-ring word. Only the
+    // low 20 address bits reach sound RAM. The first two PS1 rings are idle.
+    for (unsigned base = 0; base < 0x2800; base += 0x200) {
+        reset(); connect_spu_test_mixer();
+        for (unsigned core : {0u, 0x400u}) {
+            write(core + 0x19C, core ? 0x10 : 0);
+            write(core + 0x19E, base + 7);
+            write(core + 0x19A, 0x40);
+        }
+        capture(4);
+        if (spu2::read(0x7C2, 2) & 0xC) return 1;
+        capture(8);
+        const unsigned expected = base < 0x400 ? 0 : 0xC;
+        if ((spu2::read(0x7C2, 2) & 0xC) != expected) {
+            std::fprintf(stderr, "unexpected IRQ latches for ring base %04X\n", base);
+            return 1;
+        }
+        ++cases;
+    }
     for (unsigned words : {0u, 1u, 127u, 129u}) {
         reset(); connect_spu_test_mixer();
         std::fill_n(ram_ptr(0x10000), 1024, 0x5A);

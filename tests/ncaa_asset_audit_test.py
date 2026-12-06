@@ -54,6 +54,12 @@ merged = merge_annotations(dict(row), previous)
 assert merged['width'] == '512' and merged['status'] == 'reviewed' and merged['notes'] == previous['notes']
 assert merge_annotations(dict(row), dict(previous, stored_sha256='changed')) == row
 assert merge_annotations(dict(row), dict(previous, status='parse_error'))['status'] == 'needs_decode'
+icon = dict(row, family_hint='memory_card_icons', action='keep_original', status='identified')
+old_icon = dict(previous, action='decode_before_deciding', status='needs_decode')
+assert merge_annotations(dict(icon), old_icon)['action'] == 'keep_original'
+assert merge_annotations(dict(icon), old_icon)['status'] == 'identified'
+assert merge_annotations(dict(icon), dict(old_icon, action='review_variant'))['action'] == 'review_variant'
+
 print('TERF indexing, HSH1/COMP handling, bounded spans, QKL references and annotation preservation passed')
 
 # Four canonical two-bit symbols for A, B, end-of-block and length three.

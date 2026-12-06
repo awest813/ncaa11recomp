@@ -596,6 +596,7 @@ int run() {
         }
     }
     iop::sio2::flush_cards(true);
+    vu::report_vu0_coverage();
     gs::stats();
     ipu::stats();
     if (const char *path = std::getenv("PS2_DUMP_AUDIO")) iop::spu2::dump_audio(path);

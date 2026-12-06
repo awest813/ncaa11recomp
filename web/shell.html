@@ -192,12 +192,12 @@
 <div id="menu" aria-label="Player settings" hidden>
   <button id="settings-close" type="button">Close settings</button>
   <p id="settings-pause-status" class="muted" role="status" hidden>Game paused</p>
-  <p id="pad-settings-help" class="muted" hidden>D-pad moves or changes a setting. A/✕ selects, B/○ closes.</p>
+  <p id="pad-settings-help" class="muted" hidden>D-pad up/down moves between settings. Left/right changes a choice. A/✕ toggles, B/○ closes.</p>
   <fieldset class="host-only"><legend>Display</legend>
   <label class="setting" for="scale">Internal resolution
-  <select id="scale" class="host-only" aria-label="Resolution" title="Internal resolution, the page reloads to apply it">
+  <select id="scale" class="host-only" aria-label="Internal resolution" title="Sets rendering detail. Changing this during play reloads the game.">
     <option value="1">Original resolution (1×) · fastest</option>
-    <option value="2">HD rendering (2×)</option>
+    <option value="2">HD rendering (2×) · sharper detail</option>
     <option value="3">Extra detail (3×) · most demanding</option>
   </select>
   </label>
@@ -782,7 +782,7 @@ async function prepareHdBranding() {
   Module.hdBrandLoadError = false;
   if (FS.analyzePath(path).exists) FS.unlink(path);
   const file = hdBranding.files[0];
-  if ((!file && !bundledLogosEnabled) || !Module.buildInfo?.isoBoot ||
+  if ((!file && !(bundledLogosEnabled && legacyLogosAvailable)) || !Module.buildInfo?.isoBoot ||
       Module.discBoot?.id !== 'SLUS_219.32' || !navigator.gpu) return;
   try {
     let bytes, version;
@@ -1519,20 +1519,28 @@ function hdAtlas(atlas) {
 }
 
 async function applyOpenFontMask(path, atlas, file, signature) {
-  const { offset, pixelCount } = hdAtlas(atlas);
   const response = await fetch(file);
   if (!response.ok) throw Error('Could not load the open-font artwork');
   const bytes = new Uint8Array(await response.arrayBuffer());
+  const version = new TextDecoder().decode(bytes.subarray(0, 8));
+  const combined = atlas === 'menu-text' && version === 'N11MENU2';
+  const targets = combined ? [hdAtlas(atlas), hdAtlas('play-call-text')] : [hdAtlas(atlas)];
   const alpha = bytes.subarray(8);
-  if (new TextDecoder().decode(bytes.subarray(0, 8)) !== signature ||
-      alpha.length !== pixelCount || alpha.some(value => value > 128 && value !== 255)) {
-    throw Error('Invalid open-font atlas');
-  }
+  if ((!combined && version !== signature) ||
+      alpha.length !== targets.reduce((sum, target) => sum + target.pixelCount, 0) ||
+      alpha.some(value => value > 128 && value !== 255)) throw Error('Invalid open-font atlas');
   const ui = FS.readFile(path);
-  if (offset + pixelCount * 4 > ui.length) throw Error('Missing HD atlas');
-  for (let pixel = 0; pixel < pixelCount; ++pixel)
-    if (alpha[pixel] !== 255) ui[offset + pixel * 4 + 3] = alpha[pixel];
+  let start = 0;
+  for (const { offset, pixelCount } of targets) {
+    if (offset + pixelCount * 4 > ui.length) throw Error('Missing HD atlas');
+    for (let pixel = 0; pixel < pixelCount; ++pixel) {
+      const value = alpha[start + pixel];
+      if (value !== 255) ui[offset + pixel * 4 + 3] = value;
+    }
+    start += pixelCount;
+  }
   FS.writeFile(path, ui);
+  return combined;
 }
 
 async function applyLetteredPrompts(path) {
@@ -1642,8 +1650,8 @@ async function prepareHdUi() {
     for (const [input, label, atlas, file, signature] of openFonts) {
       if (!input.checked) continue;
       try {
-        await applyOpenFontMask(path, atlas, file, signature);
-        applied.push(label);
+        const combined = await applyOpenFontMask(path, atlas, file, signature);
+        applied.push(combined ? label + ' and play-call lettering' : label);
       } catch (error) {
         failed.push(label);
         console.warn(error.message);
@@ -1811,7 +1819,9 @@ hdChalkboard.addEventListener('change', () => {
 const hdBranding = document.getElementById('hd-branding');
 const hdUniforms = document.getElementById('hd-uniforms');
 const bundledLogos = document.getElementById('bundled-logos');
-const bundledLogosAvailable = document.getElementById('bundled-logo-pack')?.content === 'available';
+const logoBundle = document.getElementById('bundled-logo-pack')?.content;
+const legacyLogosAvailable = logoBundle === 'available';
+const bundledLogosAvailable = legacyLogosAvailable || logoBundle === 'indexed-menu';
 let bundledLogosEnabled = bundledLogosAvailable;
 try { bundledLogosEnabled = bundledLogosAvailable && localStorage.getItem(artPreference('bundled-logos')) !== '0'; } catch (error) {}
 document.getElementById('bundled-logos-label').hidden = !bundledLogosAvailable;
@@ -1979,7 +1989,7 @@ scale = ['1', '2', '3'].includes(scale) ? scale : '1';
 scaleSelect.value = scale;
 scaleSelect.addEventListener('change', () => {
   const next = scaleSelect.value;
-  if (Module.running && !confirm('Reload to change resolution? Save your progress first. A local ISO must be selected again.')) { scaleSelect.value = scale; return; }
+  if (Module.running && !confirm('Reload to change internal resolution? Save your progress first. A local ISO must be selected again.')) { scaleSelect.value = scale; return; }
   scale = next;
   try { localStorage.setItem('ps2web-scale', scale); } catch (e) {}
   if (!Module.running) { if (Module.ENV) Module.ENV.PS2_SCALE = scale; return; }
@@ -2375,9 +2385,11 @@ class Output extends AudioWorkletProcessor {
     this.fadeLeft = 0;
     this.fadeRight = 0;
     this.fadeStartGain = 0;
+    this.bridgeFrames = 0;
     this.rendered = this.nonSilent = this.underruns = this.reported = 0;
     this.hasPlayed = false;
     this.missingPcmFrames = 0;
+    this.refillWaitFrames = this.shortRecoveries = 0;
     this.steadyFrames = 0;
     this.canRecoverQuickly = false;
     // Device buffering policy follows the DMC fork's startup/recovery approach.
@@ -2391,6 +2403,7 @@ class Output extends AudioWorkletProcessor {
     this.steadyFrames = 0;
     this.canRecoverQuickly = false;
     this.gain = this.fade = this.left = this.right = 0;
+    this.bridgeFrames = 0;
     this.fadeLeft = this.fadeRight = this.fadeStartGain = 0;
   }
   process(inputs, outputs) {
@@ -2428,6 +2441,12 @@ class Output extends AudioWorkletProcessor {
       this.playing = true;
       this.hasPlayed = true;
       this.gain = this.fadeStartGain * this.fade / 240;
+      this.bridgeFrames = shortRecovery ? 64 : 0;
+      if (shortRecovery) {
+        ++this.shortRecoveries;
+        this.fadeLeft = this.left;
+        this.fadeRight = this.right;
+      }
       this.fade = 0;
       this.canRecoverQuickly = false;
     }
@@ -2437,10 +2456,20 @@ class Output extends AudioWorkletProcessor {
         this.gain = Math.min(1, this.gain + 1 / 240); // 5 ms fade in
         this.left = this.samples[at] / 32768 * this.gain;
         this.right = this.samples[at + 1] / 32768 * this.gain;
+        // The new block can start at the opposite polarity from the tail.
+        // Blend the last device output into the first 1.33 ms of fresh PCM.
+        if (this.bridgeFrames) {
+          const tail = --this.bridgeFrames / 64;
+          this.left += (this.fadeLeft - this.left) * tail;
+          this.right += (this.fadeRight - this.right) * tail;
+        }
         read = (read + 1) >>> 0;
         ++this.steadyFrames;
       } else {
-        if (this.hasPlayed) ++this.missingPcmFrames;
+        if (this.hasPlayed) {
+          ++this.missingPcmFrames;
+          if (read !== write) ++this.refillWaitFrames;
+        }
         if (this.playing) {
           ++this.underruns;
           this.playing = false;
@@ -2465,7 +2494,8 @@ class Output extends AudioWorkletProcessor {
     if (this.rendered - this.reported >= 48000) {
       this.reported = this.rendered;
       this.port.postMessage({ renderedFrames: this.rendered, nonSilentFrames: this.nonSilent,
-        underruns: this.underruns, missingPcmFrames: this.missingPcmFrames });
+        underruns: this.underruns, missingPcmFrames: this.missingPcmFrames,
+        refillWaitFrames: this.refillWaitFrames, shortRecoveries: this.shortRecoveries });
     }
     return true;
   }
@@ -2473,7 +2503,8 @@ class Output extends AudioWorkletProcessor {
 registerProcessor('ps2-output', Output);`;
 
 let audio = null, node = null;
-let audioDiagnostics = { renderedFrames: 0, nonSilentFrames: 0, underruns: 0, missingPcmFrames: 0 };
+let audioDiagnostics = { renderedFrames: 0, nonSilentFrames: 0, underruns: 0, missingPcmFrames: 0,
+  refillWaitFrames: 0, shortRecoveries: 0 };
 let audioResuming = false;
 function audioRing() {
   return new Uint32Array(Module.HEAPU8.buffer, Module._ps2web_audio_ring(), 4);
@@ -2548,7 +2579,7 @@ function gamepadStick(axes, start) {
 }
 // Keyboard/touch always control player one; orderedPads applies the selected
 // gamepad assignment before either player's packet is built.
-const players = [0, 1].map(() => ({ plugged: false, pad: -1, pressure: '' }));
+const players = [0, 1].map(() => ({ plugged: false, pressure: new Int32Array(4) }));
 const inputIsActive = () => inputFocused && !document.hidden && menu.hidden;
 // Runtime startup scripts own player one until their last release. Keep the
 // live refresh loop from replacing a scripted press with a neutral packet.
@@ -2602,7 +2633,8 @@ function pollPlayer(port, gamepad, own) {
   }
   if (!plugged) return;
   let buttons = 0, lx = 128, ly = 128, rx = 128, ry = 128;
-  const pressure = new Array(16).fill(255);
+  const pressure = player.pressure;
+  pressure.fill(-1); // Four 8-bit pressure values per word, initially at full strength.
   const active = inputIsActive();
   if (own && active) {
     buttons |= touchPad.buttons;
@@ -2635,7 +2667,11 @@ function pollPlayer(port, gamepad, own) {
       if (consumed & (1 << index)) { stillConsumed |= 1 << index; continue; }
       if (index === 9 && gamepad.index === consumedStartPad) continue;
       buttons |= 1 << bit;
-      if (!(full & (1 << bit))) pressure[bit] = Math.max(1, Math.round((b.value > 0 ? b.value : 1) * 255));
+      if (!(full & (1 << bit))) {
+        const value = Math.max(1, Math.round((b.value > 0 ? b.value : 1) * 255));
+        const shift = (bit & 3) * 8;
+        pressure[bit >>> 2] = (pressure[bit >>> 2] & ~(255 << shift)) | (value << shift);
+      }
     }
     if (stillConsumed) settingsConsumed.set(gamepad.index, stillConsumed);
     else if (consumed) settingsConsumed.delete(gamepad.index);
@@ -2650,15 +2686,11 @@ function pollPlayer(port, gamepad, own) {
       if (ry === 128) ry = y;
     }
   }
-  const state = buttons + lx * 65536 + ly * 16777216 + rx * 4294967296 + ry * 1099511627776;
   // Refresh even unchanged controls: an IOP reset or snapshot load can restore
   // a different backend state while the physical controls remain neutral.
-  player.pad = state;
   if (port !== 0 || guestRoom || scriptedEnd < 0 || Module._ps2web_frames() > scriptedEnd)
     Module._ps2web_pad(port, buttons, lx, ly, rx, ry);
-  const packed = [0, 1, 2, 3].map((i) => pressure[i * 4] | (pressure[i * 4 + 1] << 8) | (pressure[i * 4 + 2] << 16) | (pressure[i * 4 + 3] << 24));
-  player.pressure = packed.join();
-  Module._ps2web_pressure(port, packed[0], packed[1], packed[2], packed[3]);
+  Module._ps2web_pressure(port, pressure[0], pressure[1], pressure[2], pressure[3]);
 }
 // which gamepad (by its browser index) is player 1, the next connected one is player 2
 const padSelect = document.getElementById('pad');
@@ -2669,6 +2701,7 @@ if (padChoice === null) {
   try { padChoice = localStorage.getItem('ps2web-pad'); } catch (e) {}
 }
 padChoice = padChoice || '';
+const autoPadSeats = [null, null];
 function connectedPads() {
   try { return Array.from(navigator.getGamepads?.() ?? []).filter(pad => pad && pad.connected !== false); }
   catch { return []; }
@@ -2698,6 +2731,7 @@ function showPadStatus(pads) {
 }
 padSelect.addEventListener('change', () => {
   padChoice = padSelect.value;
+  autoPadSeats.fill(null);
   try { localStorage.setItem('ps2web-pad', padChoice); } catch (e) {}
   showPadStatus(connectedPads());
   publishInput();
@@ -2710,6 +2744,17 @@ window.addEventListener('gamepadconnected', refreshPads);
 window.addEventListener('gamepaddisconnected', refreshPads);
 listPads();
 function orderedPads(pads = connectedPads()) {
+  if (!padChoice) {
+    // Keep the remaining local player on the same port during a disconnect.
+    const seats = autoPadSeats.map(index => pads.find(pad => pad.index === index) || null);
+    for (const pad of pads) {
+      const open = seats.indexOf(null);
+      if (open < 0) break;
+      if (!seats.includes(pad)) seats[open] = pad;
+    }
+    for (let port = 0; port < seats.length; port++) autoPadSeats[port] = seats[port]?.index ?? null;
+    return seats;
+  }
   if (padChoice === 'keys') return [null, ...pads];
   // Keep an explicitly selected player's seat when that pad disconnects.
   // Reassigning the other pad silently would let player two control player one.
@@ -2719,8 +2764,8 @@ function orderedPads(pads = connectedPads()) {
   return pads;
 }
 function padSettingsControls() {
-  return ['settings-close', 'output-height', 'aa', 'interlace', 'pad', 'controls-toggle']
-    .map(id => document.getElementById(id)).filter(control => !control.disabled && control.getClientRects().length);
+  const settings = menu.querySelectorAll('#settings-close, select, input[type="checkbox"], #controls-toggle');
+  return Array.from(settings).filter(control => !control.matches(':disabled') && control.getClientRects().length);
 }
 function pollPadSettings(gamepad) {
   if (!gamepad) { settingsPadIndex = -1; settingsHeld = 0; return; }
@@ -2739,7 +2784,7 @@ function pollPadSettings(gamepad) {
   if (menu.hidden) {
     if (chordPressed) {
       settingsConsumed.set(index, held);
-      setMenu(true, canvas);
+      setMenu(true, launchOverlay?.isConnected ? document.getElementById('launch-settings') : canvas);
       padSettingsControls().find(control => control.id === 'output-height')?.focus();
     }
     return;
@@ -2774,6 +2819,7 @@ function pollInput() {
 function pollLauncherPad() {
   const [first, second] = orderedPads();
   const gamepad = first || second;
+  pollPadSettings(gamepad);
   const index = gamepad?.index ?? -1;
   const held = !!gamepadButtonDown(gamepad?.buttons[9]);
   // Require a new press on a pad already seen by the launcher.
@@ -2783,9 +2829,10 @@ function pollLauncherPad() {
   if (index === consumedStartPad && !held) consumedStartPad = -1;
   const canStart = !!gamepad && !launchButton.disabled;
   const audioUnlocked = navigator.userActivation?.hasBeenActive === true;
-  const hint = audioUnlocked ? 'Press Start (Menu or Options) on your controller to play.' : 'Click Play or press Enter to start with audio.';
-  if (padLaunchHint.hidden === canStart) padLaunchHint.hidden = !canStart;
-  if (canStart && padLaunchHint.textContent !== hint) padLaunchHint.textContent = hint;
+  const startHint = audioUnlocked ? 'Press Start (Menu or Options) on your controller to play.' : 'Click Play or press Enter to start with audio.';
+  const hint = (canStart ? startHint + ' ' : '') + 'Press both sticks to open settings.';
+  if (padLaunchHint.hidden === !!gamepad) padLaunchHint.hidden = !gamepad;
+  if (gamepad && padLaunchHint.textContent !== hint) padLaunchHint.textContent = hint;
   if (!canStart || !pressed || !inputIsActive()) return;
   if (!audioUnlocked) { launchButton.focus(); return; }
   consumedStartPad = index;
@@ -2974,7 +3021,7 @@ function remoteInput(id, data) {
 function releaseRemote(id) {
   if (remotePlayer !== id) return;
   remotePlayer = null;
-  Object.assign(players[1], { plugged: false, pad: -1, pressure: '' });
+  players[1].plugged = false;
   Module._ps2web_pad_connected(1, 0);
   note('Player 2 left');
 }
@@ -3412,6 +3459,10 @@ document.getElementById('start').addEventListener('click', async () => {
     brandStatus.hidden = !brandStatus.textContent;
     setStateBusy(false);
     inviteButton.disabled = false;
+    // At native internal resolution, small draws can sample the original
+    // texture directly. HD artwork matching runs before this coverage test.
+    if (Module.buildInfo?.isoBoot && Module.discBoot?.id === 'SLUS_219.32' && scale === '1')
+      Module.ENV.PS2_DECODE_MIN_COVERAGE ??= '75';
     const launch = Module.callMain(Module.arguments);
     if (launch && typeof launch.catch === 'function') launch.catch(error => {
       if (!launcherFailure) {

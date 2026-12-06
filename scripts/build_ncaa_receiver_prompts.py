@@ -27,8 +27,8 @@ def build(capture, font_path):
                 sources[digest] = raw
     if sources.keys() != wanted:
         raise ValueError('Capture lacks one or more verified receiver textures')
-    face_font = ImageFont.truetype(str(font_path), 143)
-    shoulder_font = ImageFont.truetype(str(font_path), 95)
+    face_font = ImageFont.truetype(str(font_path), 165)
+    shoulder_font = ImageFont.truetype(str(font_path), 133)
     payload = bytearray()
     for label, accent, digest in TARGETS:
         image = Image.new('RGBA', (256, 256))
@@ -36,12 +36,11 @@ def build(capture, font_path):
         font = face_font
         if len(label) == 2:
             font = shoulder_font
-            draw.rounded_rectangle((12, 52, 244, 204), radius=20, fill='#18212d', outline='#ffdf83', width=10)
+            draw.rounded_rectangle((12, 52, 244, 204), radius=14, fill='#101722', outline='#ffdf83', width=16)
         else:
-            draw.ellipse((26, 26, 230, 230), fill='#18212d', outline='#ffdf83', width=10)
-            draw.ellipse((41, 41, 215, 215), outline=accent, width=5)
+            draw.ellipse((26, 26, 230, 230), fill='#101722', outline='#ffdf83', width=15)
         left, top, right, bottom = draw.textbbox((0, 0), label, font=font)
-        draw.text(((256 - left - right) / 2, (256 - top - bottom) / 2), label, font=font, fill=accent)
+        draw.text(((256 - left - right) / 2, (256 - top - bottom) / 2), label, font=font, fill=accent, stroke_width=3, stroke_fill=accent)
         payload.extend(sources[digest])
         payload.extend(game_alpha(image))
     return payload

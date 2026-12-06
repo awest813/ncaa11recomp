@@ -1,0 +1,298 @@
+frame,roster_period,school,menu_slot
+3960,2010,Oregon State,74
+3984,2010,Penn,135
+4008,2010,Penn State,75
+4032,2010,Pittsburgh,76
+4056,2010,Portland State,168
+4080,2010,Prairie View A&M,136
+4104,2010,Princeton,137
+4128,2010,Purdue,77
+4152,2010,Rhode Island,151
+4176,2010,Rice,78
+4200,2010,Richmond,152
+4224,2010,Rutgers,79
+4248,2010,Sacramento State,169
+4272,2010,Sam Houston St,183
+4296,2010,Samford,192
+4320,2010,San Diego State,80
+4344,2010,San Jose State,81
+4368,2010,SE Missouri St,188
+4392,2010,SMU,82
+4416,2010,South Carolina,83
+4440,2010,S Carolina State,138
+4464,2010,Southeastern,197
+4488,2010,Southern,139
+4512,2010,Southern Illinois,174
+4536,2010,Southern Miss,84
+4560,2010,Stanford,86
+4584,2010,Stephen F. Austin,182
+4608,2010,Syracuse,87
+4632,2010,TCU,88
+4656,2010,Temple,89
+4680,2010,Tennessee,90
+4704,2010,Tennessee State,191
+4728,2010,Tennessee Tech,190
+4752,2010,Tennessee-Martin,193
+4776,2010,Texas,91
+4800,2010,Texas A&M,92
+4824,2010,Texas Southern,140
+4848,2010,Texas State,184
+4872,2010,Texas Tech,93
+4896,2010,The Citadel,156
+4920,2010,Toledo,94
+4944,2010,Towson,194
+4968,2010,Troy,142
+4992,2010,Tulane,95
+5016,2010,Tulsa,96
+5040,2010,UAB,97
+5064,2010,UCF,17
+5088,2010,UCLA,98
+5112,2010,UL Lafayette,85
+5136,2010,UL Monroe,64
+5160,2010,UMass,148
+5184,2010,UNI,173
+5208,2010,UNLV,100
+5232,2010,USC,101
+5256,2010,USF,143
+5280,2010,Utah,102
+5304,2010,Utah State,103
+5328,2010,UTEP,104
+5352,2010,Vanderbilt,105
+5376,2010,Villanova,153
+5400,2010,Virginia,106
+5424,2010,Virginia Tech,107
+5448,2010,Wake Forest,108
+5472,2010,Washington,109
+5496,2010,Washington State,110
+5520,2010,Weber State,170
+5544,2010,West Virginia,111
+5568,2010,Western Carolina,161
+5592,2010,Western Illinois,176
+5616,2010,Western Kentucky,177
+5640,2010,Western Michigan,112
+5664,2010,William and Mary,154
+5688,2010,Wisconsin,113
+5712,2010,Wofford,162
+5736,2010,Wyoming,114
+5760,2010,Yale,141
+5784,2010,Youngstown State,178
+5808,Historical,Alabama,2
+5832,Historical,Alabama,2
+5856,Historical,Alabama,2
+5880,Historical,Alabama,2
+5904,Historical,Alabama,2
+5928,Historical,Arizona State,4
+5952,Historical,Army,7
+5976,Historical,Army,7
+6000,Historical,Army,7
+6024,Historical,Auburn,8
+6048,Historical,Boston College,12
+6072,Historical,BYU,15
+6096,Historical,BYU,15
+6120,Historical,BYU,15
+6144,Historical,Cal,16
+6168,Historical,Clemson,20
+6192,Historical,Colorado,21
+6216,Historical,Colorado,21
+6240,Historical,Florida,26
+6264,Historical,Florida,26
+6288,Historical,Florida,26
+6312,Historical,Florida State,27
+6336,Historical,Florida State,27
+6360,Historical,Florida State,27
+6384,Historical,Florida State,27
+6408,Historical,Florida State,27
+6432,Historical,Florida State,27
+6456,Historical,Georgia,29
+6480,Historical,Georgia Tech,30
+6504,Historical,LSU,44
+6528,Historical,LSU,44
+6552,Historical,Miami,48
+6576,Historical,Miami,48
+6600,Historical,Miami,48
+6624,Historical,Miami,48
+6648,Historical,Miami,48
+6672,Historical,Miami,48
+6696,Historical,Miami,48
+6720,Historical,Miami,48
+6744,Historical,Michigan,50
+6768,Historical,Michigan,50
+6792,Historical,Michigan,50
+6816,Historical,Michigan,50
+6840,Historical,Michigan State,51
+6864,Historical,Michigan State,51
+6888,Historical,Michigan State,51
+6912,Historical,Minnesota,53
+6936,Historical,Minnesota,53
+6960,Historical,Missouri,55
+6984,Historical,Missouri,55
+7008,Historical,Nebraska,57
+7032,Historical,Nebraska,57
+7056,Historical,Nebraska,57
+7080,Historical,Nebraska,57
+7104,Historical,Nebraska,57
+7128,Historical,Nebraska,57
+7152,Historical,Notre Dame,67
+7176,Historical,Notre Dame,67
+7200,Historical,Notre Dame,67
+7224,Historical,Notre Dame,67
+7248,Historical,Notre Dame,67
+7272,Historical,Notre Dame,67
+7296,Historical,Notre Dame,67
+7320,Historical,Notre Dame,67
+7344,Historical,Notre Dame,67
+7368,Historical,Notre Dame,67
+7392,Historical,Notre Dame,67
+7416,Historical,Notre Dame,67
+7440,Historical,Ohio State,69
+7464,Historical,Ohio State,69
+7488,Historical,Ohio State,69
+7512,Historical,Ohio State,69
+7536,Historical,Ohio State,69
+7560,Historical,Oklahoma,70
+7584,Historical,Oklahoma,70
+7608,Historical,Oklahoma,70
+7632,Historical,Oklahoma,70
+7656,Historical,Oklahoma,70
+7680,Historical,Oklahoma,70
+7704,Historical,Penn State,75
+7728,Historical,Penn State,75
+7752,Historical,Penn State,75
+7776,Historical,Penn State,75
+7800,Historical,Pittsburgh,76
+7824,Historical,SMU,82
+7848,Historical,Stanford,86
+7872,Historical,Syracuse,87
+7896,Historical,Syracuse,87
+7920,Historical,Tennessee,90
+7944,Historical,Tennessee,90
+7968,Historical,Texas,91
+7992,Historical,Texas,91
+8016,Historical,UCLA,98
+8040,Historical,USC,101
+8064,Historical,USC,101
+8088,Historical,USC,101
+8112,Historical,USC,101
+8136,Historical,USC,101
+8160,Historical,Virginia,106
+8184,Historical,Virginia Tech,107
+8208,Historical,Washington,109
+8232,2010,Air Force,0
+8256,2010,Akron,1
+8280,2010,Alabama,2
+8304,2010,Alabama A&M,115
+8328,2010,Alabama State,116
+8352,2010,Alcorn State,117
+8376,2010,Appalachian State,155
+8400,2010,Arizona,3
+8424,2010,Arizona State,4
+8448,2010,Ark - Pine Bluff,118
+8472,2010,Arkansas,5
+8496,2010,Arkansas State,6
+8520,2010,Army,7
+8544,2010,Auburn,8
+8568,2010,Ball State,9
+8592,2010,Baylor,10
+8616,2010,Bethune-Cookman,119
+8640,2010,Boise State,11
+8664,2010,Boston College,12
+8688,2010,Bowling Green,13
+8712,2010,Brown,120
+8736,2010,Buffalo,14
+8760,2010,BYU,15
+8784,2010,Cal,16
+8808,2010,Central Michigan,18
+8832,2010,Chattanooga,160
+8856,2010,Cincinnati,19
+8880,2010,Clemson,20
+8904,2010,Colorado,21
+8928,2010,Colorado State,22
+8952,2010,Columbia,121
+8976,2010,Connecticut,99
+9000,2010,Cornell,122
+9024,2010,Dartmouth,123
+9048,2010,Delaware,144
+9072,2010,Delaware State,124
+9096,2010,Duke,23
+9120,2010,Eastern Illinois,185
+9144,2010,Eastern Kentucky,187
+9168,2010,Eastern Michigan,25
+9192,2010,E Washington,163
+9216,2010,ECU,24
+9240,2010,Elon,157
+9264,2010,FIU,196
+9288,2010,Florida,26
+9312,2010,Florida A&M,125
+9336,2010,Florida Atlantic,195
+9360,2010,Florida State,27
+9384,2010,Fresno State,28
+9408,2010,Furman,158
+9432,2010,Georgia,29
+9456,2010,Georgia Southern,159
+9480,2010,Georgia Tech,30
+9504,2010,Grambling State,126
+9528,2010,Hampton,127
+9552,2010,Harvard,128
+9576,2010,Hawai'i,31
+9600,2010,Houston,32
+9624,2010,Howard,129
+9648,2010,Idaho,33
+9672,2010,Idaho State,164
+9696,2010,Illinois,34
+9720,2010,Illinois State,171
+9744,2010,Indiana,35
+9768,2010,Indiana State,172
+9792,2010,Iowa,36
+9816,2010,Iowa State,37
+9840,2010,Jackson State,130
+9864,2010,Jacksonville State,189
+9888,2010,James Madison,146
+9912,2010,Kansas,38
+9936,2010,Kansas State,39
+9960,2010,Kent State,40
+9984,2010,Kentucky,41
+10008,2010,Louisiana Tech,42
+10032,2010,Louisville,43
+10056,2010,LSU,44
+10080,2010,Maine,147
+10104,2010,Marshall,45
+10128,2010,Maryland,46
+10152,2010,McNeese State,179
+10176,2010,Memphis,47
+10200,2010,Miami,48
+10224,2010,Miami University,49
+10248,2010,Michigan,50
+10272,2010,Michigan State,51
+10296,2010,Mid Tenn State,52
+10320,2010,Minnesota,53
+10344,2010,Miss Valley State,131
+10368,2010,Mississippi State,54
+10392,2010,Missouri,55
+10416,2010,Missouri State,175
+10440,2010,Montana,165
+10464,2010,Montana State,166
+10488,2010,Morgan State,132
+10512,2010,Murray State,186
+10536,2010,Navy,56
+10560,2010,NC A&T State,134
+10584,2010,NC State,62
+10608,2010,Nebraska,57
+10632,2010,Nevada,58
+10656,2010,New Hampshire,149
+10680,2010,New Mexico,59
+10704,2010,New Mexico State,60
+10728,2010,Nicholls,181
+10752,2010,Norfolk State,133
+10776,2010,North Carolina,61
+10800,2010,North Texas,63
+10824,2010,Northern Arizona,167
+10848,2010,Northern Illinois,65
+10872,2010,Northwestern,66
+10896,2010,Northwestern St,180
+10920,2010,Notre Dame,67
+10944,2010,Ohio,68
+10968,2010,Ohio State,69
+10992,2010,Oklahoma,70
+11016,2010,Oklahoma State,71
+11040,2010,Ole Miss,72
+11064,2010,Oregon,73

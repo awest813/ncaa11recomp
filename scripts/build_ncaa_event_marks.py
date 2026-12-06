@@ -112,7 +112,43 @@ def bowl_icon(draw, name, color, navy):
             draw.line((255, 177, *end), fill=color, width=5)
 
 
+def filter_badge(label, font, gold):
+    """Draw the two roster filters within the footprint of their original marks."""
+    art = Image.new('RGBA', (512, 512))
+    ink, edge = '#101f34', '#f1f1de'
+    draw = ImageDraw.Draw(art)
+    if label == 'ALL TEAMS':
+        for angle in (-34, 34):
+            orbit = Image.new('RGBA', art.size)
+            ring = ImageDraw.Draw(orbit)
+            ring.ellipse((4, 160, 508, 352), outline=ink, width=24)
+            ring.ellipse((8, 164, 504, 348), outline='#90aeb8', width=13)
+            art.alpha_composite(orbit.rotate(angle, Image.Resampling.BICUBIC))
+        for word, y, size in [('ALL', 188, 204), ('TEAMS', 334, 132)]:
+            face = ImageFont.truetype(str(font), size)
+            for stroke, color in [(12, ink), (5, edge)]:
+                draw.text((256, y), word, font=face, anchor='mm', fill=gold,
+                          stroke_width=stroke, stroke_fill=color)
+    elif label == '1A':
+        flag = [(9, 90), (150, 107), (247, 104), (350, 133), (500, 150),
+                (385, 203), (295, 285), (202, 332), (113, 349), (69, 417),
+                (32, 421), (45, 297), (28, 214), (40, 167)]
+        draw.polygon(flag, fill=ink)
+        draw.line(flag + flag[:1], fill=edge, width=9, joint='curve')
+        draw.polygon([(58, 108), (80, 155), (79, 318), (51, 391), (57, 298),
+                      (43, 206), (57, 164)], fill=gold)
+        draw.ellipse((53, 155, 346, 313), fill=gold, outline=edge, width=4)
+        draw.arc((68, 167, 333, 306), 207, 317, fill=ink, width=8)
+        face = ImageFont.truetype(str(font), 96)
+        draw.text((198, 241), label, font=face, anchor='mm', fill=ink)
+    else:
+        raise ValueError(f'Unknown roster filter {label}')
+    return art
+
+
 def badge(row, font):
+    if row['kind'] == 'team_filter':
+        return filter_badge(row['headline'], font, '#' + row['accent'])
     art = Image.new('RGBA', (512, 512))
     draw = ImageDraw.Draw(art)
     accent = '#' + row['accent']

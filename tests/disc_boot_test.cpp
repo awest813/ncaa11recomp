@@ -1,4 +1,5 @@
 #include "ps2/disc.hpp"
+#include "iop/kernel.hpp"
 #include "ps2/system.hpp"
 #include "ps2/memory.hpp"
 #include <algorithm>
@@ -6,6 +7,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace {
 using Bytes = std::vector<std::uint8_t>;
@@ -39,12 +41,12 @@ Bytes iso(const std::string &cnf = "BOOT2 = cdrom0:\\SLUS_219.32;1\r\n") {
     const auto program = elf(); std::copy(program.begin(), program.end(), b.begin() + 22 * 2048);
     return b;
 }
-bool open(const Bytes &b, std::uint64_t fail_at = UINT64_MAX) {
+bool open(const Bytes &b, std::uint64_t fail_at = UINT64_MAX, ps2::disc::Probe probe = {}) {
     return ps2::disc::open("synthetic", b.size(), [&b, fail_at](std::uint64_t at, void *out, std::size_t size) {
         if (at >= b.size() || at >= fail_at) return std::size_t(0);
         const auto n = std::min(size, b.size() - std::size_t(at));
         std::memcpy(out, b.data() + at, n); return n;
-    });
+    }, std::move(probe));
 }
 unsigned cases = 0;
 #define CHECK(expr) do { ++cases; if (!(expr)) { std::fprintf(stderr, "line %d failed: %s\n", __LINE__, #expr); return 1; } } while (0)
@@ -52,6 +54,30 @@ unsigned cases = 0;
 int main() {
     std::string path; Bytes program; std::uint32_t entry = 0;
     auto image = iso();
+    // The provider can complete a read on demand while its nonblocking
+    // prefetch still reports pending. All three jobs must finish on schedule.
+    namespace iop = ps2::iop;
+    namespace kernel = ps2::iop::kernel;
+    const auto pending = [](std::uint64_t, std::size_t) { return false; };
+    CHECK(open(image, UINT64_MAX, pending));
+    iop::reset();
+    constexpr std::uint32_t dst = 0x18000, elf_header = 0x464C457F;
+    for (auto kind : {kernel::kJobCdRead, kernel::kJobFsvRead, kernel::kJobFsvIopRead}) {
+        iop::write32(dst, 0);
+        ps2::st32(dst, 0);
+        kernel::schedule(kernel::now(), kernel::Job{kind, 22, 1, dst});
+        iop::run(64);
+        CHECK((kind == kernel::kJobFsvRead ? ps2::ld32(dst) : iop::read32(dst)) == elf_header);
+    }
+    // An actual media failure must leave the destination intact until retry.
+    CHECK(open(image, 22 * 2048, pending));
+    iop::write32(dst, 0x12345678);
+    kernel::schedule(kernel::now(), kernel::Job{kernel::kJobCdRead, 22, 1, dst});
+    iop::run(64);
+    CHECK(iop::read32(dst) == 0x12345678);
+    CHECK(open(image, UINT64_MAX, pending));
+    iop::run(iop::kClockDivider * kernel::usec_to_cycles(1001));
+    CHECK(iop::read32(dst) == elf_header);
     CHECK(open(image));
     CHECK(ps2::disc::boot_program(path, program));
     CHECK(path == "cdrom0:\\SLUS_219.32;1" && program == elf());
@@ -93,5 +119,5 @@ int main() {
     CHECK(!ps2::load_elf(b.data(), b.size(), entry) && ps2::g_ram[0x100000] == 0xCC);
     b = original; u32(b, 60, ps2::kScratchpadBase + 4);
     CHECK(ps2::load_elf(b.data(), b.size(), entry) && ps2::g_spr[4] == 0x12 && ps2::g_spr[8] == 0);
-    std::printf("%u ISO boot, bounded-read and transactional ELF checks passed\n", cases);
+    std::printf("%u ISO boot, scheduled disc read and transactional ELF checks passed\n", cases);
 }

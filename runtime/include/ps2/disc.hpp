@@ -24,6 +24,7 @@ bool open(const std::string &path);
 bool open(const std::string &name, std::uint64_t size, Reader reader, Probe probe = {});
 bool is_open();
 bool read(std::uint32_t sector, std::uint32_t count, void *out);
+bool has_async_reader();
 bool ready(std::uint32_t sector, std::uint32_t count);
 std::optional<Entry> find(const std::string &path);
 // Bounded, complete reads for boot metadata and executables; no extraction.

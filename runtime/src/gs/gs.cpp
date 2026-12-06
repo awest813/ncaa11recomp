@@ -885,6 +885,39 @@ void signal(std::uint32_t reg, std::uint64_t value) {
     }
 }
 
+static void packed_rgba(State &s, const Reg128 &q) {
+    s.rgbaq = (q.w[0] & 0xFFu) | ((q.w[1] & 0xFFu) << 8) | ((q.w[2] & 0xFFu) << 16) |
+              ((q.w[3] & 0xFFu) << 24) | (static_cast<std::uint64_t>(std::bit_cast<std::uint32_t>(s.q)) << 32);
+}
+
+static void packed_st(State &s, const Reg128 &q) {
+    s.st = q.d[0];
+    s.q = std::bit_cast<float>(q.w[2]);
+}
+
+template <bool WithFog>
+static void packed_vertex_run(const std::uint8_t *data, std::uint32_t count) {
+    State &s = g_state;
+    for (std::uint32_t i = 0; i < count; ++i, data += 48) {
+        Reg128 st, color, position;
+        std::memcpy(&st, data, 16);
+        std::memcpy(&color, data + 16, 16);
+        std::memcpy(&position, data + 32, 16);
+        packed_st(s, st);
+        packed_rgba(s, color);
+        const bool draw = !(position.w[3] & (1u << 15));
+        const auto z = WithFog ? (position.w[2] >> 4) & 0xffffffu : position.w[2];
+        const auto fog = static_cast<std::uint8_t>(WithFog ? position.w[3] >> 4 : s.fog >> 56);
+        ++g_writes[(WithFog ? 4u : 5u) + (draw ? 0u : 8u)];
+        vertex(position.w[0] & 0xffffu, position.w[1] & 0xffffu, z, fog, draw);
+    }
+}
+
+void write_packed_vertices(const std::uint8_t *data, std::uint32_t count, bool with_fog) {
+    if (with_fog) packed_vertex_run<true>(data, count);
+    else packed_vertex_run<false>(data, count);
+}
+
 void write_packed(std::uint32_t reg, const Reg128 &q) {
     State &s = g_state;
     static const char *const seq = std::getenv("PS2_TRACE_GSSEQ");
@@ -894,17 +927,8 @@ void write_packed(std::uint32_t reg, const Reg128 &q) {
     }
     switch (reg) {
     case 0x0: write(0x00, q.d[0] & 0x7FFu); break;
-    case 0x1: {
-        std::uint32_t qbits;
-        std::memcpy(&qbits, &s.q, 4);
-        s.rgbaq = (q.w[0] & 0xFFu) | ((q.w[1] & 0xFFu) << 8) | ((q.w[2] & 0xFFu) << 16) | ((q.w[3] & 0xFFu) << 24) |
-                  (static_cast<std::uint64_t>(qbits) << 32);
-        break;
-    }
-    case 0x2:
-        s.st = q.d[0];
-        std::memcpy(&s.q, &q.w[2], 4);
-        break;
+    case 0x1: packed_rgba(s, q); break;
+    case 0x2: packed_st(s, q); break;
     case 0x3: s.uv = (q.w[0] & 0x3FFFu) | ((q.w[1] & 0x3FFFu) << 16); break;
     case 0x4: {
         const std::uint64_t v = (q.w[0] & 0xFFFFu) | (static_cast<std::uint64_t>(q.w[1] & 0xFFFFu) << 16) |

@@ -5,3 +5,5 @@ slot,kind,headline,subhead,accent,library
 201,team_group,MIDWEST,FCS REGIONAL,ff9850,
 202,team_group,SOUTHEAST,FCS REGIONAL,aae377,
 203,team_group,ALL-AMERICANS,ALL-STAR TEAM,ff7380,
+391,team_filter,ALL TEAMS,,edbe23,
+392,team_filter,1A,,edbe23,

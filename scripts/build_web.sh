@@ -17,13 +17,16 @@ mkdir -p "$out"
 printf '%s\n' "$boot" > "$out/boot.txt"
 source "$emsdk/emsdk_env.sh" > /dev/null 2>&1
 manifest=""
+game_options=()
 if [ "$game" = ncaa11 ]; then
     manifest="$out/game-build.json"
     python3 "$here/scripts/web_build_manifest.py" "$elf" "$manifest"
+    source "$here/scripts/ncaa11_runtime_options.sh"
+    ncaa11_runtime_options "$out" "$elf"
 fi
 emcmake cmake -S "$here" -B "$out" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DPS2_GENERATED="$here/generated/$game" -DPS2_WEB_ELF="$elf" -DPS2_WEB_BOOT_FILE="$out/boot.txt" \
-    -DPS2_WEB_BUILD_FILE="$manifest" \
+    -DPS2_WEB_BUILD_FILE="$manifest" "${game_options[@]}" \
     -DPS2_WEB_PATCHES="$([ -f "$here/games/$game/patches.txt" ] && echo "$here/games/$game/patches.txt")"
 ninja -C "$out" ps2web
 gzip -kf9 "$out/ps2web.wasm" "$out/ps2web.data" "$out/ps2web.js"

@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -28,6 +29,7 @@ std::uint64_t g_tags[4][4];
 
 template <typename Sink>
 void walk(Path &p, const std::uint8_t *data, std::uint32_t qwc, Sink &sink) {
+    static const bool bulk_vertices = !std::getenv("PS2_GIF_SCALAR") && !std::getenv("PS2_TRACE_GSSEQ");
     for (std::uint32_t i = 0; i < qwc; ++i) {
         Reg128 q;
         std::memcpy(&q, data + static_cast<std::size_t>(i) * 16, 16);
@@ -46,6 +48,19 @@ void walk(Path &p, const std::uint8_t *data, std::uint32_t qwc, Sink &sink) {
         }
         switch (p.flg) {
         case 0:
+            // ST, RGBA, XYZF2/XYZ2 repeats can span DMA submissions. Consume
+            // only complete triples beginning at register zero in this tag.
+            if (bulk_vertices && p.nreg == 3 && p.reg == 0 && qwc - i >= 3) {
+                const auto layout = p.regs & 0xfffu;
+                if (layout == 0x412 || layout == 0x512) {
+                    const auto loops = std::min(p.nloop - p.loop, (qwc - i) / 3);
+                    sink.vertices(data + static_cast<std::size_t>(i) * 16, loops, layout == 0x412);
+                    p.loop += loops;
+                    i += loops * 3 - 1;
+                    if (p.loop == p.nloop) p.active = false;
+                    break;
+                }
+            }
             sink.packed(static_cast<std::uint32_t>(p.regs >> (p.reg * 4)) & 0xFu, q);
             if (++p.reg >= p.nreg) {
                 p.reg = 0;
@@ -81,6 +96,9 @@ struct GsSink {
         if (((q.d[0] >> 46) & 1u) && p.flg == 0) gs::write(0x00, (q.d[0] >> 47) & 0x7FFu);
     }
     void packed(std::uint32_t reg, const Reg128 &q) { gs::write_packed(reg, q); }
+    void vertices(const std::uint8_t *data, std::uint32_t count, bool with_fog) {
+        gs::write_packed_vertices(data, count, with_fog);
+    }
     void reglist(std::uint32_t reg, std::uint64_t value) { gs::write(reg, value); }
     void image(const std::uint8_t *data, std::uint32_t qwords) { gs::write_image(data, qwords); }
 };
