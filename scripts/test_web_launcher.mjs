@@ -49,6 +49,26 @@ fetchImpl=async()=>({ok:false});await context.selectDisc();assert.equal(run('dis
 const bytes=iso();fetchImpl=async(url,options)=>{if(options.method==='HEAD')return {ok:true,headers:{get:()=>String(bytes.length)}};const [a,b]=options.headers.Range.match(/\d+/g).map(Number);return new Response(bytes.slice(a,b+1),{status:206,headers:{'content-range':`bytes ${a}-${b}/${bytes.length}`}});};
 await context.selectDisc();assert.equal(run('discReady'),true);assert.equal(context.Module.discFile,null);
 const slow=file(iso('SLUS_000.00'),'slow.iso',true);const pending=context.selectDisc(slow);await context.selectDisc(good);slow.release();await pending;assert.equal(context.Module.discFile,good,'late validation cannot replace the newest selection');assert.equal(run('discReady'),true);
+const canceledIso=file(iso(),'canceled.iso',true);
+const checking=context.selectDisc(canceledIso);
+assert.equal(element('cancel-disc-check').hidden,false);
+assert.equal(element('start').disabled,true);
+for(const fn of element('cancel-disc-check').listeners.get('click'))fn();
+assert.equal(element('cancel-disc-check').hidden,true);
+assert.equal(run('discBusy'),false);
+assert.match(element('disc-status').textContent,/canceled/i);
+await context.selectDisc(good);
+canceledIso.release();
+await checking;
+assert.equal(context.Module.discFile,good,'a canceled local read cannot publish a result');
+assert.equal(canceledIso.reads.length,1,'canceled local reads stop before another file slice');
+let serverSignal;
+fetchImpl=(_url,{signal})=>{serverSignal=signal;return new Promise((_resolve,reject)=>signal.addEventListener('abort',()=>reject(signal.reason),{once:true}));};
+const checkingServer=context.selectDisc();
+await context.selectDisc(good);
+await checkingServer;
+assert.equal(serverSignal.aborted,true,'selecting a local ISO aborts the previous server request');
+assert.equal(element('start').disabled,false);
 // Canceled file pickers leave the selected source intact.
 element('disc-input').files=[];for(const fn of element('disc-input').listeners.get('change'))fn();assert.equal(context.Module.discFile,good);
 element('bundled-controller-prompts').content='with-bumpers';
