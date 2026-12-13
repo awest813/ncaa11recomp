@@ -80,7 +80,7 @@ def summarize(events, first, last, focus=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('trace', type=Path, help='packaged-drive-cpu.json.gz from the web gameplay probe')
+    parser.add_argument('trace', type=Path, help='*-cpu.json.gz from the web gameplay probe')
     parser.add_argument('--first', type=int)
     parser.add_argument('--last', type=int)
     parser.add_argument('--slowest', action='store_true',
@@ -91,10 +91,13 @@ if __name__ == '__main__':
         if args.first is not None or args.last is not None:
             parser.error('--slowest selects both endpoints')
         cadence = json.loads(args.trace.with_name('gameplay-cadence.json').read_text())
-        first, last = cadence['packaged-drive']['slowest_window_fields']
+        scenario = args.trace.name.removesuffix('-cpu.json.gz')
+        if scenario not in cadence:
+            parser.error('No matching cadence result for ' + scenario)
+        first, last = cadence[scenario]['slowest_window_fields']
     else:
         first = 9840 if args.first is None else args.first
-        last = 10740 if args.last is None else args.last
+        last = args.last if args.last is not None else (13440 if args.trace.name == 'season-minute-cpu.json.gz' else 10740)
     with gzip.open(args.trace, 'rt') as stream:
         events = json.load(stream)['traceEvents']
     print(json.dumps(summarize(events, first, last, args.focus), indent=2))

@@ -1,0 +1,32 @@
+{
+  "scope": "Native NTSC widescreen execution checkpoints. The SPU2 fixtures independently check generated PCM. These are not hardware captures.",
+  "season-reset": {
+    "fields": 2400,
+    "ee_cycles": 11808276482,
+    "commands": [
+      "[dma] starts: ch0=2 ch1=4076 ch2=11287 ch3=86457 ch4=328 ch5=0 ch6=0 ch7=0 ch8=16 ch9=109682",
+      "[gif] path 1 tags: packed 103700 reglist 0 image 0",
+      "[gif] path 2 tags: packed 144945 reglist 0 image 4331",
+      "[gif] path 3 tags: packed 20774 reglist 0 image 453",
+      "[vif0] 00:8 4A:2",
+      "[vif1] 00:2622441 01:224745 02:19881 03:19881 04:1 05:1 06:23883 07:1988 11:169188 13:11941 14:87680 20:1 4A:57652 50:140603 51:8673 60:1988 65:54372 69:54372 6C:135076 6E:142052"
+    ]
+  },
+  "season-offense": {
+    "fields": 16200,
+    "ee_cycles": 79705866242,
+    "commands": [
+      "[dma] starts: ch0=103378 ch1=29976 ch2=80158 ch3=86457 ch4=328 ch5=0 ch6=0 ch7=0 ch8=1301323 ch9=577578",
+      "[gif] path 1 tags: packed 59474888 reglist 0 image 0",
+      "[gif] path 2 tags: packed 3735553 reglist 0 image 18252",
+      "[gif] path 3 tags: packed 230812 reglist 0 image 81289",
+      "[vif0] 00:723640 4A:103378",
+      "[vif1] 00:263861501 01:82915039 02:146171 03:146171 04:9012904 05:1 06:175479 07:14617 11:3441730 13:87939 14:3321171 15:1798481 17:16310220 20:2087849 4A:423893 50:3042127 51:49229 60:14617 64:8449751 65:1678349 68:18137238 69:9641902 6C:35800961 6D:36456879 6E:8860260 6F:2477627 70:1043924"
+    ],
+    "previous_ee_cycles": 79705866244,
+    "native_sha256": "36282816fd25e2401d862bf639b64c167548fd8267d3e6aa2c7916ee52385b76",
+    "game_archive_sha256": "f8a09409f06fe83083596c1f61b9fda6297e4416c512fc9064d265d5788d57e2",
+    "runtime_archive_sha256": "a0d63ccf0ddc3b6e886f16e3c146fe5c3d1fcf6433e074fb796fe66b69195cc5",
+    "native_pcm_sha256": "c2868f8ea2256452f6a8f0ddafb772b7aeb2bc6d221b80ff3280fe24f4f449bc"
+  }
+}

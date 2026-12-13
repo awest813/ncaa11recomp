@@ -17,13 +17,17 @@ int main() {
     constexpr std::uint32_t fill = 0xFF704020;
     constexpr unsigned texture_base = 256;
     const auto texel = [](unsigned x, unsigned y) { return 0xFF004000u | (y * 16u << 16u) | (x * 16u); };
-    struct Rectangle { int x0, y0, x1, y1, scissor_x, scissor_y; bool textured; };
+    struct Rectangle { int x0, y0, x1, y1, scissor_x, scissor_y; bool textured; unsigned origin = 0; };
     const Rectangle rectangles[] = {
         {20, 36, 68, 84, 0, 0, false},
         {68, 84, 20, 36, 0, 0, false},
         {20, 20, 28, 28, 0, 0, false},
         {-4, 28, 60, 68, 0, 2, false},
         {20, 36, 68, 84, 0, 0, true},
+        // Reach the maximum GS coordinate. The sprite fills the tile, so
+        // only the scissor can reject samples left of or above the corner.
+        {0, 0, 160, 160, 9, 9, false, 2048 - size},
+        {0, 0, 160, 160, 7, 2, false, 2048 - size},
     };
     std::vector<std::uint32_t> vram(kMemorySize / 4), palette(512), pixels;
     unsigned checked = 0;
@@ -43,14 +47,16 @@ int main() {
         ctx.frame = 1u << 16;
         ctx.zbuf = 1ull << 32;
         ctx.xyoffset = offset | (std::uint64_t(offset) << 32);
-        ctx.scissor = std::uint64_t(rect.scissor_x) | (9ull << 16) |
-            (std::uint64_t(rect.scissor_y) << 32) | (9ull << 48);
+        const std::uint64_t base = rect.origin, end = base + size - 1;
+        ctx.scissor = (base + rect.scissor_x) | (end << 16) |
+            ((base + rect.scissor_y) << 32) | (end << 48);
         ctx.tex0 = texture_base | (1ull << 14) | (3ull << 26) | (3ull << 30) | (1ull << 34) | (1ull << 35);
         Vertex vertices[2]{};
-        vertices[0].x = offset + rect.x0;
-        vertices[0].y = offset + rect.y0;
-        vertices[1].x = offset + rect.x1;
-        vertices[1].y = offset + rect.y1;
+        const int start = offset + static_cast<int>(rect.origin) * 16;
+        vertices[0].x = start + rect.x0;
+        vertices[0].y = start + rect.y0;
+        vertices[1].x = start + rect.x1;
+        vertices[1].y = start + rect.y1;
         vertices[0].u = vertices[0].v = 16;
         vertices[1].u = vertices[1].v = 64;
         vertices[1].r = 0x20;
@@ -61,7 +67,7 @@ int main() {
         gpu::draw(state, vertices, 2);
 
         std::uint32_t width = 0, height = 0;
-        if (!gpu::display({0, 1, PSMCT32, 0, 0, size, size, false}, pixels, width, height)) return 1;
+        if (!gpu::display({0, 1, PSMCT32, rect.origin, rect.origin, size, size, false}, pixels, width, height)) return 1;
         const int scale = width / size;
         const char *requested = std::getenv("PS2_SCALE");
         if (scale != (requested ? std::atoi(requested) : 1) || height != width || width != size * scale) return 2;

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A release must not inherit private files or a preloaded game executable."""
 import contextlib
+import csv
 import gzip
 import importlib.util
 import io
@@ -15,6 +16,16 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 with tempfile.TemporaryDirectory() as folder:
     base = Path(folder)
+    names = base / 'shortened-names.csv'
+    module.write_shortened_names(names, [{'id': 3, 'name': 'Alabama'}, {'id': 4, 'name': 'Unused'}],
+                                 {'fullNames': {3: {'2|25|Steve Mboumoua': 'Steve Bolo Mboumoua',
+                                                    '3|1|Ryan C-Williams': 'Ryan Coleman-Williams'}}})
+    with names.open(encoding='utf-8', newline='') as source:
+        assert list(csv.reader(source)) == [
+            ['School', 'Jersey', 'Roster name', 'In-game name'],
+            ['Alabama', '1', 'Ryan Coleman-Williams', 'Ryan C-Williams'],
+            ['Alabama', '25', 'Steve Bolo Mboumoua', 'Steve Mboumoua'],
+        ]
     build = base / 'build'
     build.mkdir()
     info = b'{"isoBoot":true,"elfBytes":52,"elfSha256":"test","elfChecksum":0}\n'
@@ -30,6 +41,28 @@ with tempfile.TemporaryDirectory() as folder:
     names = {p.name for p in public.iterdir()}
     assert not names & {'private.ps2', 'private.state', 'disc.iso', 'core.elf', 'game-build.json', 'boot.txt'}
     assert {'index.html', 'ps2web.wasm', '_headers', 'release.json'} <= names
+    assert (out / 'Play.command').stat().st_mode & 0o111
+    assert (out / 'Play.cmd').is_file()
+    assert not {'Play.command', 'Play.cmd', 'serve.py'} & names
+    preview = importlib.util.spec_from_file_location('preview', out / 'serve.py')
+    launcher = importlib.util.module_from_spec(preview)
+    preview.loader.exec_module(launcher)
+    launcher.verify_release(public)
+    js = public / 'ps2web.js'
+    initial = js.read_bytes()
+    for broken in (b'', bytes(len(initial)), None):
+        if broken is None:
+            js.unlink()
+        else:
+            js.write_bytes(broken)
+        try:
+            launcher.verify_release(public)
+        except ValueError as error:
+            assert 'ps2web.js' in str(error)
+        else:
+            raise AssertionError('Damaged or missing player files accepted')
+    js.write_bytes(initial)
+    launcher.verify_release(public)
     release = json.loads((public / 'release.json').read_text())
     assert release['isoOnly'] and release['files']['ps2web.data']['bytes'] == len(boot + info)
     assert 'branding.n11brand' not in names
@@ -53,7 +86,10 @@ with tempfile.TemporaryDirectory() as folder:
     private = base / 'private'
     title = base / 'start-menu.n11title'
     title_bytes = b'N11TITLE' + bytes((512 * 256 + 256 * 32) * 16 * 4)
-    title.write_bytes(title_bytes)
+    # Leave the blank pixel area sparse on filesystems that support it.
+    with title.open('wb') as fixture:
+        fixture.write(b'N11TITLE')
+        fixture.truncate(len(title_bytes))
     menu_font = base / 'menu-lettering.n11font'
     menu_bytes = b'N11MENU1' + bytes([255]) * (512 * 368)
     menu_font.write_bytes(menu_bytes)

@@ -99,7 +99,7 @@ bool present();
 bool present(const DisplayRegs &regs);
 void start_thread();
 void flush_and_wait();
-void post_present();
+void post_present(unsigned max_pending = 2);
 Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms,
                         std::uint64_t *submitted_field = nullptr);
 double gpu_busy_ms();

@@ -26,7 +26,8 @@ const context = vm.createContext({ URL, console, clearTimeout,
   window: { addEventListener: (type, fn) => events.set(type, fn) },
   location: { href: 'http://localhost/player/ps2web.html', reload() { ++reloads; } },
   Module: { running: true, hasFrame: true, _ps2web_pause: value => pauseCalls.push(value) },
-  menu: { hidden: false }, guestRoom: null, room: null, settingsPaused: true,
+  seasonEdition: true, audioDiagnostics: {renderedFrames:0,missingPcmFrames:0,underruns:0},
+  menu: { hidden: false }, guestRoom: null, room: null, settingsPaused: true, dynastyUpdating: false, watchDynasty: null,
   statusEl: element('status'), statsEl: element('stats'),
   reportButton: element('report'), reloadPlayerButton: element('reload-player'),
   saveStateButton: element('save-state'), loadStateButton: element('load-state'),
@@ -37,11 +38,52 @@ const context = vm.createContext({ URL, console, clearTimeout,
   setStateBusy() {}, publishInput() { ++published; }, performance: { now: () => 50 },
 });
 const run = code => vm.runInContext(code, context);
-run(shell.slice(find(/function\s+syncSettingsPause\s*\(/), find(/function\s+positionMenu\s*\(/)));
+Object.assign(context, { audioBuffer:'auto', targetMs:120, cancelDiscCheck: element('cancel-disc-check'), discBusy: false, launcherStarting: false });
+run(shell.slice(find(/function\s+updateLaunchState\s*\(/), find(/async function\s+readDiscBytes\s*\(/)));
+run(shell.slice(find(/let\s+restoreReserve\s*=/), find(/audioBufferSelect\.value\s*=/)));
+run(shell.slice(find(/const\s+playbackHistory\s*=/), find(/function\s+positionMenu\s*\(/)));
+Object.assign(context.Module, {_ps2web_gpu_ms:()=>0, _ps2web_idle_ms:()=>0, _ps2web_vu_interpreted:()=>0});
+run('playbackRefreshes.push(10, 990, 1030, 2020, 2030, 2040)');
+assert.equal(run('lowestRefresh(0, 2100)'), 1, 'detect a dip spanning two reports');
+assert.equal(run('lowestRefresh(1030, 2100)'), 2, 'count the right boundary exactly once');
+assert.equal(run('lowestRefresh(1030, 3100)'), 0, 'include a stalled final second');
+run(`playbackRefreshes.length=0;
+  for (let i=1; i<=59; i++) playbackRefreshes.push(i*17-3);
+  for (let i=0; i<58; i++) playbackRefreshes.push(1050+i*16);
+  playbackRefreshes.push(2020,2101)`);
+assert.deepEqual({...run('refreshConsistency(0,2100)')}, {seconds:2, met:1, longest:58});
+run(`playbackRefreshes.length=0;
+  for (let i=0; i<59; i++) playbackRefreshes.push(10+i*16);
+  for (let i=0; i<59; i++) playbackRefreshes.push(1010+i*16+(i===0?12:0))`);
+assert.equal(run('rollingBelowTarget(0,2000)'),12,'detect dips even when both whole seconds pass');
+element('audio-buffer').value='80';
+run(`for (let i=0; i<=11; ++i) recordPlayback(i*1000, i===1?20:60, i===1?19:58,
+  {renderedFrames:i*48000,missingPcmFrames:i*480,refillWaitFrames:i*384,underruns:i})`);
+assert.equal(element('playback-rates').textContent, 'Submitted 60.0/s · Refresh 58.0/s');
+assert.equal(element('playback-audio').textContent, 'Audio gaps 10 · 1.00% missing');
+assert.equal(element('playback-refill').textContent, '100 ms missing · 80 ms waiting for audio to refill');
+assert.equal(element('playback-advice').hidden,false);
+element('audio-buffer').value='auto';
+context.menu.hidden = true;
+run(`for (let i=12; i<=80; ++i) {
+  for (let j=1; j<=60; ++j) playbackRefreshes.push((i-1)*1000 + j*1000/60);
+  recordPlayback(i*1000, 60, 60, {renderedFrames:i*48000,missingPcmFrames:i*480,refillWaitFrames:i*384,underruns:i});
+}`);
+assert.equal(run('playbackRefreshes.length'), 600, 'retain only timestamps inside the ten-second window');
+assert.equal(element('playback-rates').textContent, 'Submitted 60.0/s · Refresh 58.0/s', 'no hidden DOM refresh');
+context.menu.hidden = false;
 context.settingsPaused = false;
 element('status').textContent = 'Running';
+context.Module.shortRenderWait=true;
 run('syncSettingsPause()');
+assert.equal(context.Module.shortRenderWait,false,'pause restores the idle render wait');
+assert.equal(element('playback-rates').textContent, 'Submitted 60.0/s · Refresh 60.0/s', 'show latest sample on pause');
+assert.equal(element('playback-low').textContent, 'Slowest second · 60 updates');
+assert.equal(element('playback-rolling').textContent,'59+ updates in 100.0% of rolling seconds');
+assert.equal(element('playback-advice').hidden,true);
 assert.equal(element('status').textContent, 'Paused');
+assert.equal(run('playbackHistory.length'), 0);
+assert.equal(element('playback-window').textContent, 'Last 10.0 seconds of play');
 context.noteTimer = 1;
 context.noteRestore = 'Paused';
 element('status').textContent = 'Saving…';
@@ -50,8 +92,51 @@ run('syncSettingsPause()');
 assert.equal(element('status').textContent, 'Saving…');
 assert.equal(context.noteRestore, 'Running', 'temporary notes restore the current execution status');
 assert.deepEqual(pauseCalls.splice(0), [1, 0]);
+context.dynastyUpdating = true;
+run('syncSettingsPause()');
+assert.equal(context.settingsPaused, true, 'hold simulation during a schedule update with Menu closed');
+context.dynastyUpdating = false;
+run('syncSettingsPause()');
+assert.deepEqual(pauseCalls.splice(0), [1, 0]);
 context.settingsPaused = true;
 context.menu.hidden = false;
+// Closing settings must leave a pending Dynasty change paused. Otherwise
+// the emulated game can advance while its backup is still being written.
+run(shell.slice(find(/function\s+setMenu\s*\(/), find(/menuToggle\.addEventListener/)));
+let busy = true, focusCount = 0;
+element('lineup-back').click = () => { element('lineup').hidden = true; };
+Object.assign(context, { dynastyCard: true, menuOpener: { focus() { ++focusCount; } },
+  menuToggle: { setAttribute() {} } });
+context.menu.getAttribute = name => name === 'aria-busy' && busy ? 'true' : null;
+run('closeMenu()');
+assert.equal(context.menu.hidden, false);
+assert.equal(context.settingsPaused, true);
+assert.equal(focusCount, 0);
+assert.equal(element('lineup').hidden, false);
+busy = false;
+run('closeMenu()');
+assert.equal(element('lineup').hidden, true);
+assert.equal(context.menu.hidden, true);
+assert.equal(context.settingsPaused, false);
+assert.equal(focusCount, 1);
+assert.deepEqual(pauseCalls.splice(0), [0]);
+context.settingsPaused = true;
+context.menu.hidden = false;
+const priorCanvas=context.canvas;
+let gameplayFocus=0;
+context.canvas={focus(options){assert.equal(options.preventScroll,true);gameplayFocus++;}};
+context.menuOpener=context.menuToggle;
+assert.equal(context.Module.running,true);
+busy=true;
+run('closeMenu()');
+assert.equal(gameplayFocus,0,'a pending backup keeps keyboard focus');
+busy=false;
+run('closeMenu()');
+assert.equal(gameplayFocus,1,'Return to Dynasty hands keyboard input back to the game');
+assert.deepEqual(pauseCalls.splice(0),[0]);
+context.canvas=priorCanvas;
+context.settingsPaused=true;
+context.menu.hidden=false;
 context.noteTimer = 0;
 element('status').textContent = 'Paused';
 run(shell.slice(find(/function\s+setStateBusy\s*\(/), find(/async\s+function\s+saveState\s*\(/)));
@@ -90,6 +175,21 @@ context.Module.hasFrame = false;
 context.Module.onFrame();
 assert.equal(context.Module.hasFrame, true);
 assert.equal(published, 1);
+Object.assign(context, {settingsPaused:false, statsLog:false, last:50, lastGpu:0,
+  lastEmuIdle:0, lastRenderIdle:0, lastVuIdle:0, lastInterpreted:0});
+context.menu.hidden = true;
+context.statsEl.hidden = true;
+context.performance.now = () => 1050;
+context.Module.onFrame(); // No heap or audio access for hidden stats.
+assert.equal(context.Module.shortRenderWait,true,'active season playback rechecks the render queue');
+assert.equal(context.statsEl.textContent, '');
+context.statsEl.hidden = false;
+Object.assign(context.Module, {HEAPU8:new Uint8Array(1), _ps2web_frames:()=>120, audioQueuedMs:()=>125});
+context.frames = 59;
+context.shown = 58;
+context.performance.now = () => 2050;
+context.Module.onFrame();
+assert.match(context.statsEl.textContent, /^58\.0 refresh\/s · 60\.0 submitted\/s/);
 
 // The launch overlay is gone during play. Error handling must still work and
 // disable unsafe file operations without dereferencing removed controls.

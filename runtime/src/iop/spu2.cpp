@@ -945,11 +945,16 @@ void dump_voices() {
 void dump_audio(const char *path) {
     std::FILE *f = std::fopen(path, "wb");
     if (!f) return;
-    const std::uint32_t bytes = static_cast<std::uint32_t>(g_audio.size() * 2);
+    // Reference captures include the final partial host block. Do not flush
+    // the live sink or disturb the pending samples of a saved game.
+    const char *tail = std::getenv("PS2_DUMP_AUDIO_TAIL");
+    const unsigned pending = tail && std::strcmp(tail, "1") == 0 ? g_output_frames * 2 : 0;
+    const std::uint32_t bytes = static_cast<std::uint32_t>((g_audio.size() + pending) * 2);
     const std::uint32_t header[] = {0x46464952u, 36 + bytes, 0x45564157u, 0x20746D66u, 16,         0x00020001u,
                                     48000,       48000 * 4,  0x00100004u, 0x61746164u, bytes};
     std::fwrite(header, 4, sizeof header / 4, f);
     std::fwrite(g_audio.data(), 2, g_audio.size(), f);
+    if (pending) std::fwrite(g_output, 2, pending, f);
     std::fclose(f);
 }
 

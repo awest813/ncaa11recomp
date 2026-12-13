@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312223d'/%3E%3Cg transform='rotate(-40 16 16)'%3E%3Cpath d='M2 16Q16 0 30 16Q16 32 2 16Z' fill='%23bc5836' stroke='%23fff' stroke-width='1.5'/%3E%3Cpath d='M10 16H22M13 13V19M16 13V19M19 13V19' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta id="guide-marks" content="">
+<meta id="conference-data" content="">
+<meta id="blue-bloods" content="">
+<meta id="kit-options" content="">
+<meta id="penn-state-data" content="">
+<meta id="campus-kits" content="">
 <meta id="original-uniforms" content="">
 <meta id="bundled-field-logos" content="">
 <meta id="bundled-logo-pack" content="">
@@ -16,7 +23,28 @@
   :root { color-scheme: dark; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0b0d; color: #d8d8dc; font: 13px system-ui, sans-serif; }
   body { display: flex; flex-direction: column; }
-  #stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  #stadium-call { position:absolute; bottom:1%; left:50%; transform:translateX(-50%); z-index:1;
+    pointer-events:none; width:max-content; max-width:85%; box-sizing:border-box; border-left:4px solid #f5ca74;
+    background:rgba(9,22,39,.94); padding:6px 16px; border-radius:6px; text-align:center;
+    color:white; font-size:clamp(13px,1.5vw,22px); font-weight:650; box-shadow:0 4px 20px #0006; }
+  #stadium-call small { display:block; color:#f5ca74; letter-spacing:.12em; text-transform:uppercase;
+    font-size:.68em; margin-bottom:4px; }
+  /* The play-selection controls end 48 px above the bottom at 720p. */
+  @media (min-width:960px) and (min-height:580px) {
+    #stadium-call:not([hidden]) { display:flex; align-items:center; gap:12px; bottom:4px;
+      padding:5px 14px; line-height:1.25; font-size:clamp(15px,1.4vw,20px); }
+    #stadium-call small { flex:none; margin:0; border-right:1px solid #ffffff45; padding-right:12px; }
+    #stadium-call span { min-width:0; overflow-wrap:anywhere; }
+  }
+  #stadium-options:not([hidden]) { display:grid; gap:6px; }
+  #stadium-mix:not([hidden]) { display:grid; gap:8px; min-width:0; }
+  #menu #stadium-voice { max-width:60%; min-width:0; text-overflow:ellipsis; }
+  #stadium-preview { justify-self:end; }
+  @media (max-width:640px) {
+    #stadium-call { padding:4px 8px; max-width:96%; text-wrap:balance; }
+    #stadium-call small { margin-bottom:1px; }
+  }
+  #stage { position:relative; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
   canvas { width: 100%; height: 100%; display: block; background: #000; }
   #remote { display: none; width: 100%; height: 100%; background: #000; object-fit: fill; }
   body.guest #remote { display: block; }
@@ -28,6 +56,12 @@
   #bar:has(#reload-player:not([hidden])) { flex-wrap: wrap; }
   #bar:has(#reload-player:not([hidden])) #status { flex-basis: 100%; }
   #status { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #playback-summary:not([hidden]) { display:grid; gap:6px; padding:12px; border-radius:10px; background:#0e1726; font-variant-numeric:tabular-nums; }
+  #playback-window { color:#f5ca74; }
+  #playback-rolling { color:#b6d6f4; }
+  #playback-advice { color:#ffd59c; }
+  #playback-summary p { margin:0; line-height:1.45; }
+  #playback-rates { color:#a5e7da; }
   #stats { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; color: #9ad; }
   select { background: #2a3a55; color: #fff; border: 0; padding: 5px 8px; border-radius: 4px; }
   button { background: #2a3a55; color: #fff; border: 0; padding: 6px 14px; border-radius: 4px; cursor: pointer; }
@@ -65,12 +99,446 @@
   #start { background: #bdcff5; color: #111c32; font-size: 16px; font-weight: 700; padding: 12px 18px; }
   .launch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .launch-actions button { flex: 1; background: transparent; border: 1px solid #52617b; }
-  #menu { width: min(350px, calc(100vw - 16px)); box-sizing: border-box; scroll-padding-top: 54px; }
-  #settings-close { position: sticky; top: 0; z-index: 1; }
+  #menu { width: min(350px, calc(100vw - 16px)); box-sizing: border-box; }
+  #settings-nav { position:sticky; top:-10px; z-index:2; display:flex; gap:6px; padding:10px 0 8px;
+    background:#141418; border-bottom:1px solid #39465a; margin-bottom:2px; flex:none; }
+  #settings-nav button { flex:1; min-width:0; font-weight:600; padding:6px 4px; border-radius:7px; }
+  #settings-nav #settings-close { background:#bed2f6; color:#142039; }
+  #menu { scroll-padding-top:68px; overscroll-behavior:contain; }
+  #menu > fieldset { flex:none; padding-top:12px; margin:5px 0 2px; }
+  #menu fieldset legend { letter-spacing:.04em; color:#d1dfff; }
+  #menu fieldset label:has(> input[type="checkbox"]):not([hidden]) { display:flex; align-items:center; gap:9px; min-height:28px; line-height:1.4; }
+  #menu input[type="checkbox"] { width:16px; height:16px; flex:none; margin:0; accent-color:#a9c9ff; }
+  #hd-branding-setting:not([hidden]) { display:grid; min-width:0; gap:9px; }
+  #hd-branding-setting input[type="file"] { width:100%; min-width:0; box-sizing:border-box; color:#b9cbe6; }
+  #hd-branding-setting input::file-selector-button { border:none; border-radius:5px; background:#2a3a55; color:#fff; padding:9px 10px; margin-right:8px; }
+  #hd-branding-setting input:disabled::file-selector-button { opacity:.65; }
+  #hd-branding-setting p, #field-logos-status:not([hidden]) { font-size:12px; color:#b9cbe6; margin:0; line-height:1.45; }
+  #menu :focus-visible { outline:2px solid #ffda88; outline-offset:2px; }
+  #menu #kit-picker summary { color:#c8dcfa; }
+  @media(max-width:380px) { #settings-nav button { font-size:12px; } }
+
+  #dynasty-panel:not([hidden]) { display:grid; gap:8px; padding:12px; background:#0e1726; border-radius:12px; }
+  #dynasty-panel p { margin:0; line-height:1.45; }
+  #menu:has(#dynasty-records:not([hidden])) > :not(#dynasty-records) { display:none !important; }
+  #menu:has(#lineup:not([hidden])) > :not(#lineup) { display:none !important; }
+  #lineup-open { width:100%; margin:6px 0; }
+  #lineup { color:#edf4fc; }
+  #lineup header, #lineup footer { display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+    padding:12px 16px; background:#112237; }
+  #lineup-mark { width:48px; height:48px; border-radius:8px; background:#eff4fa url(school-guide.png) no-repeat; background-size:768px 624px; }
+  #lineup-source { color:#ffd58a; font:bold 11px system-ui; text-transform:uppercase; letter-spacing:.09em; }
+  #lineup h2 { margin:2px 0 0; font:700 22px system-ui; }
+  #lineup-back, #menu #lineup-page { margin-left:auto; width:auto; }
+  #lineup-filters { display:grid; grid-template-columns:1fr 1fr 1.3fr; padding:12px 16px; gap:8px; }
+  #lineup-search { min-width:0; min-height:40px; font:16px system-ui; border:1px solid #526780;
+    border-radius:7px; color:white; background:#16273a; padding:0 10px; }
+  #lineup-search::placeholder { color:#b8cee3; }
+  #lineup-list { list-style:none; margin:0; padding:0 16px 12px; display:grid; gap:0 22px;
+    grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(var(--roster-rows,6),auto); grid-auto-flow:column; }
+  #lineup-list li { display:grid; grid-template-columns:48px 50px 1fr; align-items:center;
+    border-top:1px solid #263a51; min-height:54px; font:600 16px system-ui; overflow-wrap:anywhere; }
+  #lineup-list b { color:#ffd58a; font-variant-numeric:tabular-nums; }
+  #menu #lineup-list button { display:flex; align-items:center; gap:5px; color:#8ed8cd;
+    background:transparent; min-height:24px; font:600 13px system-ui; padding:0; text-align:left; }
+  #lineup-list button:hover { text-decoration:underline; }
+  #lineup-list i { width:18px; height:18px; flex:none; border-radius:4px; background:#edf3fb url(school-guide.png) no-repeat;
+    background-size:288px 234px; }
+  #lineup-list li:focus { background:#18544f; outline:2px solid #8ed8cd; outline-offset:-2px; }
+  #lineup-list li:has(button) { padding:4px 0; }
+  #lineup-list span, #lineup-list small, #lineup-list .unnamed { display:block; color:#acc2dc; font:500 13px system-ui; }
+  #lineup-list .empty { grid-column:1/-1; display:block; padding-top:12px; }
+  @media(max-width:760px) {
+    #lineup-list, #lineup-filters { grid-template-columns:1fr; grid-template-rows:auto; grid-auto-flow:row; }
+    #lineup-list li { grid-template-columns:38px 44px 1fr; font-size:14px; }
+  }
+  #menu:has(#lineup:not([hidden])),
+  #menu:has(#dynasty-records:not([hidden])) {
+    width:min(1000px,calc(100vw - 24px)); inset-inline:0; margin:auto; padding:0; background:#0a1524;
+    border:1px solid #415268; border-radius:14px; box-shadow:0 12px 60px #000b;
+  }
+  #dynasty-records:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; color:#f1f5fa; }
+  #dynasty-records header { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap;
+    gap:12px; padding:12px 20px; background:#112237; border-bottom:1px solid #32475d; }
+  #dynasty-records h2 { font-size:22px; margin:2px 0 0; letter-spacing:-.02em; }
+  #dynasty-year, #dynasty-records th { text-transform:uppercase; letter-spacing:.1em; font-weight:750; font-size:11px; color:#f5ca74; }
+  #dynasty-records section { min-width:0; padding:12px 20px 16px; }
+  #dynasty-records section+section { background:#101e30; }
+  #dynasty-records #records-back { margin-left:auto; border:1px solid #47617c; }
+  #menu #dynasty-records select { border:1px solid #47617c; border-radius:7px; font-weight:650; background:#1b314c; cursor:pointer; }
+  #menu #dynasty-league { max-width:205px; margin-left:auto; }
+  #dynasty-records table { width:100%; border-collapse:collapse; font-size:14px; font-variant-numeric:tabular-nums; }
+  #dynasty-records th, #dynasty-records td { padding:0 7px; height:29px; text-align:right; border-bottom:1px solid #263952; }
+  #dynasty-records th { color:#a8bdd3; }
+  #dynasty-records :is(td,th):first-child, #dynasty-records section+section :is(td,th):nth-child(2) { text-align:left; }
+  #dynasty-fixtures .regular-label { font-weight:700; color:#c8d9eb; }
+  #dynasty-postseason { background:#142c42; }
+  #dynasty-postseason tr:first-child td { color:#ffda90; font-weight:700; }
+  #dynasty-postseason .conditional { color:#b0bfd1; }
+  #dynasty-postseason small { display:block; font-size:11px; color:#afc4da; }
+  #dynasty-postseason tr:not(:first-child) td:last-child { white-space:nowrap; }
+  #dynasty-records:has(#title-review:not([hidden])) > section { display:none !important; }
+  #title-review { grid-column:1/-1; padding:14px 20px; color:#c1d0e2; font-size:13px; }
+  #title-review p { margin:0; line-height:1.5; }
+  #title-review article { margin-top:10px; display:grid; grid-template-columns:1fr 1fr;
+    background:#112238; border:1px solid #334960; border-radius:10px; overflow:hidden; }
+  #title-review .title-bar, #title-review footer { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+  #title-review .title-bar { grid-column:1/-1; padding:7px 14px; background:#192e47; }
+  #title-review strong { color:#fff; font-size:16px; }
+  #title-review .title-bar span { color:#ffda90; font-weight:650; }
+  #title-review small { font-weight:750; text-transform:uppercase; letter-spacing:.11em; }
+  #title-review .title-current, #title-review .title-proposed { padding:7px 14px; min-width:0; }
+  #title-review .title-proposed { background:#123438; color:#effffc; border-left:2px solid #65cbb9; }
+  #title-review .title-proposed small { color:#91e6d2; }
+  #title-review .title-side { display:flex; align-items:center; min-height:26px; font-size:14px; font-weight:650; }
+  #title-review .team-icon { flex:none; }
+  #title-review b { margin-left:auto; padding-left:6px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #title-review article p span { display:inline-block; max-width:100%; }
+  #title-review article p { grid-column:1/-1; padding:3px 14px; font-size:12px; background:#0d1c2e; }
+  #title-review footer { padding-top:12px; }
+  #menu #title-review button { background:#92e5d1; color:#082527; font-weight:750; }
+  @media(max-width:600px) {
+    #title-review { padding:10px; }
+    #title-review article { grid-template-columns:minmax(0,1fr); }
+    #title-review .title-bar { gap:5px; }
+    #menu #title-review button { width:100%; }
+  }
+  #dynasty-table tr { cursor:pointer; }
+  @media(min-width:721px) and (max-height:760px) {
+    #dynasty-table td { height:27px; }
+    #dynasty-title-game:not([hidden]) + table td { height:24px; }
+  }
+  #dynasty-table tr:hover { background:#213956; }
+  #dynasty-table tr.selected { background:#18544f; box-shadow:inset 3px 0 #8ed8cd; }
+  #dynasty-table td:first-child { font-weight:600; }
+  #dynasty-title-game:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:5px; margin:0 0 6px; font-variant-numeric:tabular-nums; }
+  #dynasty-title-game small { grid-column:1/-1; font-size:12px; color:#b5d5e3; }
+  #dynasty-title-game strong { grid-column:1/-1; font-size:11px; text-transform:uppercase;
+    letter-spacing:.09em; color:#f5ca74; }
+  #menu #dynasty-title-game button { display:flex; align-items:center; min-width:0; padding:5px 8px;
+    white-space:normal; text-align:left; color:#d6e1ef; font-size:13px; font-weight:650;
+    background:#16283e; border:1px solid #395069; border-radius:7px; }
+  #menu #dynasty-title-game .champion { background:#312b20; border-color:#c89a48; color:#ffe0a2; }
+  #menu #dynasty-title-game button:hover { border-color:#fff; }
+  #dynasty-title-game b { margin-left:auto; padding-left:5px; font-size:17px; }
+  #dynasty-title-game .team-icon { flex:none; }
+  @media(max-width:420px) {
+    #dynasty-title-game:not([hidden]) { grid-template-columns:minmax(0,1fr); }
+  }
+  .coach-card:not([hidden]) { display:flex; gap:10px; align-items:center; padding:5px 10px;
+    background:linear-gradient(115deg,transparent 0 76px,var(--trim) 76px 79px,#192e46 79px,#112238),
+      linear-gradient(150deg,#ffffff22,#0007),var(--cap);
+    border:1px solid #344e69; border-radius:9px; color:#f5f9ff; overflow-wrap:anywhere; }
+  #dynasty-coach { margin:8px 0; }
+  .coach-card small { display:block; color:#f5ca74; text-transform:uppercase; letter-spacing:.1em; font:700 10px/1.5 system-ui; }
+  .coach-card b { display:block; font:700 17px/1.3 system-ui; }
+  .coach-card span { color:#bdd1e8; font-size:12px; }
+  .coach-card svg { flex:none; width:82px; height:68px; filter:drop-shadow(0 4px 3px #06101d80); }
+  #season-coach { gap:15px; }
+  #season-coach svg { width:67px; height:56px; }
+  #season-coach b { font-size:15px; }
+  @media(max-width:400px) {
+    .coach-card:not([hidden]) { padding:5px; gap:6px; }
+    .coach-card svg { width:62px; height:52px; }
+    .coach-card b { font-size:15px; }
+  }
+  #dynasty-fixtures small { display:inline-block; margin-left:8px; color:#f2cf91; font-size:11px; line-height:1.3; }
+  #menu #form-toggle { margin-left:auto; background:#23415d; border:1px solid #496682; font-size:12px;
+    font-weight:650; padding:7px 10px; min-height:34px; white-space:nowrap; }
+  #menu #form-toggle[aria-expanded=true] { color:#082522; background:#94e6d6; }
+  .coach-card .coach-recent { display:inline-flex; vertical-align:middle; gap:3px; margin:2px 0 2px 8px; }
+  .coach-recent i { font:750 11px/18px system-ui; width:18px; text-align:center; border-radius:4px; }
+  .coach-recent .win { background:#154844; }
+  .coach-recent .loss { background:#56343a; }
+  #team-form { background:#0a1625; font-size:12px; font-variant-numeric:tabular-nums;
+    border:1px solid #344e69; border-radius:9px; color:#c4d4e7; margin:0 0 9px; padding:12px; }
+  #team-form strong { color:#f4f8ff; }
+  .form-head,.form-legend { display:flex; gap:6px; flex-wrap:wrap; justify-content:space-between; }
+  #team-form dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:#29415a;
+    border-radius:6px; overflow:hidden; margin:10px 0; }
+  #team-form dl div { background:#14283e; padding:6px 9px; }
+  #team-form dd { font-size:18px; font-weight:700; color:#fff; margin:0; }
+  #team-form p { margin:6px 0 0; }
+  #team-form ol { display:flex; margin:4px 0 0; padding:0; list-style:none; position:relative; }
+  #team-form ol::before { content:""; position:absolute; left:0; right:0; height:1px; top:39px; background:#52667c; }
+  #team-form li { position:relative; flex:1; min-width:0; max-width:54px; height:95px; text-align:center; }
+  #team-form li i { position:absolute; left:24%; width:52%; background:currentColor; }
+  #team-form li.win i { bottom:56px; border-radius:3px 3px 0 0; }
+  #team-form li.loss i { top:40px; border-radius:0 0 3px 3px; }
+  #team-form li b, #team-form li small { position:absolute; width:100%; left:0; font-size:11px; }
+  #team-form li.win b { top:0; }
+  #team-form li.loss b { top:63px; }
+  #team-form li small { bottom:0; color:#b4c9df; }
+  @media(max-width:440px),(min-width:721px) and (max-width:900px) {
+    #menu #form-toggle { font-size:11px; padding:5px; }
+    #team-form { padding:8px; font-size:11px; }
+    #team-form dl div { padding:6px 4px; }
+    #team-form li b { font-size:10px; }
+    .coach-card .coach-recent { display:flex; margin-left:0; }
+  }
+  @media(max-width:540px) {
+    .coach-card:not([hidden]) { background:linear-gradient(110deg,transparent 0 54px,var(--trim) 54px 56px,#192e46 56px,#112238),linear-gradient(150deg,#ffffff22,#0007),var(--cap); }
+  }
+  @media(max-width:405px) {
+    #team-form dt { min-height:2.5em; display:flex; align-items:center; }
+  }
+  #team-form li { border-right:1px solid #203046; box-sizing:border-box; }
+  #team-form li:last-child { border-right:0; }
+  #team-form li b { letter-spacing:-.03em; }
+  @media(max-width:365px) {
+    #team-form li b { font-size:9px; }
+  }
+  #dynasty-records .win { color:#8ed8cd; }
+  #dynasty-records .loss { color:#ffb59a; }
+  #dynasty-records .team-icon { display:inline-block; width:24px; height:24px; background:url(school-guide.png) no-repeat;
+    background-size:384px auto; vertical-align:middle; margin-right:8px; }
+  @media(max-width:720px) {
+    #dynasty-records:not([hidden]) { grid-template-columns:minmax(0,1fr); }
+    #dynasty-records header { display:grid; grid-template-columns:1fr auto; padding:12px; }
+    #dynasty-records header div, #menu #dynasty-titles { grid-column:1/-1; }
+    #dynasty-records section { padding:8px; }
+    #menu #dynasty-league { max-width:none; }
+    #dynasty-records section+section { grid-row:2; }
+    #dynasty-records section:has(> #dynasty-title-game:not([hidden])) { display:contents; }
+    #dynasty-title-game:not([hidden]) { grid-row:2; margin:8px; }
+    #dynasty-records:has(#dynasty-title-game:not([hidden])) section+section { grid-row:3; }
+    #dynasty-title-game:not([hidden]) + table { margin:8px; width:calc(100% - 16px); }
+    #dynasty-records th, #dynasty-records td { padding:0 4px; height:34px; font-size:12px; }
+  }
+  #menu:has(#dynasty-bracket:not([hidden])) {
+    width:min(1232px,calc(100vw - 24px)); margin:auto; inset-inline:0; padding:0; background:#0a1524;
+    border:1px solid #415268; border-radius:14px; box-shadow:0 12px 60px #000b;
+  }
+  #menu:has(#dynasty-bracket:not([hidden])) > :not(#dynasty-bracket) { display:none !important; }
+  #dynasty-bracket { color:#f1f5fa; --gold:#f5ca74; --rail:#4c6279; font-variant-numeric:tabular-nums; }
+  #dynasty-bracket header, #dynasty-bracket footer { display:flex; align-items:center; gap:14px; padding:14px 22px; background:#112237; }
+  #dynasty-bracket header { border-bottom:1px solid #32475d; flex-wrap:wrap; }
+  #dynasty-bracket select { cursor:pointer; border:1px solid #47617c; border-radius:7px; background:#1b314c; font-weight:600; }
+  #dynasty-bracket select:hover, #bracket-back:hover { background:#294969; }
+  #dynasty-bracket footer button:hover:not(:disabled) { background:#ffda91; }
+  #dynasty-bracket button:disabled { cursor:wait; }
+  #bracket-progress { display:block; height:3px; background:#233953; overflow:hidden; }
+  #bracket-progress span { display:block; height:100%; background:#8ed8cd; }
+  #dynasty-bracket .bracket-meta .bracket-final { color:#8ed8cd; }
+  #dynasty-bracket .bracket-meta .bracket-live { color:var(--gold); }
+  #dynasty-bracket .bracket-meta .bracket-live, #dynasty-bracket .bracket-meta .bracket-final { white-space:nowrap; }
+  #dynasty-bracket footer { border-top:1px solid #32475d; }
+  #bracket-jump { display:none; }
+  #bracket-rounds[hidden],#bracket-jump[hidden] { display:none; }
+  #bracket-progress[hidden] { display:none; }
+  #playoff-team { padding:18px 22px; }
+  #menu #playoff-team label { display:flex; align-items:center; gap:12px; color:#c0d0e2; }
+  #menu #postseason-school { width:min(100%,330px); min-width:0; font-size:15px; }
+  .route-team,.route-opponent { display:flex; align-items:center; gap:12px; }
+  .route-team { margin:18px 0; font-size:21px; }
+  #playoff-team small { display:block; font-size:12px; color:#b9cee4; margin:3px 0; }
+  .route-games { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
+  .route-games li { display:grid; align-items:center; gap:12px; grid-template-columns:1fr 1fr auto;
+    padding:10px 14px; border-radius:9px; border:1px solid #435970; background:#172b42; }
+  .route-games li.conditional { border-style:dashed; background:#101e32; color:#c1cfe1; }
+  .route-result { color:#a3e9d7; font-size:13px; }
+  .route-games li.awaiting { border-color:#a6864b; background:#1c2c3d; }
+  #playoff-team .route-pair small,.awaiting .route-result { color:#ffda93; }
+  .route-pair > div { display:flex; align-items:center; gap:8px; margin:4px 0; }
+  .route-pair .bracket-mark { zoom:.75; }
+  .conditional .route-result { color:#c1cfe1; }
+  #playoff-team .bracket-mark,#bowl-games .bracket-mark { background-color:#e5ebf3; border-radius:6px; }
+  @media(max-width:620px) {
+    #playoff-team { padding:12px; }
+    .route-games li { grid-template-columns:minmax(0,1fr) auto; gap:8px; font-size:14px; }
+    .route-stage { grid-column:1/-1; }
+    .route-opponent { gap:6px; overflow-wrap:anywhere; }
+    .route-result { font-size:12px; }
+  }
+  #playoff-sites { padding:14px 22px; }
+  #playoff-sites .site-intro { margin:0; line-height:1.4; color:#c1d0e3; font-size:14px; }
+  .site-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0; }
+  .site-card { padding:14px; background:#182d44; border:1px solid #344f69; border-radius:10px; }
+  .site-card.semi { grid-column:span 2; background:#112d39; border-color:#295459; }
+  .site-team { display:flex; align-items:center; gap:8px; margin:8px 0 2px; font-size:17px; min-height:32px; }
+  .site-card small { display:block; color:#bfcee1; font-size:13px; }
+  .site-card .site-city { color:#91dfd3; }
+  #menu #playoff-sites .site-choice { display:flex; align-items:center; margin:12px 0 5px; padding:8px 10px;
+    width:100%; box-sizing:border-box; min-height:38px; font-size:15px; color:white; }
+  .site-card b.site-choice { background:#091c2faa; border-radius:7px; }
+  @media(max-width:999px) {
+    .site-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .site-card.semi { grid-column:auto; }
+    #playoff-sites { padding:12px; }
+  }
+  @media(max-width:570px) {
+    .site-grid { grid-template-columns:minmax(0,1fr); }
+    .site-card { padding:12px; scroll-margin-top:145px; }
+    #playoff-sites select { scroll-margin-top:210px; }
+  }
+  #playoff-field { padding:16px; }
+  .field-grid { margin:0; padding:0; display:grid; grid-template:repeat(6,auto)/repeat(2,minmax(0,1fr)); grid-auto-flow:column; gap:6px 16px; }
+  .field-row { display:flex; align-items:center; gap:10px; padding:8px 12px; background:#182d44; border:1px solid #30465e; border-radius:8px; line-height:1.25; font-size:15px; }
+  .field-seed { width:2ch; text-align:center; color:var(--gold); flex:none; }
+  .field-row small { display:block; color:#b7c9dd; font-size:12px; margin-top:2px; }
+  .field-reason { margin-left:auto; text-align:right; font-weight:650; font-size:13px; color:#c6d7ed; }
+  .field-reason.earned { color:#8ed8cd; }
+  .field-reason small,.field-detail b { color:var(--gold); }
+  .field-detail { display:flex; gap:6px 14px; flex-wrap:wrap; font-size:13px; line-height:1.45; margin-top:12px; }
+  @media(max-width:900px) {
+    .field-grid { display:flex; flex-direction:column; }
+    #playoff-field { padding:10px; }
+    .field-row { font-size:14px; gap:6px; padding:8px 6px; }
+    .field-reason { font-size:12px; max-width:32%; }
+    .field-row small { font-size:11px; }
+  }
+  #bowl-games:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:14px; padding:18px; }
+  #bowl-games .bracket-meta { min-height:30px; }
+  #bowl-games .bracket-side { min-height:46px; }
+  #bowl-games .bowl-record { display:block; color:#bccce1; margin-top:3px; font:500 11px system-ui; }
+  #bowl-games .won .bowl-record { color:#c4f1e3; }
+  #menu #bowl-page { width:auto; font-size:14px; flex:none; }
+  #bracket-year, #bracket-status, .bracket-round h3, .bracket-meta, .bracket-trophy > span:first-child, .bracket-bye {
+    text-transform:uppercase; letter-spacing:.1em; font-weight:750; font-size:11px;
+  }
+  #bracket-year, .bracket-trophy > span:first-child, .bracket-round.current h3 { color:var(--gold); }
+  #dynasty-bracket h2 { font-size:clamp(19px,2vw,27px); line-height:1.2; margin:2px 0 0; letter-spacing:-.025em; }
+  #bracket-status { margin-left:auto; color:#a3e9d7; }
+  #bracket-rounds { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:26px; padding:12px 22px 16px; }
+  .bracket-round { display:flex; flex-direction:column; min-width:0; }
+  .bracket-round h3 { margin:0 0 10px; color:#a8bdd3; letter-spacing:.15em; }
+  .bracket-slots { display:grid; flex:1; grid-auto-rows:1fr; gap:10px; align-items:center; }
+  .bracket-game { position:relative; border:1px solid #364961; border-radius:8px; background:#16273c; min-width:0; }
+  .bracket-round.current .bracket-game { border-color:#9a8153; }
+  .bracket-meta { display:flex; gap:8px; align-items:center; background:#102034; border-radius:8px 8px 0 0; color:#a9bbcf; padding:5px 10px; letter-spacing:.04em; font-size:10px; }
+  .bracket-meta span:first-child { color:#d9e3ef; }
+  .bracket-final,.bracket-live { margin-left:auto; color:#8ed8cd; }
+  .bracket-live,.bracket-bye { color:var(--gold); }
+  .bracket-side { padding:0 10px; display:flex; align-items:center; gap:7px; min-height:34px; font-size:clamp(12px,1.18vw,15px); font-weight:600; }
+  .bracket-side+.bracket-side { border-top:1px solid #ffffff12; }
+  .bracket-side.won { color:#fff; background:#215047; }
+  .bracket-side:last-child { border-radius:0 0 7px 7px; }
+  .bracket-side.lost { color:#b3c2d4; }
+  .bracket-seed { min-width:16px; text-align:right; color:#c1cfe1; font-size:12px; }
+  .bracket-team { min-width:0; overflow-wrap:anywhere; line-height:1.08; }
+  .bracket-score,.bracket-bye { margin-left:auto; }
+  .bracket-score { font-size:17px; }
+  .bracket-mark { flex:none; display:block; width:32px; height:32px; background-size:512px 416px; background-repeat:no-repeat; }
+  .bracket-unknown { color:#acbfd2; font-weight:450; font-size:13px; }
+  .bracket-trophy { text-align:center; display:grid; justify-items:center; gap:8px; padding:16px 6px; background:linear-gradient(160deg,#263442,#182434); border:1px solid #70664d; border-radius:9px; }
+  .bracket-trophy > .bracket-mark { transform:scale(1.65); margin:11px; }
+  .bracket-trophy strong { font-size:23px; }
+  .bracket-trophy small { font-size:13px; color:#d2deee; }
+  .bracket-byes { display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
+  .bracket-byes .bracket-mark { margin:auto; }
+  #bracket-note { flex:1; margin:0; max-width:840px; line-height:1.5; color:#d2deee; }
+  #dynasty-bracket button { border:1px solid #47617c; border-radius:7px; font-weight:650; padding:10px 16px; }
+  #dynasty-bracket button:focus-visible { outline:2px solid white; outline-offset:3px; }
+  #menu #dynasty-bracket button.bracket-side {
+    width:100%; padding:3px 10px; border:0; border-radius:0; text-align:left;
+    min-height:38px; font-family:inherit; background:transparent;
+  }
+  #menu #dynasty-bracket button.bracket-side + button.bracket-side { border-top:1px solid #ffffff12; }
+  #menu #dynasty-bracket button.bracket-side:last-child { border-radius:0 0 7px 7px; }
+  #menu #dynasty-bracket button.bracket-side.won { background:#215047; }
+  #bracket-rounds .bracket-game[data-path] { border-color:#91ddcf; }
+  #bracket-rounds .bracket-game[data-path] .bracket-meta { background:#164038; color:#c4f5ec; }
+  #menu #bracket-rounds button.bracket-side[data-path] { box-shadow:inset 3px 0 #91ddcf; background:#20504b; }
+  #bracket-rounds .bracket-side[data-path="possible"] {
+    background:#183944; box-shadow:inset 3px 0 #91ddcf;
+  }
+  #bracket-rounds [data-path="possible"] .bracket-unknown { color:#c4f5ec; }
+  #menu #dynasty-bracket button.bracket-side:is(:hover,:focus-visible) {
+    box-shadow:inset 3px 0 var(--gold); background:#30465e; outline-offset:-2px;
+  }
+  #menu #dynasty-bracket #bowl-games button.bracket-side,
+  body.touch #menu #dynasty-bracket button.bracket-side { min-height:46px; }
+  #dynasty-bracket button:disabled { opacity:.6; }
+  #dynasty-bracket footer button { background:var(--gold); color:#172332; margin-left:auto; border:none; }
+  @media(min-width:1000px) {
+    .bracket-round:not(:last-child) .bracket-game:after { content:""; position:absolute; left:100%; width:14px; top:50%; border-top:1px solid var(--rail); }
+    .bracket-round:not(:first-child) .bracket-game:before { content:""; position:absolute; right:100%; width:14px; top:50%; border-top:1px solid var(--rail); }
+    .bracket-round:nth-child(3) .bracket-game:before,.bracket-round:last-child .bracket-game:before {
+      top:calc(50% - 52px); height:104px; border:1px solid var(--rail); border-right:0; width:0; right:calc(100% + 13px);
+    }
+    .bracket-round:nth-child(3) .bracket-game,.bracket-round:last-child .bracket-game { box-shadow:-13px 0 0 -12px var(--rail); }
+    .bracket-round:last-child .bracket-slots { position:relative; }
+    .bracket-round:last-child .bracket-trophy { position:absolute; top:4px; left:0; right:0; padding:6px; gap:3px; }
+    .bracket-round:last-child .bracket-game:before { top:calc(50% - 104px); height:208px; }
+    .bracket-round:nth-child(n+3) .bracket-meta:before { content:""; position:absolute; right:100%; width:14px; top:50%; border-top:1px solid var(--rail); }
+  }
+  @media(max-width:999px) {
+    #bracket-rounds { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+    #dynasty-bracket header { position:sticky; top:0; z-index:1; }
+  }
+  @media(max-width:620px) {
+    #bracket-rounds { grid-template-columns:1fr; padding:14px; }
+    #dynasty-bracket header,#dynasty-bracket footer { padding:12px; flex-wrap:wrap; gap:8px; }
+    #bracket-note { flex-basis:100%; }
+    #dynasty-bracket header { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+    #dynasty-bracket header > div { grid-column:1/-1; }
+    #bracket-status { grid-column:1; grid-row:2; margin:0; }
+    #menu #bowl-page { grid-column:1; grid-row:3; width:100%; }
+    #dynasty-bracket #bracket-back { grid-column:2; grid-row:2; padding:6px 10px; }
+    #dynasty-bracket header:has(#bracket-jump[hidden]) #bowl-page { grid-column:1/-1; }
+    #menu #bracket-jump:not([hidden]) { grid-column:2; grid-row:3; display:block; width:100%; font-size:13px; max-width:145px; }
+    #bracket-back { margin-left:auto; }
+    .bracket-side { font-size:15px; }
+  }
+  @media(max-height:480px) {
+    #dynasty-bracket header { position:static; }
+  }
+  #dynasty-apply { background:#105848; }
+  #dynasty-feedback { white-space:pre-line; font-size:13px; color:#bde4ff; }
+  #playoff:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; padding:12px; background:#0e1726; border-radius:12px; }
+  #playoff strong { color:#c9defb; margin-top:6px; }
+  #playoff label { display:grid; gap:5px; }
+  #playoff select { min-width:0; width:100%; }
+  #playoff .league-records { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  .league-records th, .league-records td { padding:5px 7px; border-bottom:1px solid #ffffff1c; }
+  .league-records thead { background:#1b314c; font-size:12px; color:#d3e4f7; }
+  .league-records th:first-child { text-align:left; }
+  .league-records td { text-align:center; white-space:nowrap; }
+  .league-records td:nth-child(2), .league-finals .winner { color:#a3e9d7; font-weight:700; }
+  .league-school { display:flex; gap:7px; align-items:center; overflow-wrap:anywhere; }
+  .league-mark { background:url(school-guide.png) no-repeat #e9eff8; background-size:384px auto; border-radius:4px; flex:none; width:24px; height:24px; }
+  .league-finals > div { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; padding:9px 0; border-top:1px solid #ffffff1c; overflow-wrap:anywhere; }
+  .league-finals b { font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .league-finals span:last-child { text-align:right; }
+  .league-finals small, #playoff .rivalry-note { grid-column:1/-1; color:#f5ca74; }
+  #playoff .playoff-seed { grid-template-columns:24px minmax(0,1fr); align-items:center; }
+  .playoff-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .playoff-logos { display:flex; gap:4px; margin-top:5px; }
+  .playoff-logos span { background:url(school-guide.png) no-repeat; background-size:448px auto; width:28px; height:28px; }
+  .playoff-game { text-align:left; white-space:pre-line; line-height:1.55; border-left:3px solid #7797c6; }
+  .playoff-game:disabled { background:#192537; color:#b8c9dd; cursor:default; }
+  .playoff-next { background:#105848; border-left-color:#72f6b6; }
+  #playoff-status:not(:empty) { position:sticky; top:44px; padding:8px; background:#512924; color:#fff; z-index:1; }
+  #season-guide:not([hidden]) { display: grid; gap: 8px; padding: 12px; background: #101620; border-radius: 12px; }
+  #season-guide select { width: 100%; min-width: 0; }
+  #season-guide p { margin: 0; line-height: 1.45; }
+  #season-profile { display: flex; gap: 12px; align-items: center; min-height: 68px; }
+  #season-mark { flex: none; width: 64px; height: 64px; background: #e6edf7 no-repeat;
+    background-size: 1024px 832px; border-radius: 9px; }
+  #season-summary { font-size: 13px; white-space: pre-line; }
+  #equipment-guide { border-top:1px solid #354359; padding:9px 0 0; }
+  .equipment-caption { font:700 11px/1.4 system-ui; color:#b9cdea; text-transform:uppercase; letter-spacing:.09em; }
+  #equipment-looks:not([hidden]) { display:flex; gap:6px; margin:6px 0; }
+  #equipment-looks figure { flex:1; min-width:0; margin:0; padding:3px 4px 6px; text-align:center;
+    background:linear-gradient(150deg,#263c54,#142237); border:1px solid #35506b; border-radius:8px; }
+  #equipment-looks svg { display:block; width:100%; max-height:64px; }
+  .equipment-caption { display:flex; align-items:center; justify-content:space-between; }
+  #equipment-size { min-height:32px; padding:4px 10px; font-size:12px; }
+  #equipment-looks.expanded { flex-direction:column; }
+  #equipment-looks.expanded svg { max-height:132px; }
+  #equipment-looks.expanded figure { flex:auto; }
+  #equipment-looks b { font:650 12px/1.3 system-ui; color:#e7effb; }
+  #equipment-settings label { display:block; font:600 12px/1.4 system-ui; margin:7px 0; color:#ccdbf0; }
+  #equipment-settings select { display:block; margin-top:3px; }
+  #season-guide strong { color: #d0e3ff; }
   #uniform-upscale-controls:not([hidden]) { display: contents; }
   #menu fieldset { min-width: 0; display: grid; gap: 9px; border: 0; border-top: 1px solid #364053; padding: 10px 0 0; margin: 0; }
   #menu legend { color: #b6c8e8; padding: 0 6px 0 0; font-size: 12px; font-weight: 700; }
   #menu label.setting:not([hidden]) { display: grid; gap: 5px; }
+  #kit-picker summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+  #kit-fields { display: grid; gap: 10px; margin-top: 12px; }
+  #kit-fields select { margin-top: 4px; }
   #menu .muted { line-height: 1.45; margin: 0; }
   #menu select { width: 100%; min-width: 0; text-overflow: ellipsis; }
   body:has(#overlay) #menu { z-index: 6; }
@@ -156,7 +624,8 @@
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="canvas" tabindex="0"></canvas><video id="remote" playsinline></video></div>
+<div id="stage"><canvas id="canvas" tabindex="0"></canvas><video id="remote" playsinline></video>
+  <div id="stadium-call" role="status" aria-atomic="true" hidden><small></small><span></span></div></div>
 <div id="touch" class="controls" aria-hidden="true">
   <div class="cluster left">
     <div class="shoulders"><div class="ctl shoulder" data-btn="256"><span class="symbol-label">L2</span><span class="lettered-label">LT</span></div><div class="ctl shoulder" data-btn="1024"><span class="bumper-symbol">L1</span><span class="bumper-label">LB</span></div></div>
@@ -190,9 +659,186 @@
   <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu" title="Player settings (press both stick buttons on a gamepad)">Menu ▴</button>
   <button id="fullscreen" type="button" title="Fullscreen (F or double click)">Fullscreen</button></div>
 <div id="menu" aria-label="Player settings" hidden>
-  <button id="settings-close" type="button">Close settings</button>
+  <section id="dynasty-bracket" aria-labelledby="bracket-title" hidden>
+    <header>
+      <div><span id="bracket-year"></span><h2 id="bracket-title">College Football Playoff</h2></div>
+      <span id="bracket-status"></span>
+      <select id="bracket-jump" aria-label="Jump to round">
+        <option value="0">First round</option><option value="1">Quarterfinals</option>
+        <option value="2">Semifinals</option><option value="3">Championship</option>
+      </select>
+      <select id="bowl-page" aria-label="Postseason schedule">
+        <option value="0">Playoff</option><option value="team">By team</option><option value="field">Playoff field</option>
+        <option id="selection-option" value="selection" hidden disabled>Selection day</option>
+        <option value="sites">Playoff bowls</option>
+        <option value="1">Bowls 1–8</option>
+        <option value="2">Bowls 9–16</option>
+        <option value="3">Bowls 17–22</option>
+      </select>
+      <button id="bracket-back" type="button">Back to menu</button>
+    </header>
+    <div id="bracket-progress" aria-hidden="true"><span></span></div>
+    <div id="bracket-rounds"></div>
+    <section id="playoff-team" hidden>
+      <label>School<select id="postseason-school"></select></label>
+      <div id="postseason-route" aria-live="polite"></div>
+    </section>
+    <div id="playoff-sites" hidden></div>
+    <div id="playoff-field" hidden></div>
+    <div id="bowl-games" hidden></div>
+    <footer>
+      <p id="bracket-note" role="status"></p>
+      <button id="bracket-start" type="button" hidden>Start playoff</button>
+      <button id="bracket-resume" type="button" hidden>Return to Dynasty</button>
+    </footer>
+  </section>
+  <nav id="settings-nav" aria-label="Settings shortcuts">
+    <button type="button" class="host-only" data-jump="scale">Display</button>
+    <button type="button" class="host-only" data-jump="audio-buffer">Audio</button>
+    <button type="button" class="host-only" data-jump="save-title">Saves</button>
+    <button type="button" class="host-only" data-jump="stats-toggle">Stats</button>
+    <button id="settings-close" type="button" aria-label="Close settings">Close</button>
+  </nav>
   <p id="settings-pause-status" class="muted" role="status" hidden>Game paused</p>
-  <p id="pad-settings-help" class="muted" hidden>D-pad up/down moves between settings. Left/right changes a choice. A/✕ toggles, B/○ closes.</p>
+  <p id="pad-settings-help" class="muted" hidden>D-pad up/down moves between settings. Left/right changes a choice. Hold to browse schools. A/✕ toggles, B/○ goes back.</p>
+  <template id="coach-gear">
+    <svg aria-hidden="true" viewBox="0 0 120 100">
+      <defs>
+        <linearGradient data-tone="shell" x1="0" x2="0.85" y2="0.8">
+          <stop stop-color="#fff" stop-opacity=".65"/><stop offset=".32" stop-color="#fff" stop-opacity=".08"/>
+          <stop offset=".68" stop-color="#091326" stop-opacity=".12"/><stop offset="1" stop-color="#050d1c" stop-opacity=".65"/>
+        </linearGradient>
+        <linearGradient data-tone="metal" x2="0" y2="1">
+          <stop stop-color="#a9bfd1"/><stop offset=".15" stop-color="#364b61"/><stop offset=".58" stop-color="#162737"/>
+          <stop offset="1" stop-color="#060f1b"/>
+        </linearGradient>
+        <radialGradient data-tone="cloth" cx=".44" cy=".42" r=".7">
+          <stop stop-color="#fff"/><stop offset=".62" stop-color="#f5f7fa"/><stop offset="1" stop-color="#adbed0"/>
+        </radialGradient>
+      </defs>
+      <path fill="#040e1c" d="M17 49 Q60 20 103 49 L88 79 Q60 67 32 79Z"/>
+      <path fill="var(--cap)" d="M13 57Q13 8 60 8T107 57Q60 76 13 57"/>
+      <path data-paint="shell" d="M13 57Q13 8 60 8T107 57Q60 76 13 57"/>
+      <path data-paint="cloth" d="M27 55Q30 9 60 9Q90 9 93 55Z"/>
+      <path fill="none" stroke="#7b8b9e" stroke-dasharray="2 2" d="M31 52Q34 13 60 10Q86 13 89 52"/>
+      <path fill="none" stroke="var(--trim)" stroke-width="2.5" d="M24 53Q26 18 51 10M96 53Q94 18 69 10"/>
+      <path fill="none" stroke="#192635" stroke-width="4" d="M20 57Q60 37 100 57L89 76Q60 63 31 76Z"/>
+      <path fill="var(--cap)" d="M19 57Q60 37 101 57L88 75Q60 62 32 75Z"/>
+      <path data-paint="shell" d="M19 57Q60 37 101 57L88 75Q60 62 32 75Z"/>
+      <path fill="none" stroke="var(--trim)" stroke-width="2" d="M28 70Q60 55 92 70"/>
+      <path fill="none" stroke="#fff" opacity=".45" stroke-dasharray="2 2" d="M25 62Q60 44 95 62M27 66Q60 49 93 66"/>
+      <g class="cap-crest"></g>
+      <path fill="none" stroke="#030c17" stroke-width="10" d="M10 61V43C10 -5 110 -5 110 43V61"/>
+      <path fill="none" stroke="#92abc2" stroke-width="2" d="M7 48C4 -10 116 -10 113 48"/>
+      <path fill="none" stroke="var(--trim)" stroke-width="3" d="M10 44V31M110 44V31"/>
+      <g data-paint="metal" stroke="#071422" stroke-width="2">
+        <rect x="2" y="42" width="21" height="38" rx="9"/>
+        <rect x="97" y="42" width="21" height="38" rx="9"/>
+      </g>
+      <path stroke="#a0b2c6" stroke-width="2" stroke-linecap="round" d="M7 52V69M113 52V69"/>
+      <path stroke="var(--trim)" stroke-width="4" d="M15 51V58M105 51V58"/>
+      <path fill="none" stroke="#879fb7" stroke-width="4" d="M105 65Q101 91 68 90"/>
+      <circle cx="105" cy="65" r="4" fill="var(--trim)" stroke="#071422"/>
+      <rect x="45" y="83" width="27" height="14" rx="7" data-paint="metal" stroke="#081423"/>
+      <path stroke="#839bae" d="M52 88V93M55 88V93M58 88V93"/>
+    </svg>
+  </template>
+  <button id="lineup-open" type="button" hidden>Player rosters</button>
+  <section id="lineup" hidden aria-labelledby="lineup-title">
+    <header>
+      <span id="lineup-mark" hidden></span>
+      <div><div id="lineup-source"></div><h2 id="lineup-title">Player rosters</h2></div>
+      <button id="lineup-results" type="button" hidden>Back to results</button>
+      <button id="lineup-back" type="button">Back to menu</button>
+    </header>
+    <div id="lineup-filters">
+      <select id="lineup-school" aria-label="School and roster"></select>
+      <select id="lineup-unit" aria-label="Roster filter">
+        <option value="all">All players</option><option value="offense">Offense</option>
+        <option value="defense">Defense</option><option value="special">Special teams</option>
+        <option value="short">In-game spelling differs</option>
+        <option value="unnamed">Unnamed players</option>
+      </select>
+      <input id="lineup-search" type="search" placeholder="Name, number or position" aria-label="Name, number or position">
+    </div>
+    <ul id="lineup-list"></ul>
+    <footer><span id="lineup-count" aria-live="polite"></span><select id="lineup-page" aria-label="Roster page"></select></footer>
+  </section>
+  <div id="dynasty-panel" hidden>
+    <strong>2026 Dynasty · Season tools</strong>
+    <p>Finish preseason in a standard Dynasty. Apply once at the Week 1 hub before playing any games. Keep Menu open while applying.</p>
+    <p class="muted">120 teams, Idaho independent and five division title games. Year 1 adds 2026 names and jersey numbers to unnamed teams and fills default coach names. Ratings stay unchanged. Save under a new name.</p>
+    <button id="dynasty-apply">Apply 2026 conferences</button>
+    <label><input id="dynasty-auto" type="checkbox" checked> Refresh later seasons automatically</label>
+    <p class="muted">Replaces generated Week 1 schedules on this card. Turn off before making a custom schedule.</p>
+    <p class="muted">In Week 16, open standings to review title matchups. After all five finals, start the playoff before any bowls. Winners advance automatically.</p>
+    <button id="dynasty-playoff">View Dynasty playoff bracket</button>
+    <button id="dynasty-restore">Restore last Dynasty backup</button>
+    <button id="dynasty-refresh">View standings and schedules</button>
+    <p id="dynasty-feedback" role="status"></p>
+  </div>
+  <section id="dynasty-records" hidden aria-labelledby="records-title">
+    <header>
+      <div><strong id="dynasty-year"></strong><h2 id="records-title">Standings &amp; schedules</h2></div>
+      <select id="dynasty-league" aria-label="Dynasty conference"></select>
+      <button id="dynasty-titles" type="button" hidden>Review title games</button>
+      <button id="records-back" type="button">Back to menu</button>
+    </header>
+    <div id="title-review" hidden></div>
+    <section>
+      <div id="dynasty-title-game" hidden></div>
+      <table aria-label="Dynasty standings"><thead><tr><th>School</th><th>Conf</th><th>Overall</th></tr></thead><tbody id="dynasty-table"></tbody></table>
+    </section>
+    <section>
+      <select id="dynasty-school" aria-label="Dynasty schedule by school"></select>
+      <div id="dynasty-coach" class="coach-card" aria-live="polite" hidden></div>
+      <div id="team-form" role="region" aria-label="Regular season team stats" hidden></div>
+      <table aria-label="Team schedule"><thead><tr><th>Wk</th><th>Opponent</th><th>Result</th></tr></thead><tbody id="dynasty-postseason" hidden></tbody><tbody id="dynasty-fixtures"></tbody></table>
+    </section>
+  </section>
+  <button id="playoff-toggle" aria-controls="playoff" aria-expanded="false" hidden>Playoff &amp; conference season</button>
+  <div id="playoff-status" role="alert"></div>
+  <section id="playoff" hidden aria-label="2026 football season"></section>
+  <div id="season-guide" hidden>
+    <strong>2026 conference guide</strong>
+    <select id="season-league" aria-label="Football conference"></select>
+    <select id="season-school" aria-label="School"></select>
+    <div id="season-profile">
+      <div id="season-mark" aria-hidden="true" hidden></div>
+      <p id="season-summary" role="status"></p>
+    </div>
+    <div id="season-coach" class="coach-card" aria-live="polite" hidden></div>
+    <section id="equipment-guide" hidden aria-label="Uniform color preview">
+      <div class="equipment-caption">Uniform colors<button id="equipment-size" type="button" aria-controls="equipment-looks" aria-expanded="false">Enlarge</button></div>
+      <div id="equipment-looks"></div>
+      <div id="equipment-settings"></div>
+      <p id="equipment-note" class="muted" role="status"></p>
+    </section>
+    <template id="equipment-diagram">
+      <figure>
+        <svg viewBox="0 0 142 62" aria-hidden="true" stroke="#91a3ba" stroke-width=".75" stroke-linejoin="round">
+          <path fill="var(--helmet)" d="M4 36Q1 16 18 13Q38 9 41 29L32 31L33 39L24 46L20 42H9Z"/>
+          <g class="crown"></g>
+          <path fill="#fff" opacity=".26" stroke="none" d="M7 27Q13 10 30 16Q14 17 7 27"/>
+          <path stroke="#0a1423" opacity=".35" stroke-width="3" fill="none" d="M6 37L12 40H22L26 43"/>
+          <g style="filter:drop-shadow(0 0 1px white)"><g class="shell-mark"></g></g>
+          <circle cx="24" cy="35" r="2" fill="#111f32"/>
+          <path fill="none" stroke="#cedae7" stroke-width="1.8" d="M30 32L46 35L44 47L34 49L29 39L44 41M34 49L37 34"/>
+          <path fill="var(--shirt)" d="M49 14L61 9L69 8Q74 15 80 8L90 10L101 14L104 30L94 34L90 30V53Q74 57 60 53V30L56 34L46 30Z"/>
+          <path stroke="#080e19" stroke-opacity=".23" fill="none" stroke-width="2" d="M62 11L66 16L74 20L83 15L87 10M60 31L60 23M90 30V23M61 49Q73 52 89 49"/>
+
+          <path fill="var(--cuff)" d="M46 30L47 27L58 31L56 34ZM104 30L103 27L92 31L94 34Z"/>
+          <g class="sleeves"></g>
+          <path class="number" stroke="none" fill="var(--ink)" d="M64 25H72L74 27V34L68 38V40H74V44H64V36L70 32V29H64ZM78 25H87V29H81V32H86L88 34V42L86 44H78L76 42V27ZM81 36V40H84V36Z" fill-rule="evenodd"/>
+          <path fill="var(--pants)" d="M111 10H135L139 24L137 53H126L123 35L120 53H109L107 24Z"/>
+          <g class="piping"></g>
+          <path stroke="#071222" opacity=".28" fill="none" stroke-width="1.5" d="M111 16H135M123 16V32M109 41L120 42M126 42L137 41"/>
+        </svg>
+        <b></b>
+      </figure>
+    </template>
+    <p class="muted">Use the game’s original team list in Play Now. To realign Dynasty, select the Dynasty 2026 card before launch.</p>
+  </div>
   <fieldset class="host-only"><legend>Display</legend>
   <label class="setting" for="scale">Internal resolution
   <select id="scale" class="host-only" aria-label="Internal resolution" title="Sets rendering detail. Changing this during play reloads the game.">
@@ -221,6 +867,20 @@
   <label id="field-logos-label" hidden>
     <input id="field-logos" type="checkbox"> HD field logos and stadium textures
   </label>
+  <label id="opening-roster-label" hidden title="Applies to untouched stock rosters on startup. Existing saves keep their players.">
+    <input id="opening-roster" type="checkbox"> 2026 player names and numbers
+  </label>
+  <label id="modern-jerseys-label" hidden title="Alabama, Clemson, Florida State, Georgia, LSU, Miami, Michigan, Nebraska, Notre Dame, Ohio State, Oklahoma, Ole Miss, Oregon, Penn State, Tennessee, Texas and USC. Tier 2 includes USF, Washington, Georgia Tech and North Carolina">
+    <input id="modern-jerseys" type="checkbox"> 2026 uniforms and helmets
+  </label>
+  <label id="psu-alternate-label" hidden title="Choose Penn State’s navy jersey in Play Now. The pants stripe applies to both jerseys.">
+    <input id="psu-alternate" type="checkbox"> Penn State alternate · striped pants and white cuffs
+  </label>
+  <details id="kit-picker" hidden>
+    <summary>School uniform colors</summary>
+    <p class="muted">Choose before kickoff. Shared helmets and pants apply to both jersey colors. Pick Home or Away in Play Now.</p>
+    <div id="kit-fields"></div>
+  </details>
   <p id="field-logos-status" role="status" hidden></p>
   <label id="open-heading-font-label" hidden>
     <input id="open-heading-font" type="checkbox"> Open-font team headings
@@ -239,7 +899,7 @@
     <label id="bundled-logos-label" hidden>
       <input id="bundled-logos" type="checkbox"> Supplied school and conference logos
     </label>
-    <label for="hd-branding">Modern logos and HD menu pack</label>
+    <label for="hd-branding">Custom logo and menu pack (optional)</label>
     <input id="hd-branding" type="file" accept=".n11brand">
     <button id="hd-branding-clear" type="button" hidden>Remove display pack</button>
     <p id="hd-branding-status" role="status" hidden></p>
@@ -271,15 +931,47 @@
       <option value="adaptive">Reduce motion ghosting</option>
     </select>
   </label>
+  <div id="display-clock" hidden>
+    <label class="setting" for="display-rate">Playback timing
+      <select id="display-rate" aria-describedby="display-rate-detail">
+        <option value="native">Original speed (59.94 Hz)</option>
+        <option value="sync">60 Hz display</option>
+      </select>
+    </label>
+    <p class="muted" id="display-rate-detail" role="status"></p>
+  </div>
   </fieldset><fieldset class="host-only"><legend>Audio</legend>
   <label class="setting" for="audio-buffer">Sound buffering
-    <select id="audio-buffer">
+    <select id="audio-buffer" aria-describedby="buffer-detail">
+      <option value="auto">Automatic (120–160 ms)</option>
       <option value="80">Lower delay (80 ms)</option>
       <option value="120">More buffering (120 ms)</option>
       <option value="160">Extra buffering (160 ms)</option>
+      <option value="200">Maximum buffering (200 ms)</option>
     </select>
   </label>
-  <p class="muted">More buffering may reduce gaps, with a longer sound delay. Changes during play require a reload.</p>
+  <p class="muted" id="buffer-detail"></p>
+  <div id="stadium-options" hidden>
+    <label class="setting" for="stadium-mode">Stadium announcer
+      <select id="stadium-mode" aria-describedby="stadium-detail">
+        <option value="off">Off</option><option value="captions">Captions</option>
+        <option value="voice">Voice + captions</option>
+      </select>
+    </label>
+    <div id="stadium-mix" hidden>
+      <label class="setting" for="stadium-voice">Local voice
+        <select id="stadium-voice"></select>
+      </label>
+      <label class="setting" for="stadium-volume">Announcer volume
+        <select id="stadium-volume">
+          <option value="0.25">25%</option><option value="0.5">50%</option>
+          <option value="0.75">75%</option><option value="1" selected>100%</option>
+        </select>
+      </label>
+      <button id="stadium-preview" type="button">Preview voice</button>
+    </div>
+    <p class="muted" id="stadium-detail" role="status"></p>
+  </div>
   </fieldset><fieldset><legend>Controls</legend>
   <label class="setting" for="pad">Controller assignment
   <select id="pad" aria-label="Local controller assignment" title="Choose a player 1 gamepad, or use keys/touch for player 1 and the first gamepad for player 2. Press a button on a pad if it is missing.">
@@ -296,7 +988,7 @@
     <div><kbd>Q W 1 2</kbd> <span class="bumper-symbol">L1 R1</span><span class="bumper-label">LB RB</span> <span class="symbol-label">L2 R2</span><span class="lettered-label">LT RT</span> · <kbd>3 4</kbd> <span class="symbol-label">L3 R3</span><span class="lettered-label">LS / RS click</span></div>
     <div><kbd>Enter</kbd> <span class="symbol-label">Start</span><span class="lettered-label">Menu</span> · <kbd>Backspace</kbd> <span class="symbol-label">Select</span><span class="lettered-label">View</span> · <kbd>F</kbd> Fullscreen</div>
   </div>
-  </fieldset><fieldset class="host-only"><legend>Quick saves</legend>
+  </fieldset><fieldset class="host-only"><legend id="save-title" tabindex="-1">Quick saves</legend>
   <p class="muted">Resume a captured moment. Quick load also restores its saved memory card.</p>
   <button id="save-state" class="host-only" type="button" disabled title="Capture this moment in the game on this device">Quick save</button>
   <button id="load-state" class="host-only" type="button" disabled title="Return to the last quick save on this device">Quick load</button>
@@ -306,11 +998,24 @@
   <input id="import-state-file" type="file" accept=".state" hidden>
   </fieldset><fieldset class="host-only"><legend>Memory card</legend>
   <p class="muted">Save in the game's menus to keep progress. Export a backup to move it to another browser.</p>
+  <p id="card-storage-status" role="status" class="muted">Opening browser storage…</p>
+  <button id="sync-card" type="button" disabled>Sync pending save now</button>
   <button id="export-card" class="host-only" type="button" disabled title="Download the memory card in slot 1 as a .ps2 file">Export card</button>
   <button id="import-card" class="host-only" type="button" disabled title="Put a .ps2 memory card file in slot 1">Import card</button>
   <input id="import-file" type="file" accept=".ps2" hidden>
   </fieldset><fieldset><legend>Diagnostics</legend>
   <label id="stats-label"><input id="stats-toggle" type="checkbox"> Show performance stats</label>
+  <div id="playback-summary" class="host-only" hidden>
+    <strong id="playback-window"></strong>
+    <p id="playback-rates"></p>
+    <p id="playback-low"></p>
+    <p id="playback-consistency" hidden></p>
+    <p id="playback-rolling" hidden></p>
+    <p id="playback-audio"></p>
+    <p id="playback-refill" hidden></p>
+    <p id="playback-advice" class="muted" hidden>Try Automatic under Audio to reduce gaps. It can add sound delay.</p>
+    <p class="muted">Submitted counts game fields. Refresh counts distinct updates observed by the browser. Pausing keeps the last reading.</p>
+  </div>
   </fieldset>
 </div>
 <button id="exit-fullscreen" type="button">Exit fullscreen</button>
@@ -333,6 +1038,9 @@
   <p id="pad-launch-hint" class="muted" hidden></p>
   <button id="launch-retry" type="button" hidden>Reload player</button>
   <div class="launch-actions">
+    <button id="dynasty-card" type="button" hidden>Dynasty 2026 card</button>
+    <button id="launch-playoff" type="button" hidden>Playoff</button>
+    <button id="launch-conferences" type="button" hidden>2026 conferences</button>
     <button id="launch-settings" type="button">Player settings</button>
     <button id="launch-controls" type="button">Controller settings</button>
   </div>
@@ -341,7 +1049,9 @@
 <template id="engine">{{{ SCRIPT }}}</template>
 <script>
 const statusEl = document.getElementById('status');
-const CARD_DIR = '/memcard', CARD_FILE = '/memcard/Mcd001.ps2', CARD_BYTES = 8650752;
+const dynastyCard = document.getElementById('blue-bloods')?.content === '2026' &&
+  new URLSearchParams(location.search).get('dynasty') === '2026';
+const CARD_DIR = dynastyCard ? '/dynasty2026' : '/memcard', CARD_FILE = CARD_DIR + '/Mcd001.ps2', CARD_BYTES = 8650752;
 let noteTimer = 0, noteRestore = '';
 function note(text) {
   if (!noteTimer) noteRestore = statusEl.textContent;
@@ -381,6 +1091,16 @@ reportButton.addEventListener('click', async () => {
 let cardTimer = 0;
 let cardSyncing = false, cardRevision = 0, cardStored = 0, cardRetry = 1000, cardFailed = false;
 let cardWaiters = [];
+const cardStorageStatus = document.getElementById('card-storage-status');
+const syncCardButton = document.getElementById('sync-card');
+function showCardStorage(message) {
+  cardStorageStatus.textContent = message;
+  syncCardButton.disabled = cardSyncing || cardStored === cardRevision;
+}
+syncCardButton.addEventListener('click', () => {
+  clearTimeout(cardTimer);
+  syncCard();
+});
 function queueCardSync(delay) {
   clearTimeout(cardTimer);
   cardTimer = setTimeout(syncCard, delay);
@@ -389,6 +1109,7 @@ function syncCard() {
   cardTimer = 0;
   if (cardSyncing || cardStored === cardRevision) return;
   cardSyncing = true;
+  showCardStorage('Saving to this browser…');
   const revision = cardRevision;
   const done = error => {
     cardSyncing = false;
@@ -396,6 +1117,7 @@ function syncCard() {
       console.warn('memory card: could not write browser storage', error);
       note('Memory card not saved to browser storage. Export card to keep a copy.');
       cardFailed = true;
+      showCardStorage('Save pending. Retrying automatically. Export the card for a backup.');
       queueCardSync(cardRetry);
       cardRetry = Math.min(10000, cardRetry * 2);
       return;
@@ -405,11 +1127,13 @@ function syncCard() {
     // A game save can arrive during syncfs. Do not reload for an imported
     // card until every pending revision has reached persistent storage.
     if (cardStored !== cardRevision) {
+      showCardStorage('Newer changes waiting to save…');
       queueCardSync(300);
       return;
     }
     if (cardFailed) note('Memory card saved to this browser.');
     cardFailed = false;
+    showCardStorage('Saved in this browser at ' + new Date().toLocaleTimeString());
     const completed = cardWaiters;
     cardWaiters = [];
     for (const callback of completed) callback();
@@ -418,6 +1142,7 @@ function syncCard() {
 }
 function storeCard(then) {
   ++cardRevision;
+  if (!cardSyncing) showCardStorage('Changes waiting to save…');
   if (then) cardWaiters.push(then);
   cardRetry = 1000;
   queueCardSync(300);
@@ -440,19 +1165,25 @@ function restoreCardStorage() {
       if (error) {
         console.warn('memory card: could not read browser storage', error);
         statusEl.textContent = 'Cannot load saved memory card. Retrying…';
+        showCardStorage(statusEl.textContent);
         setTimeout(restore, retry);
         retry = Math.min(10000, retry * 2);
-      } else Module.removeRunDependency('card');
+      } else {
+        showCardStorage('Browser storage ready');
+        Module.removeRunDependency('card');
+      }
     };
     try { FS.syncfs(true, done); } catch (error) { done(error); }
   };
   try {
     FS.mkdir(CARD_DIR);
     FS.mount(IDBFS, {}, CARD_DIR);
+    if (CARD_DIR === '/dynasty2026') FS.symlink(CARD_DIR, '/memcard');
     restore();
   } catch (error) {
     console.warn('memory card: browser storage is not available', error);
     statusEl.textContent = 'Cannot open saved memory card. Enable browser storage and reload.';
+    showCardStorage(statusEl.textContent);
   }
 }
 document.getElementById('export-card').addEventListener('click', () => {
@@ -507,10 +1238,137 @@ statsToggle.addEventListener('change', () => {
 const menu = document.getElementById('menu'), menuToggle = document.getElementById('menu-toggle');
 let menuOpener = null;
 let settingsPaused = false;
+let dynastyUpdating = false, watchDynasty = null;
+// Keep the last ten complete intervals. AudioWorklet counters are cumulative
+// and update independently of presentation, so use deltas between endpoints.
+const playbackHistory = [];
+const playbackRefreshes = [];
+// Count distinct browser updates in (start, start + 1000]. The count
+// can only drop as a timestamp leaves the left edge of the window.
+function trimRefreshes(start) {
+  let first = 0;
+  while (first < playbackRefreshes.length && playbackRefreshes[first] <= start) first++;
+  if (first) playbackRefreshes.splice(0, first);
+}
+function lowestRefresh(start, stop) {
+  trimRefreshes(start);
+  let end = 0, low = Infinity;
+  for (let i = 0; i <= playbackRefreshes.length; ++i) {
+    const until = (i ? playbackRefreshes[i-1] : start) + 1000;
+    if (until > stop) break;
+    while (end < playbackRefreshes.length && playbackRefreshes[end] <= until) ++end;
+    low = Math.min(low, end - i);
+    if (!low) break;
+  }
+  return low;
+}
+// Called after lowestRefresh has trimmed timestamps through the start.
+// Count only complete seconds, including empty ones after a stall.
+function refreshConsistency(start, stop) {
+  const seconds = Math.floor((stop - start) / 1000);
+  let bin = -1, count = 0, met = 0, longest = 0;
+  for (let i = 0; i < playbackRefreshes.length; ++i) {
+    const time = playbackRefreshes[i];
+    if (time > stop) break;
+    if (i) longest = Math.max(longest, time - playbackRefreshes[i-1]);
+    const second = Math.ceil((time - start) / 1000) - 1;
+    if (second >= seconds) continue;
+    if (second !== bin) { bin = second; count = 0; }
+    if (++count === 59) ++met;
+  }
+  return {seconds, met, longest};
+}
+// Each one-second window starting between two updates stays below
+// 59 until the 59th remaining update enters its right edge.
+function rollingBelowTarget(start, stop) {
+  const limit = stop - 1000;
+  let below = 0, left = start;
+  for (let i = 0; left < limit; ++i) {
+    const right = Math.min(limit, playbackRefreshes[i] ?? limit);
+    const reached = (playbackRefreshes[i+58] ?? stop) - 1000;
+    below += Math.max(0, Math.min(right, reached) - left);
+    left = right;
+  }
+  return below;
+}
+function recordPlayback(now, submitted, refreshed, audioState) {
+  const current = {now, submitted, refreshed, rendered:audioState.renderedFrames,
+    missing:audioState.missingPcmFrames, gaps:audioState.underruns,
+    refill:audioState.refillWaitFrames ?? 0};
+  const previous = playbackHistory.at(-1);
+  if (previous && (now <= previous.now || current.rendered < previous.rendered ||
+      current.missing < previous.missing || current.gaps < previous.gaps ||
+      current.refill < previous.refill)) playbackHistory.length = 0;
+  if (!playbackHistory.length) playbackRefreshes.length = 0;
+  playbackHistory.push(current);
+  if (playbackHistory.length > 11) {
+    playbackHistory.shift();
+    trimRefreshes(playbackHistory[0].now);
+  }
+  // Keep the samples while playing. Defer the rolling scan, formatting
+  // and DOM writes until the diagnostics panel can actually be seen.
+  if (!menu.hidden) displayPlayback();
+}
+function displayPlayback() {
+  if (playbackHistory.length < 2) return;
+  const current = playbackHistory.at(-1), now = current.now;
+  const first = playbackHistory[0];
+  const seconds = (now - first.now) / 1000;
+  let fields = 0, updates = 0;
+  for (let i = 1; i < playbackHistory.length; ++i) {
+    fields += playbackHistory[i].submitted;
+    updates += playbackHistory[i].refreshed;
+  }
+  const rendered = current.rendered - first.rendered;
+  document.getElementById('playback-window').textContent = 'Last ' + seconds.toFixed(1) + ' seconds of play';
+  document.getElementById('playback-rates').textContent = 'Submitted ' + (fields / seconds).toFixed(1) +
+    '/s · Refresh ' + (updates / seconds).toFixed(1) + '/s';
+  const low = lowestRefresh(first.now, now);
+  document.getElementById('playback-low').textContent = Number.isFinite(low) ?
+    'Slowest second · ' + low + (low === 1 ? ' update' : ' updates') : '';
+  if (seasonEdition) {
+    const line = document.getElementById('playback-consistency');
+    const {seconds, met, longest} = refreshConsistency(first.now, now);
+    line.hidden = !seconds;
+    line.textContent = '59+ updates in ' + met + ' of ' + seconds + (seconds === 1 ? ' full second' : ' full seconds') +
+      (longest ? ' · Longest interval ' + longest.toFixed(1) + ' ms' : '');
+    const rolling = document.getElementById('playback-rolling');
+    const span = now - first.now - 1000;
+    rolling.hidden = span < 1000;
+    if (!rolling.hidden) {
+      const below = rollingBelowTarget(first.now, now);
+      const percent = 100 * (1 - below / span);
+      rolling.textContent = '59+ updates in ' + (below && percent >= 99.95 ? '>99.9' : percent.toFixed(1)) +
+        '% of rolling seconds';
+    }
+  }
+  const refill = document.getElementById('playback-refill');
+  const absent = current.missing - first.missing;
+  refill.hidden = !absent;
+  document.getElementById('playback-advice').hidden = !seasonEdition || absent < 480 ||
+    document.getElementById('audio-buffer').value !== '80';
+  const perMs = (audioDiagnostics.sampleRate || 48000) / 1000;
+  if (absent) refill.textContent = Math.round(absent / perMs) + ' ms missing · ' +
+    Math.round((current.refill - first.refill) / perMs) + ' ms waiting for audio to refill';
+  document.getElementById('playback-audio').textContent = rendered > 0 ?
+    'Audio gaps ' + (current.gaps - first.gaps) + ' · ' + (100 * (current.missing - first.missing) / rendered).toFixed(2) + '% missing' :
+    'Waiting for audio samples';
+  document.getElementById('playback-summary').hidden = false;
+}
 function syncSettingsPause() {
-  const pause = !menu.hidden && !guestRoom && !room && !!Module.running && !!Module._ps2web_pause;
+  const pause = (!menu.hidden || dynastyUpdating) && !guestRoom && !room && !!Module.running && !!Module._ps2web_pause;
+  if (!menu.hidden) displayPlayback();
   if (pause === settingsPaused) return;
+  if (pause) {
+    Module.shortRenderWait = false;
+    Module.endSceneReserve?.();
+    setProducerOffset(0);
+    caughtUpFields = 0;
+  }
   settingsPaused = pause;
+  recentGap = 0;
+  playbackHistory.length = playbackRefreshes.length = 0;
+  last = 0;
   Module._ps2web_pause(pause ? 1 : 0);
   document.getElementById('settings-pause-status').hidden = !pause;
   const executionStatus = pause ? 'Paused' : 'Running';
@@ -524,16 +1382,37 @@ function positionMenu() {
 }
 function setMenu(open, opener = menuToggle, focusId = 'settings-close') {
   if (open && launcherStarting) return;
+  // A Dynasty transaction owns the pause through backup and restore.
+  if (!open && menu.getAttribute('aria-busy') === 'true') return;
   if (open) { positionMenu(); menuOpener = opener; }
+  if (!open && document.getElementById('lineup')?.hidden === false) document.getElementById('lineup-back').click();
   menu.hidden = !open;
+  if (!open && dynastyCard) {
+    document.getElementById('dynasty-records').hidden = true;
+    document.getElementById('dynasty-bracket').hidden = true;
+    document.getElementById('bracket-start').onclick = null;
+  }
   menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   menuToggle.textContent = open ? 'Menu ▾' : 'Menu ▴';
   if (open) { releaseInput(); document.getElementById(focusId).focus(); }
   syncSettingsPause();
 }
-function closeMenu() { setMenu(false); menuOpener?.focus(); }
-menuToggle.addEventListener('click', () => setMenu(menu.hidden));
+function closeMenu() {
+  setMenu(false);
+  if (!menu.hidden) return;
+  // Gameplay ignores keys while a toolbar button has focus.
+  if (menuOpener===menuToggle && Module.running) canvas.focus({preventScroll:true});
+  else menuOpener?.focus();
+}
+menuToggle.addEventListener('click', () => menu.hidden ? setMenu(true) : closeMenu());
 document.getElementById('settings-close').addEventListener('click', closeMenu);
+document.getElementById('settings-nav').addEventListener('click', event => {
+  const id = event.target.dataset.jump;
+  if (!id) return;
+  const control = document.getElementById(id);
+  control.focus({preventScroll:true});
+  control.closest('fieldset').scrollIntoView({block:'start'});
+});
 document.addEventListener('pointerdown', (e) => {
   if (!menu.hidden && !menu.contains(e.target) && !menuToggle.contains(e.target) && !e.target.closest?.('.launch-actions')) setMenu(false);
 });
@@ -613,13 +1492,108 @@ async function readDiscBytes(file, url, offset, size, signal) {
   } catch (error) { await reader.cancel(); throw error; } finally { reader.releaseLock(); }
   return bytes;
 }
+
+// The US disc scatters player portraits across a small archive. Lineup
+// screens can touch every chunk in a fraction of a second while speech
+// reads are also pending. Read each compact archive in one operation
+// during launch. The cache belongs only to the selected local File.
+function createLineupReader(file, fallback, speech = false, shared = null, cold = false) {
+  const chunk = 256 * 1024;
+  const ranges = [
+    [2894,2901], // DATA/PLYRFACE.DAT
+    [8215,8238], // DATA/UIS_ALL.DAT
+    [8301,8304], // DATA/UIS_FE.DAT
+  ];
+  // Keep boot demand reads and adjacent read-ahead in the local cache.
+  if (cold && shared) ranges.push([25,29], [2871,2873]);
+  // Common speech reads cluster around introductions and play changes.
+  // Limit extra storage to 30 chunks (7.5 MiB), including adjacent clips.
+  if (speech) ranges.push([5402,5403], [5465,5469], [6830,6832], [6847,6864], [6879,6885]);
+  const blocks = new Map();
+  for (const [start,end] of ranges) {
+    if (end * chunk > file.size) continue;
+    const length = (end-start) * chunk;
+    readDiscBytes(file, null, start * chunk, length).then(bytes => {
+      if (bytes.length !== length) return;
+      // Publish only complete blocks. Workers share the same immutable bytes.
+      let published=false;
+      if (shared) {
+        try {
+          const storage=new Uint8Array(new SharedArrayBuffer(length));
+          storage.set(bytes);
+          bytes=storage;
+          published=true;
+        } catch {} // Keep the async cache on browsers with a low memory budget.
+      }
+      for (let i = start; i < end; i++) {
+        const offset = (i-start) * chunk;
+        const block=bytes.subarray(offset,offset+chunk);
+        blocks.set(i * chunk,block);
+        if (published) shared.set(i * chunk,block);
+      }
+    }, () => {}); // An unavailable block takes the regular demand path.
+  }
+  return (offset, size) => {
+    const cached = size === chunk && blocks.get(offset);
+    if (cached) return Promise.resolve(cached);
+    return fallback ? fallback(offset,size) : readDiscBytes(file,null,offset,size);
+  };
+}
+
+// Keep a bounded list of chunk numbers only. Always read the selected File,
+// even when another disc has the same boot ID and size.
+function createDiscReadAhead(file, id, restore) {
+  const chunk = 256 * 1024;
+  const key = 'ps2web-reads-v1-' + id + '-' + file.size + (restore ? '-restore' : '-boot');
+  let previous;
+  try {
+    previous = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!Array.isArray(previous)) return null;
+  } catch { return null; }
+  previous = previous.slice(-2048).filter(n => Number.isSafeInteger(n) && n >= 0 && n * chunk < file.size);
+  const positions = new Map(previous.map((n, i) => [n, i]));
+  const history = previous.slice(), pending = new Map();
+  let timer, active = 0;
+  function save() {
+    timer = undefined;
+    try { localStorage.setItem(key, JSON.stringify(history)); } catch {}
+  }
+  function predict(n) {
+    if (pending.has(n) || active >= 8) return;
+    if (pending.size >= 32) pending.delete(pending.keys().next().value);
+    active++;
+    const offset = n * chunk, size = Math.min(chunk, file.size - offset);
+    const read = readDiscBytes(file, null, offset, size)
+      .then(bytes => bytes.length === size ? bytes : null, () => null)
+      .finally(() => { active--; });
+    pending.set(n, read);
+  }
+  return async (offset, size) => {
+    const n = offset / chunk;
+    if (!Number.isInteger(n) || size !== Math.min(chunk, file.size - offset))
+      return readDiscBytes(file, null, offset, size);
+    history.push(n);
+    if (history.length > 2048) history.shift();
+    if (timer === undefined) timer = setTimeout(save, 500);
+    const cached = pending.get(n);
+    pending.delete(n);
+    const requested = cached || readDiscBytes(file, null, offset, size);
+    const at = positions.get(n);
+    if (at !== undefined) {
+      for (let i = at + 1; i < Math.min(previous.length, at + 9); i++) predict(previous[i]);
+    }
+    return (await requested) || readDiscBytes(file, null, offset, size);
+  };
+}
+
+/* SEASON_GEAR */
 async function prepareFieldLogos() {
   const path = '/game/team-art.bin';
   const status = document.getElementById('field-logos-status');
   status.hidden = true;
   if (FS.analyzePath(path).exists) FS.unlink(path);
   const groups = (bundledLogosEnabled ? 1 : 0) | (fieldLogos.checked ? 2 : 0) |
-    (Module.hdLetteredPrepared ? 4 : 0);
+    ((seasonEdition ? modernJerseys.checked : Module.hdLetteredPrepared) ? 4 : 0);
   if (!groups || !document.getElementById('bundled-field-logos')?.content ||
       Module.discBoot?.id !== 'SLUS_219.32' || !navigator.gpu) return;
   try {
@@ -635,9 +1609,55 @@ async function prepareFieldLogos() {
       throw Error('Invalid team artwork');
     const enabledGroups = view.getUint32(8,true) & groups;
     if (!enabledGroups) return;
+    if (enabledGroups & 4) {
+      for (const {select, rows} of kitSelectors) {
+        if (!select.selectedIndex || select.value==='Automatic') continue;
+        for (const row of rows) {
+          const offset = 12 + 4*row[0];
+          const replacement = row[select.selectedIndex + 1];
+          if (view.getUint32(offset, true) !== row[1] || !(12 + 4*replacement < raw.length))
+            throw Error('Uniform selection does not match this artwork pack');
+          view.setUint32(offset, replacement, true);
+        }
+      }
+    }
+    if ((enabledGroups & 4) && psuAlternate.checked) {
+      const switches = JSON.parse(document.getElementById('penn-state-data').content);
+      for (const [index, expected, replacement] of switches) {
+        const offset = 12 + 4*index;
+        if (view.getUint32(offset,true) !== expected || 12 + 4*replacement >= raw.length)
+          throw Error('Penn State alternate does not match the installed uniforms');
+        view.setUint32(offset,replacement,true);
+      }
+    }
     view.setUint32(8,enabledGroups,true);
-    FS.writeFile(path,raw,{canOwn:true});
-    status.textContent = 'Team artwork ready';
+    const selected=kitSelectors.filter(k=>k.tag).map(k=>({...k,automatic:k.select.value==='Automatic'}));
+    let gear=null;
+    if ((enabledGroups&4) && selected.length) {
+      try {
+        gear=await prepareUniformGear(raw,kitOptions,JSON.parse(document.getElementById('penn-state-data').content),
+          selected,(at,n)=>readDiscBytes(Module.discFile,Module.discUrl,at,n),stateDigest);
+      } catch(error) {
+        console.warn('Automatic uniform selection unavailable',error);
+      }
+    }
+    FS.writeFile(path,gear?.registry || raw,{canOwn:true});
+    if (gear?.patches.length) {
+      const read=Module.discReadAhead || ((at,n)=>readDiscBytes(Module.discFile,Module.discUrl,at,n));
+      Module.discReadAhead=uniformReader(read,gear.patches);
+      // The optional synchronous worker reads directly from a Blob.
+      if (Module.discFile && Module.ENV.PS2_LOCAL_DISC!=='0') {
+        const parts=[];
+        let from=0;
+        for(const [at,value] of gear.patches) {
+          parts.push(Module.discFile.slice(from,at),Uint8Array.of(value));
+          from=at+1;
+        }
+        Module.discFile=new Blob([...parts,Module.discFile.slice(from)]);
+      }
+    }
+    status.textContent = (enabledGroups&4) && selected.length && !gear ?
+      'Automatic gear unavailable. Using base uniforms.' : 'Team artwork ready';
   } catch (error) {
     status.textContent = 'Team artwork unavailable. ' + error.message;
   }
@@ -1767,7 +2787,13 @@ document.getElementById('launch-retry').addEventListener('click', () => location
 document.getElementById('launch-settings').addEventListener('click', event => setMenu(menu.hidden, event.currentTarget));
 document.getElementById('launch-controls').addEventListener('click', event => setMenu(true, event.currentTarget, 'pad'));
 document.addEventListener('keydown', event => {
-  if (event.code === 'Escape' && !menu.hidden) { event.preventDefault(); closeMenu(); }
+  if (event.code === 'Escape' && !menu.hidden) {
+    event.preventDefault();
+    if (document.getElementById('lineup')?.hidden === false) backFromRoster();
+    else if (!document.getElementById('dynasty-bracket').hidden) document.getElementById('bracket-back').click();
+    else if (!document.getElementById('dynasty-records').hidden) document.getElementById('records-back').click();
+    else closeMenu();
+  }
 });
 
 const touchRoot = document.getElementById('touch');
@@ -1827,11 +2853,15 @@ function onTouch(e) {
 for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) touchRoot.addEventListener(type, onTouch, { passive: false });
 
 const hdChalkboard = document.getElementById('hd-chalkboard');
-const originalUniforms = document.getElementById('original-uniforms')?.content === 'enabled';
+const seasonEdition = document.getElementById('blue-bloods')?.content === '2026';
+const uniformMode = document.getElementById('original-uniforms')?.content;
+const logosOnly = uniformMode === 'logos-only';
+const originalUniforms = logosOnly || uniformMode === 'enabled';
 document.getElementById('uniform-upscale-controls').hidden = originalUniforms;
-if (originalUniforms) document.getElementById('player-edition').textContent = 'HD · Original uniforms';
-const artPreference = name => (originalUniforms ? 'ps2web-original-uniforms-' : 'ps2web-') + name;
-let hdEnabled = originalUniforms;
+if (originalUniforms) document.getElementById('player-edition').textContent = logosOnly ? 'Original · Custom logos' : 'HD · Original uniforms';
+if (seasonEdition) document.getElementById('player-edition').textContent = '2026 · College football';
+const artPreference = name => (seasonEdition ? 'ps2web-2026-' : logosOnly ? 'ps2web-logos-only-' : originalUniforms ? 'ps2web-original-uniforms-' : 'ps2web-') + name;
+let hdEnabled = originalUniforms && !logosOnly;
 try {
   const preference = localStorage.getItem(artPreference('hd-chalkboard'));
   if (preference != null) hdEnabled = preference === '1';
@@ -1881,7 +2911,7 @@ function hdArtSetting(id, bundle, defaultEnabled = false) {
   document.getElementById(id + '-label').hidden = !available;
   input.checked = enabled;
   input.addEventListener('change', () => {
-    if (Module.running && !confirm('Reload to change this display setting? Save your progress first. A local ISO must be selected again.')) {
+    if (Module.running && !confirm('Reload to change this setting? Save your progress first. A local ISO must be selected again.')) {
       input.checked = enabled;
       return;
     }
@@ -1891,15 +2921,144 @@ function hdArtSetting(id, bundle, defaultEnabled = false) {
   });
   return input;
 }
+const modernJerseys = hdArtSetting('modern-jerseys', 'blue-bloods', true);
+const psuAlternate = hdArtSetting('psu-alternate', 'penn-state-data');
+psuAlternate.disabled = !modernJerseys.checked;
+modernJerseys.addEventListener('change', () => { psuAlternate.disabled = !modernJerseys.checked; });
+const kitSelectors = [];
+const kitOptions = JSON.parse(document.getElementById('kit-options')?.content || '{}');
+for (const [id, {labels, rows, tag}] of Object.entries(kitOptions)) {
+  const key = artPreference('kit-' + id);
+  const label = document.createElement('label');
+  label.textContent = labels[0];
+  label.style.display = 'block';
+  const select = document.createElement('select');
+  select.id = 'kit-' + id;
+  select.style.width = '100%';
+  for (const name of labels.slice(1)) select.add(new Option(name, name));
+  let saved;
+  try { saved = localStorage.getItem(key); } catch (error) {}
+  if (tag) {
+    select.add(new Option('Automatic','Automatic'));
+    select.value='Automatic';
+  }
+  if (labels.slice(1).includes(saved)) select.value = saved;
+  let previous = select.value;
+  select.disabled = !modernJerseys.checked;
+  modernJerseys.addEventListener('change', () => { select.disabled = !modernJerseys.checked; });
+  select.addEventListener('change', () => {
+    if (Module.running && !confirm('Reload to change uniforms? Save your progress first.')) {
+      select.value = previous;
+      return;
+    }
+    previous = select.value;
+    try { localStorage.setItem(key, previous); } catch (error) {}
+    if (Module.running) location.reload();
+  });
+  label.appendChild(select);
+  document.getElementById('kit-fields').appendChild(label);
+  kitSelectors.push({select, rows, tag});
+}
+if (kitSelectors.length) document.getElementById('kit-picker').hidden = false;
+const campusKits = document.getElementById('campus-kits')?.content === '2026';
+if (campusKits) document.getElementById('modern-jerseys-label').title += '. Includes the 76 playable teams from the original FCS list.';
 const fieldLogos = hdArtSetting('field-logos', 'bundled-field-logos', true);
+const openingRoster = hdArtSetting('opening-roster', 'blue-bloods', true);
+let loadDynastyAwards = null;
+let applyStockRoster = null;
+if (seasonEdition && !guestRoom) {
+  const roster = JSON.parse(document.getElementById('conference-data').content);
+  // Keep disc spellings usable for saved selections and roster searches.
+  const schoolLabels = new Map([
+    ['Miami', ['Miami', 'Miami FL', 'Miami (FL)']],
+    ['USF', ['USF', 'South Florida']],
+    ['Mississippi State', ['Mississippi State', 'Miss State', 'MS State']]
+  ]);
+  for (const row of roster) {
+    const labels = schoolLabels.get(row.name);
+    if (!labels) continue;
+    row.aliases = [row.name, ...labels.slice(1)];
+    row.name = labels[0];
+  }
+  /* SEASON_PLAYOFF */
+  const guide = document.getElementById('season-guide');
+  const button = document.getElementById('launch-conferences');
+  const league = document.getElementById('season-league');
+  const school = document.getElementById('season-school');
+  const summary = document.getElementById('season-summary');
+  const mark = document.getElementById('season-mark');
+  const sheet = document.getElementById('guide-marks')?.content;
+  if (sheet) mark.style.backgroundImage = 'url("school-guide.png")';
+  const featured = roster.filter(row => row.tier === 1);
+  const second = roster.filter(row => row.tier === 2);
+  const power = roster.filter(row => row.powerFour);
+  const conferences = [...new Set(roster.map(row => row.league))].sort();
+  league.add(new Option('Featured · Tier 1 · ' + featured.length + ' schools', 'featured'));
+  league.add(new Option('Featured · Tier 2 · ' + second.length + ' schools', 'second'));
+  if (power.length) league.add(new Option('Power Four uniforms · ' + power.length + ' schools', 'power'));
+  league.add(new Option('All 2026 FBS teams', 'all'));
+  league.add(new Option('FCS teams on disc · 2026', 'fcs'));
+  for (const name of conferences) {
+    const group = roster.filter(t => t.league === name);
+    const available = group.filter(t => t.id && t.level !== 'Inactive').length;
+    league.add(new Option(name + ' · ' + available + '/' + group.length + ' playable', name));
+  }
+  const displayEquipment = typeof equipmentGuide === 'function' && power.length ? equipmentGuide() : null;
+  const key = artPreference('guide');
+  function describeSchool() {
+    const row = roster[Number(school.value)];
+    mark.hidden = !sheet || !Number.isInteger(row.slot);
+    if (!mark.hidden) mark.style.backgroundPosition = -(row.slot % 16)*64 + 'px ' + -Math.floor(row.slot/16)*64 + 'px';
+    const lines = [row.level === 'Inactive' ? 'Discontinued program' : row.level + ' · ' + row.league];
+    if (!row.id) lines.push('Absent from the disc');
+    else if (row.level === 'Inactive') lines.push('Artwork only');
+    else {
+      lines.push('Play Now · ' + row.division + ' list');
+      if (row.tier) lines.push('Tier ' + row.tier + (campusKits ? ' · Uniforms and end zones' : ' · Uniforms'));
+      else if (row.powerFour) lines.push('Updated uniforms and helmets');
+      else if (kitOptions.wildcats && ['Kentucky','Louisville','Mississippi State','James Madison'].includes(row.name))
+        lines.push('Updated uniforms and helmets');
+      else if (kitSelectors.length && ['TCU','UCF'].includes(row.name)) lines.push('Updated uniforms and helmets');
+      else lines.push(campusKits && row.division === 'FCS' ? 'Updated uniforms and helmets' : 'Original uniforms');
+    }
+    if (typeof renderCoachCard === 'function')
+      renderCoachCard(document.getElementById('season-coach'),row.slot,'2026 opening coach',row.openingCoach,'',row.colors);
+    displayEquipment?.(row);
+    summary.textContent = lines.join('\n');
+    try { localStorage.setItem(key, JSON.stringify([league.value, row.name])); } catch (error) {}
+  }
+  function listSchools(preferred) {
+    school.replaceChildren();
+    roster.forEach((row, index) => {
+      const include = league.value === 'featured' ? row.tier === 1 :
+        league.value === 'second' ? row.tier === 2 :
+        league.value === 'power' ? row.powerFour :
+        league.value === 'all' ? row.level === 'FBS' :
+        league.value === 'fcs' ? row.level === 'FCS' : row.league === league.value;
+      if (include) school.add(new Option(row.name + (row.id && row.level !== 'Inactive' ? '' : ' (unavailable)'), String(index), false, row.name === preferred || !!row.aliases?.includes(preferred)));
+    });
+    describeSchool();
+  }
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(key)); } catch (error) {}
+  if (Array.isArray(saved) && [...league.options].some(option => option.value === saved[0])) league.value = saved[0];
+  listSchools(saved?.[1]);
+  school.addEventListener('change', describeSchool);
+  league.addEventListener('change', () => listSchools());
+  guide.hidden = button.hidden = false;
+  button.addEventListener('click', () => setMenu(true, button, 'season-league'));
+}
 const headingFont = hdArtSetting('open-heading-font', 'bundled-heading-font', originalUniforms);
 const scoreFont = hdArtSetting('open-score-font', 'bundled-score-font', originalUniforms);
 const menuFont = hdArtSetting('open-menu-font', 'bundled-menu-font', true);
 const letteredPrompts = hdArtSetting('lettered-prompts', 'bundled-controller-prompts', true);
 const letteredBumpersAvailable = document.getElementById('bundled-controller-prompts')?.content === 'with-bumpers';
 const previewPromptLabels = () => syncPromptLabels(!guestRoom && hdUi.checked && letteredPrompts.checked, letteredBumpersAvailable);
-let hdUiEnabled = true;
-try { hdUiEnabled = localStorage.getItem(artPreference('hd-ui')) !== '0'; } catch (error) {}
+let hdUiEnabled = !logosOnly;
+try {
+  const preference = localStorage.getItem(artPreference('hd-ui'));
+  if (preference != null) hdUiEnabled = preference === '1';
+} catch (error) {}
 hdUi.checked = hdUiEnabled;
 headingFont.disabled = !hdUiEnabled;
 scoreFont.disabled = !hdUiEnabled;
@@ -1988,8 +3147,11 @@ function setUniformPickerDisabled(disabled) {
   });
 }
 const fieldMarkings = document.getElementById('field-markings');
-fieldMarkings.checked = true;
-try { fieldMarkings.checked = localStorage.getItem(artPreference('field-markings')) !== '0'; } catch (error) {}
+fieldMarkings.checked = !seasonEdition;
+try {
+  const saved = localStorage.getItem(artPreference('field-markings'));
+  if (saved != null) fieldMarkings.checked = saved === '1';
+} catch (error) {}
 fieldMarkings.addEventListener('change', () => {
   try { localStorage.setItem(artPreference('field-markings'), fieldMarkings.checked ? '1' : '0'); } catch (error) {}
 });
@@ -2053,15 +3215,203 @@ aspectSelect.addEventListener('change', () => {
 const audioBufferSelect = document.getElementById('audio-buffer');
 let audioBuffer = params.get('PS2_AUDIO_BUFFER_MS');
 if (!audioBuffer) { try { audioBuffer = localStorage.getItem('ps2web-audio-buffer'); } catch (error) {} }
-audioBuffer = ['80', '120', '160'].includes(audioBuffer) ? audioBuffer : '80';
+const audioChoices = ['auto', '80', '120', '160', '200'];
+if (!audioChoices.includes(audioBuffer)) audioBuffer = seasonEdition ? 'auto' : '80';
+let targetMs = audioBuffer === 'auto' ? 120 : Number(audioBuffer);
+let recentGap = 0;
+let restoreReserve = null;
+let producerOffset = 0, caughtUpFields = 0;
+function setProducerOffset(offset) {
+  if (producerOffset === offset) return;
+  producerOffset = offset;
+  Module._ps2web_audio_target(targetMs + offset);
+}
+
+// The worklet keeps its selected rate. Only adjust how far the producer
+// can run ahead, within the existing two-field video queue.
+function paceRestoredGame() {
+  if (restoreReserve) return; // Initial fill owns the producer threshold.
+  if (audioBuffer !== 'auto' || targetMs !== 160 ||
+      !seasonEdition || room || guestRoom || document.hidden ||
+      !Module._ps2web_audio_target || !Module._ps2web_frames) {
+    caughtUpFields = 0;
+    return setProducerOffset(0);
+  }
+  const queued = Module.audioQueuedMs();
+  // Below 95 ms, keep the emergency threshold at 80 ms. Then give
+  // the producer 8 ms more room to rebuild its normal two-field lead.
+  // Recover in stages even if the scene watcher expires mid-drain.
+  // Jumping straight to 160 can trigger catch-up with 100 ms still queued.
+  // A later stall can also drain the queue. Leave 10 ms of margin
+  // before the producer tests its 120 ms catch-up threshold.
+  const liveDrain = !Module.onSceneFrame && queued < 130;
+  if (Module.onSceneFrame || producerOffset < 0 || liveDrain) {
+    caughtUpFields = 0;
+    if (queued < 120) setProducerOffset(queued < 95 ? -40 : -32);
+    else if (producerOffset < 0 || liveDrain) setProducerOffset(queued < 140 ? -20 : 0);
+    return;
+  }
+  if (producerOffset > 0 && queued < 145) setProducerOffset(0);
+  // Sustained zero lead with healthy sound indicates audio pacing
+  // may be holding a field just beyond the next display refresh.
+  if (!producerOffset && queued >= 150 && Module._ps2web_frames() === Module.submittedField) {
+    if (++caughtUpFields >= 12) setProducerOffset(16);
+  } else caughtUpFields = 0;
+}
 audioBufferSelect.value = audioBuffer;
+function describeBuffer() {
+  document.getElementById('buffer-detail').textContent = audioBuffer === 'auto'
+    ? restoreReserve ? 'Quick load may briefly delay controls. Sound returns to ' + restoreReserve.normal + ' ms automatically.'
+    : (targetMs === 160 ? 'Using 160 ms after a quick load or repeated gaps. Automatic may queue up to 16 ms more to keep video smooth.'
+      : 'Starts at 120 ms. Quick loads or repeated gaps raise buffering to 160 ms for this session.')
+    : 'More buffering may reduce gaps but delays sound. Changes take effect without restarting.';
+}
+describeBuffer();
+function setSoundTarget(ms) {
+  producerOffset = caughtUpFields = 0;
+  targetMs = ms;
+  if (Module.ENV) Module.ENV.PS2_AUDIO_BUFFER_MS = String(ms);
+  if (Module.running && Module._ps2web_audio_target) {
+    Module._ps2web_audio_target(ms);
+    Module.audioBufferMs = ms;
+    node?.port.postMessage({bufferMs:ms, restoring:!!restoreReserve && !!Module._ps2web_restore_lead});
+  }
+  describeBuffer();
+}
+// A restored game can jump straight into a costly scene before the browser
+// has warmed up. Only prime fresh or paused audio, never interrupt live PCM.
+function primeRestoredAudio() {
+  if (!seasonEdition || audioBuffer !== 'auto' || !Module._ps2web_audio_target ||
+      (Module.running && !settingsPaused)) return;
+  Module.endSceneReserve?.();
+  restoreReserve = {normal:Module._ps2web_restore_lead ? 160 : (restoreReserve?.normal ?? targetMs), primed:false, fields:0};
+  recentGap = 0;
+  Module._ps2web_restore_lead?.(1);
+  setSoundTarget(200);
+  Module.onRestoreAudio = trimRestoredAudio;
+}
+
+function trimRestoredAudio() {
+  const reserve = restoreReserve;
+  const queued = Module.audioQueuedMs();
+  if (queued >= 160) reserve.primed = true;
+  if (queued >= 200 && Module._ps2web_restore_lead) reserve.filled = true;
+  // Release the extra delay when the game uses it. If there is no stall,
+  // step down once the native 150-field presentation reserve has expired.
+  ++reserve.fields;
+  // Audio can fill before the first video frame and dip as the worklet
+  // starts. Give the two queues time to settle before detecting a drain.
+  if (reserve.fields < 45 && Module._ps2web_restore_lead) {
+    // Cached reads can complete a frame before its predecessor reaches
+    // the display. During initial fill the low queue is expected. Keep
+    // catch-up for a real shortage, without changing the worklet target.
+    if (Module.discBlocks?.size && !reserve.filled)
+      setProducerOffset(queued < 100 ? -100 : queued < 180 ? -60 : 0);
+    else if (producerOffset) setProducerOffset(0);
+    return;
+  }
+  if (producerOffset) setProducerOffset(0);
+  const step = reserve.fields > 150 && reserve.fields % 8 === 0;
+  // At a 200 ms target the renderer can bypass a refresh below 160 ms.
+  // Once fully buffered, allow one field plus an audio callback for the
+  // lower target to reach the renderer before it crosses that threshold.
+  const drained = reserve.primed && queued <= reserve.normal + (reserve.filled ? 20 : 0);
+  if (!drained && !step) return;
+  const next = drained ? reserve.normal : targetMs - 1;
+  if (next === reserve.normal) {
+    Module._ps2web_restore_lead?.(0);
+    restoreReserve = null;
+    Module.onRestoreAudio = null;
+    if (Module._ps2web_restore_lead && Module._ps2web_gpu_ms) watchRestoredScene();
+  }
+  setSoundTarget(next);
+}
+
+// A quick load can resume at a play call. When sustained rendering
+// gives way to a light transition, let the producer get ahead once
+// before the next scene loads. Do not extend the normal gameplay queue.
+function watchRestoredScene() {
+  let last = Module._ps2web_gpu_ms(), budget = 1200;
+  let heavy = 0, light = 0, quiet = 0, remaining = 0;
+  let boosted = false;
+  const finish = () => {
+    if (remaining) {
+      Module._ps2web_restore_lead(0);
+      if (producerOffset > 0) setProducerOffset(0);
+    }
+    Module.onSceneFrame = Module.endSceneReserve = Module.sceneInput = null;
+  };
+  Module.endSceneReserve = finish;
+  Module.sceneInput = () => {
+    quiet = 0;
+    if (remaining) finish();
+  };
+  Module.onSceneFrame = () => {
+    if (audioBuffer !== 'auto' || settingsPaused || document.hidden || room || guestRoom) return finish();
+    const gpu = Module._ps2web_gpu_ms(), cost = gpu - last;
+    last = gpu;
+    if (remaining) {
+      if (cost >= 5 || remaining === 1) return finish();
+      // Raising the target too early also raises the native audio
+      // catch-up threshold and can skip a display field. Only raise it
+      // after the queue has filled, then release as the scene drains it.
+      const queued = Module.audioQueuedMs();
+      // Share the offset with paceRestoredGame so a pending drain
+      // adjustment cannot overwrite a refill on the same field.
+      if (!boosted && remaining >= 40 && queued >= 200) {
+        setProducerOffset(200 - targetMs);
+        boosted = true;
+      } else if (producerOffset > 0 && queued < 195) {
+        setProducerOffset(0);
+      }
+      --remaining;
+      return;
+    }
+    if (--budget <= 0) return finish();
+    ++quiet;
+    heavy = cost > 5 ? Math.min(25, heavy + 1) : Math.max(0, heavy - 0.25);
+    light = cost >= 0 && cost < 3.5 ? light + 1 : 0;
+    if (light < 10 || heavy < 10 || quiet < 10 || Module.audioQueuedMs() < 120) return;
+    // Only change producer headroom. The worklet keeps consuming live
+    // samples with its existing startup and refill thresholds.
+    remaining = 48;
+    Module._ps2web_restore_lead(1);
+  };
+}
+
+// Require gaps in two separate reports. Ignore cold start and short bridged
+// blocks. The higher target lasts until restart or a manual change.
+function observeAudio(previous, current) {
+  if (restoreReserve || audioBuffer !== 'auto' || !Module.running || !Module._ps2web_audio_target ||
+      targetMs >= 160 || settingsPaused || document.hidden) return;
+  const now = current.renderedFrames, rate = current.sampleRate || 48000;
+  if (now < 3*rate ||
+      current.underruns <= previous.underruns ||
+      current.missingPcmFrames - previous.missingPcmFrames < rate/100) return;
+  if (!recentGap || now - recentGap > 30*rate) {
+    recentGap = now;
+    return;
+  }
+  recentGap = 0;
+  setSoundTarget(targetMs + 40);
+}
 audioBufferSelect.addEventListener('change', () => {
   const next = audioBufferSelect.value;
-  if (Module.running && !confirm('Reload to change sound buffering? Save your progress first. A local ISO must be selected again.')) { audioBufferSelect.value = audioBuffer; return; }
+  if (!audioChoices.includes(next)) { audioBufferSelect.value = audioBuffer; return; }
+  const legacy = Module.running && !Module._ps2web_audio_target;
+  if (legacy && !confirm('Reload to change sound buffering? Save your progress first. A local ISO must be selected again.')) { audioBufferSelect.value = audioBuffer; return; }
+  Module.endSceneReserve?.();
   audioBuffer = next;
-  try { localStorage.setItem('ps2web-audio-buffer', audioBuffer); } catch (error) {}
-  if (!Module.running) { if (Module.ENV) Module.ENV.PS2_AUDIO_BUFFER_MS = audioBuffer; return; }
-  const url = new URL(location.href); url.searchParams.delete('PS2_AUDIO_BUFFER_MS'); location.href = url.href;
+  document.getElementById('playback-advice').hidden = true;
+  if (restoreReserve) Module._ps2web_restore_lead?.(0);
+  restoreReserve = null;
+  Module.onRestoreAudio = null;
+  recentGap = 0;
+  setSoundTarget(next === 'auto' ? 120 : Number(next));
+  try { localStorage.setItem('ps2web-audio-buffer', next); } catch (error) {}
+  if (legacy) {
+    const url = new URL(location.href); url.searchParams.delete('PS2_AUDIO_BUFFER_MS'); location.href = url.href;
+  }
 });
 
 // One quick save per player URL, kept in this browser's IndexedDB. The state
@@ -2073,23 +3423,39 @@ const STATE_FILE = '/quicksave.state';
 let stateBusy = false, statePending = null;
 
 function stateKey() {
-  return location.pathname + '|' + new URL(Module.discUrl, location.href).href;
+  return (typeof dynastyCard !== 'undefined' && dynastyCard ? 'dynasty2026|' : '') + location.pathname + '|' + new URL(Module.discUrl, location.href).href;
 }
 
 function stateSlot(value, key = stateKey()) {
   return new Promise((resolve, reject) => {
+    let blocked = false;
     const open = indexedDB.open('ps2-player-quicksave', 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('slots');
+    open.onupgradeneeded = () => {
+      if (blocked) open.transaction.abort();
+      else open.result.createObjectStore('slots');
+    };
     open.onerror = () => reject(open.error);
-    open.onblocked = () => reject(new Error('Close other player tabs and try again.'));
+    open.onblocked = () => {
+      // A blocked request may still succeed after the player has retried.
+      blocked = true;
+      reject(new Error('Close other player tabs and try again.'));
+    };
     open.onsuccess = () => {
       const db = open.result;
-      // A put commits atomically: a failed write preserves the previous save.
-      const transaction = db.transaction('slots', value === undefined ? 'readonly' : 'readwrite');
-      const store = transaction.objectStore('slots');
-      const request = value === undefined ? store.get(key) : store.put(value, key);
-      transaction.oncomplete = () => { db.close(); resolve(request.result); };
-      transaction.onabort = () => { db.close(); reject(transaction.error || new Error('Browser storage write failed.')); };
+      try {
+        if (blocked) return;
+        const transaction = db.transaction('slots', value === undefined ? 'readonly' : 'readwrite');
+        const store = transaction.objectStore('slots');
+        const request = value === undefined ? store.get(key) : store.put(value, key);
+        transaction.oncomplete = () => resolve(request.result);
+        transaction.onabort = () => reject(transaction.error || new Error('Browser storage transaction failed.'));
+      } catch (error) {
+        // Synchronous errors in this callback cannot reach the Promise executor.
+        reject(error);
+      } finally {
+        // IndexedDB finishes transactions already in progress before closing.
+        db.close();
+      }
     };
   });
 }
@@ -2238,6 +3604,7 @@ async function loadState() {
     if (!info) return;
     FS.writeFile(STATE_FILE, record.bytes);
     await requestState(true);
+    primeRestoredAudio();
     applyStateShape(info);
     note(info.version >= 8 ? 'Quick save loaded.' : 'Quick save loaded. Older snapshots keep the current memory card.');
   } catch (error) {
@@ -2269,8 +3636,9 @@ importStateInput.addEventListener('change', async () => {
   const file = importStateInput.files[0];
   importStateInput.value = '';
   if (!file) return;
+  if (stateBusy) { note('A quick save operation is in progress. Try again.'); return; }
+  setStateBusy(true);
   try {
-    if (stateBusy) throw Error('A quick save operation is in progress. Try again.');
     if (file.size < (32 << 20) + 20 || file.size > (128 << 20)) throw Error('That file is not a complete PS2 quick save.');
     const bytes = new Uint8Array(await file.arrayBuffer());
     checkStateGame(inspectState(bytes));
@@ -2278,6 +3646,8 @@ importStateInput.addEventListener('change', async () => {
     note('Imported ' + file.name + ' as the quick save. Quick load to use it.');
   } catch (error) {
     note(error.name === 'QuotaExceededError' ? 'Not enough device storage.' : error.message);
+  } finally {
+    setStateBusy(false);
   }
 });
 // Presentation effects live outside the save state and apply on the next frame.
@@ -2341,14 +3711,24 @@ controlsButton.addEventListener('click', () => {
 function fitCanvas() {
   if (!menu.hidden) positionMenu();
   if (guestRoom) return;
-  const cssWidth = canvas.clientWidth, cssHeight = canvas.clientHeight;
-  const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-  const sdOutput = Module.buildInfo?.isoBoot && outputHeightSelect.value === '480';
-  const outputWidth = sdOutput ? 854 : 1280, outputHeight = sdOutput ? 480 : 720;
-  const ratio = Module.buildInfo?.isoBoot ? Math.min(pixelRatio, outputWidth / cssWidth, outputHeight / cssHeight) : pixelRatio;
-  const height = Math.max(1, Math.round(cssHeight * ratio));
-  const width = Math.max(1, sdOutput && height === outputHeight
-    ? Math.round(cssWidth * ratio / 2) * 2 : Math.round(cssWidth * ratio));
+  let width, height;
+  if (seasonEdition && Module.buildInfo?.isoBoot) {
+    // Keep the game surface stable across resizes, zoom and the menu bar.
+    // The browser scales the finished frame into the available stage.
+    const sd = outputHeightSelect.value === '480';
+    height = sd ? 480 : 720;
+    width = aspect === '4:3' ? (sd ? 640 : 960) : (sd ? 854 : 1280);
+    canvas.style.objectFit = 'contain';
+  } else {
+    const cssWidth = canvas.clientWidth, cssHeight = canvas.clientHeight;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const sdOutput = Module.buildInfo?.isoBoot && outputHeightSelect.value === '480';
+    const outputWidth = sdOutput ? 854 : 1280, outputHeight = sdOutput ? 480 : 720;
+    const ratio = Module.buildInfo?.isoBoot ? Math.min(pixelRatio, outputWidth / cssWidth, outputHeight / cssHeight) : pixelRatio;
+    height = Math.max(1, Math.round(cssHeight * ratio));
+    width = Math.max(1, sdOutput && height === outputHeight
+      ? Math.round(cssWidth * ratio / 2) * 2 : Math.round(cssWidth * ratio));
+  }
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
@@ -2394,10 +3774,52 @@ fullscreenButton.addEventListener('click', toggleFullscreen);
 document.getElementById('exit-fullscreen').addEventListener('click', toggleFullscreen);
 canvas.addEventListener('dblclick', toggleFullscreen);
 window.addEventListener('keydown', (e) => {
-  if (e.code !== 'KeyF' || e.repeat || e.target.tagName === 'SELECT') return;
+  if (e.code !== 'KeyF' || e.repeat || ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
   e.preventDefault();
   toggleFullscreen();
 });
+
+// The NTSC engine generates 800.8 stereo frames per field. A 60 Hz
+// display consumes 48,048 of these per second at one field per refresh.
+// Never change the emulation clock or discard individual PCM frames.
+const displayRate = document.getElementById('display-rate');
+const clockDetail = document.getElementById('display-rate-detail');
+function describeDisplayRate() {
+  clockDetail.textContent = displayRate.value === 'sync'
+    ? 'Plays sound and video 0.1% faster to reduce repeats on a 60 Hz display.'
+    : 'Uses the original game speed and 48 kHz sound.';
+  if (displayRate.disabled) clockDetail.textContent += ' Choose before launch.';
+}
+if (seasonEdition) {
+  document.getElementById('display-clock').hidden = false;
+  displayRate.value = 'sync';
+  try {
+    if (localStorage.getItem('ps2web-display-clock') === 'native') displayRate.value = 'native';
+  } catch {}
+  displayRate.addEventListener('change', () => {
+    try { localStorage.setItem('ps2web-display-clock', displayRate.value); } catch {}
+    describeDisplayRate();
+  });
+  describeDisplayRate();
+}
+function openPlaybackContext() {
+  const sync = seasonEdition && displayRate.value === 'sync';
+  const open = sampleRate => new AudioContext({sampleRate, latencyHint:'interactive'});
+  let output;
+  if (sync) {
+    try { output = open(48048); }
+    catch (error) {
+      if (error.name !== 'NotSupportedError' && error.name !== 'RangeError') throw error;
+    }
+  }
+  output ??= open(48000);
+  displayRate.disabled = true;
+  if (sync && output.sampleRate !== 48048) {
+    displayRate.value = 'native';
+    clockDetail.textContent = '60 Hz timing is unavailable on this device. Playing at original speed.';
+  } else if (seasonEdition) describeDisplayRate();
+  return output;
+}
 
 const workletSource = `
 class Output extends AudioWorkletProcessor {
@@ -2418,6 +3840,7 @@ class Output extends AudioWorkletProcessor {
     this.fadeRight = 0;
     this.fadeStartGain = 0;
     this.bridgeFrames = 0;
+    this.reportFrames = options.processorOptions.sampleRate || 48000;
     this.rendered = this.nonSilent = this.underruns = this.reported = 0;
     this.hasPlayed = false;
     this.missingPcmFrames = 0;
@@ -2427,7 +3850,19 @@ class Output extends AudioWorkletProcessor {
     // Device buffering policy follows the DMC fork's startup/recovery approach.
     // The emulated SPU2 output is untouched: steady PCM passes through exactly.
     this.resumeFrames = Math.min(2880, this.capacity >>> 1); // 60 ms at 48 kHz
-    this.port.onmessage = () => this.reset();
+    // Prime to the selected pacing target before the first sample. Leave
+    // one field of headroom for the producer before its pacing wait.
+    this.setBuffer(options.processorOptions.bufferMs || 80, options.processorOptions.restoring);
+    this.port.onmessage = ({data}) => {
+      if (data === 'reset') this.reset();
+      else if (Number.isFinite(data?.bufferMs)) this.setBuffer(data.bufferMs, data.restoring);
+    };
+  }
+  setBuffer(target, restoring) {
+    // Start at 85 ms on quick load, leaving room for the temporary video
+    // queue. Normal startup, live playback and gap recovery stay unchanged.
+    if (restoring) target = Math.min(target, 105);
+    this.startFrames = Math.min(this.capacity >>> 1, Math.max(60, Math.min(200, target) - 20) * 48);
   }
   reset() {
     this.playing = false;
@@ -2469,7 +3904,8 @@ class Output extends AudioWorkletProcessor {
     // Bridge an isolated late block. During sustained slowdown keep the
     // full refill so the output does not alternate between tiny PCM bursts.
     const shortRecovery = this.canRecoverQuickly && this.fade > 0 && queued >= left.length * 2;
-    if (!this.playing && (shortRecovery || (this.fade === 0 && queued >= this.resumeFrames))) {
+    const threshold = this.hasPlayed ? this.resumeFrames : this.startFrames;
+    if (!this.playing && (shortRecovery || (this.fade === 0 && queued >= threshold))) {
       this.playing = true;
       this.hasPlayed = true;
       this.gain = this.fadeStartGain * this.fade / 240;
@@ -2523,9 +3959,9 @@ class Output extends AudioWorkletProcessor {
     Atomics.store(this.ring, 1, read);
     Atomics.compareExchange(this.ring, 3, state, 1);
     this.rendered += left.length;
-    if (this.rendered - this.reported >= 48000) {
-      this.reported = this.rendered;
-      this.port.postMessage({ renderedFrames: this.rendered, nonSilentFrames: this.nonSilent,
+    if (this.rendered - this.reported >= this.reportFrames) {
+      this.reported += this.reportFrames;
+      this.port.postMessage({ sampleRate:this.reportFrames, renderedFrames: this.rendered, nonSilentFrames: this.nonSilent,
         underruns: this.underruns, missingPcmFrames: this.missingPcmFrames,
         refillWaitFrames: this.refillWaitFrames, shortRecoveries: this.shortRecoveries });
     }
@@ -2560,15 +3996,36 @@ async function resumeAudio() {
 window.addEventListener('pointerdown', resumeAudio);
 window.addEventListener('keydown', resumeAudio);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resumeAudio(); });
+// The first few boot fields run a CPU-heavy initialization. Buffer them
+// before the first presentation, then immediately restore normal input lead.
+// Never wait indefinitely on a disc request that needs the renderer.
+async function bufferFirstFrame() {
+  if (Module.startStateFile || audioBuffer !== 'auto' || audio?.state !== 'running' ||
+      document.hidden || settingsPaused || !Module._ps2web_restore_lead ||
+      !Module.discBlocks?.has(25*262144) || !Module.discBlocks.has(26*262144)) return;
+  const deadline=performance.now()+48;
+  Module._ps2web_restore_lead(1);
+  try {
+    while (Module.running && !settingsPaused && !document.hidden && audio.state === 'running' &&
+           Module._ps2web_frames()<4 && performance.now()<deadline)
+      await new Promise(resolve=>setTimeout(resolve,2));
+  } finally {
+    Module._ps2web_restore_lead(0);
+  }
+}
 async function startAudio() {
-  audio = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' });
+  audio = openPlaybackContext();
   audio.addEventListener('statechange', audioStateChanged);
   await audio.audioWorklet.addModule(URL.createObjectURL(new Blob([workletSource], { type: 'application/javascript' })));
   node = new AudioWorkletNode(audio, 'ps2-output', {
     outputChannelCount: [2],
-    processorOptions: { buffer: Module.HEAPU8.buffer, base: Module._ps2web_audio_ring() },
+    processorOptions: { buffer: Module.HEAPU8.buffer, base: Module._ps2web_audio_ring(), bufferMs: targetMs, sampleRate:audio.sampleRate,
+      restoring: !!restoreReserve && !!Module._ps2web_restore_lead },
   });
-  node.port.onmessage = event => { audioDiagnostics = event.data; };
+  node.port.onmessage = event => {
+    observeAudio(audioDiagnostics, event.data);
+    audioDiagnostics = event.data;
+  };
   node.connect(audio.destination);
   audioStateChanged();
   await resumeAudio();
@@ -2599,6 +4056,9 @@ const settingsActions = [0, 1, 10, 11, 12, 13, 14, 15];
 const settingsChord = (1 << 10) | (1 << 11);
 const settingsConsumed = new Map();
 let settingsPadIndex = -1, settingsHeld = 0;
+let schoolRepeat = null;
+const schoolPickers = new Set(['postseason-school', 'lineup-school', 'dynasty-school', 'season-school',
+  'uniform-first-school', 'uniform-second-school']);
 const axis = (v) => Math.max(0, Math.min(255, Math.round((v + 1) * 127.5)));
 function gamepadStick(axes, start) {
   const x = Number.isFinite(axes[start]) ? Math.max(-1, Math.min(1, axes[start])) : 0;
@@ -2718,6 +4178,7 @@ function pollPlayer(port, gamepad, own) {
       if (ry === 128) ry = y;
     }
   }
+  if (Module.sceneInput && (buttons || lx!==128 || ly!==128 || rx!==128 || ry!==128)) Module.sceneInput();
   // Refresh even unchanged controls: an IOP reset or snapshot load can restore
   // a different backend state while the physical controls remain neutral.
   if (port !== 0 || guestRoom || scriptedEnd < 0 || Module._ps2web_frames() > scriptedEnd)
@@ -2795,12 +4256,27 @@ function orderedPads(pads = connectedPads()) {
   if (chosen > 0) pads.unshift(pads.splice(chosen, 1)[0]);
   return pads;
 }
+function backFromRoster() {
+  const results = document.getElementById('lineup-results');
+  (results?.hidden === false ? results : document.getElementById('lineup-back')).click();
+}
 function padSettingsControls() {
-  const settings = menu.querySelectorAll('#settings-close, select, input[type="checkbox"], #controls-toggle');
+  const settings = menu.querySelectorAll('#settings-nav button, #lineup-open, #lineup-results, #lineup-back, #lineup-list button, #dynasty-titles, #title-review button, #form-toggle, #records-back, #dynasty-bracket button, #dynasty-panel button, #playoff-toggle, #playoff button, #stadium-preview, #sync-card, #kit-picker summary, select, input[type="checkbox"], #controls-toggle');
   return Array.from(settings).filter(control => !control.matches(':disabled') && control.getClientRects().length);
 }
+function stepPadChoice(control, step) {
+  for (let i = control.selectedIndex + step; i >= 0 && i < control.options.length; i += step) {
+    const option = control.options[i];
+    const group = option.parentElement;
+    if (option.hidden || option.disabled || (group?.tagName === 'OPTGROUP' && (group.hidden || group.disabled))) continue;
+    control.selectedIndex = i;
+    control.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  return false;
+}
 function pollPadSettings(gamepad) {
-  if (!gamepad) { settingsPadIndex = -1; settingsHeld = 0; return; }
+  if (!gamepad) { settingsPadIndex = -1; settingsHeld = 0; schoolRepeat = null; return; }
   const index = gamepad.index;
   let held = 0;
   for (const button of settingsActions) {
@@ -2810,6 +4286,21 @@ function pollPadSettings(gamepad) {
   const pressed = held & ~previous;
   settingsPadIndex = index;
   settingsHeld = held;
+  if (schoolRepeat) {
+    const {control, button, pad, due, start} = schoolRepeat;
+    if (menu.hidden || !inputFocused || document.hidden || pad !== index || held !== button ||
+        control !== document.activeElement || control.disabled || !control.getClientRects().length) {
+      schoolRepeat = null;
+    } else {
+      const now = performance.now();
+      if (now >= due) {
+        // Never replay a backlog of changes after a suspended tab or slow frame.
+        schoolRepeat.due = now + (now - start < 1400 ? 110 : 65);
+        if (!stepPadChoice(control, button === (1 << 14) ? -1 : 1)) schoolRepeat = null;
+      }
+      return;
+    }
+  }
   if (!pressed || !inputFocused || document.hidden) return;
   const chordPressed = (held & settingsChord) === settingsChord && (pressed & settingsChord);
 
@@ -2822,7 +4313,14 @@ function pollPadSettings(gamepad) {
     return;
   }
   settingsConsumed.set(index, held);
-  if (chordPressed || (pressed & (1 << 1))) { closeMenu(); return; }
+  if (chordPressed || (pressed & (1 << 1))) {
+    if (!chordPressed && document.getElementById('lineup')?.hidden === false) backFromRoster();
+    else if (!chordPressed && !document.getElementById('dynasty-bracket').hidden)
+      document.getElementById('bracket-back').click();
+    else if (!chordPressed && !document.getElementById('dynasty-records').hidden) document.getElementById('records-back').click();
+    else closeMenu();
+    return;
+  }
   const controls = padSettingsControls();
   const current = controls.indexOf(document.activeElement);
   if (pressed & ((1 << 12) | (1 << 13))) {
@@ -2831,10 +4329,12 @@ function pollPadSettings(gamepad) {
   } else if (current >= 0) {
     const control = controls[current];
     if (control.tagName === 'SELECT' && (pressed & ((1 << 14) | (1 << 15)))) {
-      const next = control.selectedIndex + (pressed & (1 << 14) ? -1 : 1);
-      if (next < 0 || next >= control.options.length) return;
-      control.selectedIndex = next;
-      control.dispatchEvent(new Event('change', { bubbles: true }));
+      if ((held & (3 << 14)) === (3 << 14)) return;
+      if (stepPadChoice(control, pressed & (1 << 14) ? -1 : 1) && schoolPickers.has(control.id) &&
+          (held === (1 << 14) || held === (1 << 15))) {
+        const start = performance.now();
+        schoolRepeat = {control, button:held, pad:index, start, due:start + 400};
+      }
     } else if (control.tagName !== 'SELECT' && (pressed & 1)) {
       control.click();
     }
@@ -2880,6 +4380,7 @@ function publishInput() {
 }
 
 function releaseInput() {
+  schoolRepeat = null;
   for (const actuator of activeRumble.keys()) stopRumble(actuator);
   keys.clear();
   fingers.clear();
@@ -3249,21 +4750,25 @@ async function chooseGpu() {
   return 'GPU cannot draw to the page, copying frames';
 }
 
-let frames = 0, last = performance.now(), lastGpu = 0, lastEmuIdle = 0, lastRenderIdle = 0, lastVuIdle = 0, lastInterpreted = 0;
+let frames = 0, last = 0, lastGpu = 0, lastEmuIdle = 0, lastRenderIdle = 0, lastVuIdle = 0, lastInterpreted = 0;
 let shown = 0, fresh = false;
 const countShown = () => {
   if (!guestRoom) publishInput();
-  if (fresh) ++shown;
+  if (fresh && !settingsPaused) {
+    ++shown;
+    playbackRefreshes.push(performance.now());
+  }
   fresh = false;
   requestAnimationFrame(countShown);
 };
 requestAnimationFrame(countShown);
 var Module = {
+  applyStockRoster,
   canvas,
   hasFrame: false,
   arguments: ['/game/core.elf'].concat(params.has('arg') ? ['--arg', params.get('arg')] : [], aspect === '16:9' ? ['--widescreen'] : [], params.getAll('press').flatMap((p) => p.split(',').flatMap((x) => ['--press', x]))),
   discUrl: params.get('disc') || 'disc.iso',
-  readDiscChunk: (offset,size) => readDiscBytes(Module.discFile,Module.discUrl,offset,size),
+  readDiscChunk: (offset,size) => Module.discReadAhead ? Module.discReadAhead(offset, size) : readDiscBytes(Module.discFile,Module.discUrl,offset,size),
   stateUrl: params.get('state'),
   noSurface: params.has('nosurface'),
   noCard: params.has('nocard'),
@@ -3314,7 +4819,10 @@ var Module = {
     if (!statePending || statePending.loading !== loading) return;
     const { resolve, reject } = statePending;
     statePending = null;
-    if (success) resolve();
+    if (success) {
+      if (loading) window.dispatchEvent(new Event('ps2-state-restored'));
+      resolve();
+    }
     else reject(new Error(loading ? 'Quick load failed. Reload the player to continue safely.' : 'Could not capture the game. Your previous quick save is unchanged.'));
   },
   refreshVideoControls: () => {
@@ -3377,8 +4885,20 @@ var Module = {
       restoreCardStorage();
     }
     for (const [key, value] of params) if (key.startsWith('PS2_')) Module.ENV[key] = value;
+    if (seasonEdition) {
+      // Borrow a refresh for audio only after a light submission.
+      if (audioBuffer === 'auto') Module.ENV.PS2_WEB_CATCHUP_MS ??= '4';
+      // An explicit raster override normally disables dense geometry tiling.
+      // Keep one-pixel player tiles when shrinking the other batches.
+      if (scale === '1' && Module.ENV.PS2_RASTER_TILE === undefined && Module.ENV.PS2_DENSE_TILE === undefined) {
+        Module.ENV.PS2_RASTER_TILE = '8';
+        Module.ENV.PS2_DENSE_TILE = '1';
+      }
+      Module.ENV.PS2_DECODE_THREADS ??= '256';
+      Module.ENV.PS2_PARALLEL_TEXTURE_HASH ??= '1';
+    }
     Module.ENV.PS2_SCALE = scale;
-    Module.ENV.PS2_AUDIO_BUFFER_MS = audioBuffer;
+    Module.ENV.PS2_AUDIO_BUFFER_MS = String(targetMs);
     Module.addRunDependency('gpu');
     chooseGpu().then(gpu => { Module.gpuInfo = gpu; }).catch(error => {
       Module.gpuHelp = 'GPU check failed: ' + error.message;
@@ -3389,26 +4909,52 @@ var Module = {
       Module.removeRunDependency('gpu');
     });
   }],
+  bufferFirstFrame,
   audioQueuedMs: () => Module._ps2web_audio_queued_ms(),
   ps2CardSaved: () => storeCard(),
   onFrame: () => {
     if (!Module.running) return;
     Module.hasFrame = true;
+    if (watchDynasty) watchDynasty();
     if (!inputReady) { inputReady = true; publishInput(); }
+    if (settingsPaused) return;
+    Module.shortRenderWait = seasonEdition && audioBuffer === 'auto';
+    Module.onRestoreAudio?.();
+    Module.onSceneFrame?.();
+    paceRestoredGame();
+    const now = performance.now();
+    if (!last) {
+      last = now;
+      frames = shown = 0;
+      fresh = false;
+      lastGpu = Module._ps2web_gpu_ms();
+      lastEmuIdle = Module._ps2web_idle_ms(0);
+      lastRenderIdle = Module._ps2web_idle_ms(1);
+      lastVuIdle = Module._ps2web_idle_ms(2);
+      lastInterpreted = Module._ps2web_vu_interpreted();
+      recordPlayback(now, 0, 0, audioDiagnostics);
+      return;
+    }
     ++frames;
     fresh = true;
-    const now = performance.now();
     if (now - last >= 1000) {
       const gpu = Module._ps2web_gpu_ms();
-      const memory = (Module.HEAPU8.length / 1048576).toFixed(0);
       const emuIdle = Module._ps2web_idle_ms(0), renderIdle = Module._ps2web_idle_ms(1), vuIdle = Module._ps2web_idle_ms(2), span = now - last;
       const interpreted = Module._ps2web_vu_interpreted();
-      statsEl.textContent = 'frame ' + Module._ps2web_frames() + '   ' + (frames * 1000 / span).toFixed(1) + ' fps (' + (shown * 1000 / span).toFixed(0) + ' on screen)   GPU ' + ((gpu - lastGpu) / span * 100).toFixed(0) +
-                            '%   idle emu ' + ((emuIdle - lastEmuIdle) / span * 100).toFixed(0) + '% vu ' + ((vuIdle - lastVuIdle) / span * 100).toFixed(0) +
-                            '% gs ' + ((renderIdle - lastRenderIdle) / span * 100).toFixed(0) +
-                            '%   heap ' + memory + ' MB   audio ' + Module.audioQueuedMs().toFixed(0) + ' ms' +
-                            (interpreted > lastInterpreted ? '   vu1 interpreted ' + Math.round((interpreted - lastInterpreted) * 1000 / span) + '/s' : '');
-      if (statsLog) console.log('[stats] ' + statsEl.textContent.replace(/\s+/g, ' '));
+      recordPlayback(now, frames, shown, audioDiagnostics);
+      if (!statsEl.hidden || statsLog) {
+        const memory = (Module.HEAPU8.length / 1048576).toFixed(0);
+        const rates = (shown * 1000 / span).toFixed(1) + ' refresh/s · ' +
+                      (frames * 1000 / span).toFixed(1) + ' submitted/s';
+        const stats = rates + '   frame ' + Module._ps2web_frames() + '   GPU ' + ((gpu - lastGpu) / span * 100).toFixed(0) +
+                              '%   idle emu ' + ((emuIdle - lastEmuIdle) / span * 100).toFixed(0) + '% vu ' + ((vuIdle - lastVuIdle) / span * 100).toFixed(0) +
+                              '% gs ' + ((renderIdle - lastRenderIdle) / span * 100).toFixed(0) +
+                              '%   heap ' + memory + ' MB   audio ' + Module.audioQueuedMs().toFixed(0) + ' ms' +
+                              (audioDiagnostics.underruns ? '   audio gaps ' + audioDiagnostics.underruns : '') +
+                              (interpreted > lastInterpreted ? '   vu1 interpreted ' + Math.round((interpreted - lastInterpreted) * 1000 / span) + '/s' : '');
+        if (!statsEl.hidden) statsEl.textContent = stats;
+        if (statsLog) console.log('[stats] ' + stats.replace(/\s+/g, ' '));
+      }
       lastInterpreted = interpreted;
       lastEmuIdle = emuIdle;
       lastRenderIdle = renderIdle;
@@ -3464,6 +5010,24 @@ document.getElementById('start').addEventListener('click', async () => {
   if (!menu.hidden) setMenu(false);
   launcherStarting = true; updateLaunchState();
   try {
+    const shareBlocks = Module.ENV.PS2_LOCAL_DISC === undefined &&
+      Module.ENV.PS2_WORKER_CACHE !== '0' && typeof SharedArrayBuffer === 'function';
+    Module.discBlocks=null;
+    Module.ENV.PS2_LOCAL_DISC ??= '0';
+    Module.discReadAhead=null;
+    if (loadDynastyAwards) {
+      try { await loadDynastyAwards(Module,readDiscBytes,stateDigest); }
+      catch (error) { console.warn('Keeping original trophy names.',error); }
+    }
+    if (seasonEdition && Module.discFile && Module.ENV.PS2_LOCAL_DISC === '0' &&
+        Module.ENV.PS2_DISC_PREDICT === '1')
+      Module.discReadAhead=createDiscReadAhead(Module.discFile,discBootId,!!Module.stateUrl);
+    if (seasonEdition && Module.discFile && Module.discBoot?.id === 'SLUS_219.32' &&
+        Module.ENV.PS2_LOCAL_DISC === '0' && Module.ENV.PS2_LINEUP_CACHE !== '0') {
+      if (shareBlocks) Module.discBlocks=new Map();
+      Module.discReadAhead = createLineupReader(Module.discFile, Module.discReadAhead,
+        Module.ENV.PS2_SPEECH_CACHE !== '0', Module.discBlocks, !Module.stateUrl);
+    }
     await prepareDiscBoot();
     await prepareHdChalkboard();
     await prepareHdBranding();
@@ -3479,6 +5043,7 @@ document.getElementById('start').addEventListener('click', async () => {
       FS.writeFile('/startup.state', bytes);
       Module.startStateFile = '/startup.state';
       Module.stateUrl = undefined;
+      primeRestoredAudio();
       applyStateShape(info);
     }
     launchProgress('Starting audio and video…');

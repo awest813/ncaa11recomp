@@ -8,7 +8,12 @@ const begin = shell.indexOf('let cardTimer =');
 const end = shell.indexOf("document.getElementById('export-card')", begin);
 assert.ok(begin >= 0 && end > begin);
 const source = shell.slice(begin, end);
+function cardElements() {
+  const status = {}, button = { addEventListener(type, fn) { this[type] = fn; } };
+  return { status, button, get: id => id === 'sync-card' ? button : status };
+}
 function session() {
+  const controls = cardElements();
   let now = 0, serial = 0, active = 0, calls = 0, throwNext = false;
   const timers = new Map(), replies = [], notes = [], events = new Map();
   const context = vm.createContext({
@@ -16,7 +21,7 @@ function session() {
     clearTimeout(id) { timers.delete(id); },
     console: { warn() {} }, note: text => notes.push(text),
     window: { addEventListener: (name, fn) => events.set(name, fn) },
-    document: { hidden: true, addEventListener: (name, fn) => events.set(name, fn) },
+    document: { getElementById: controls.get, hidden: true, addEventListener: (name, fn) => events.set(name, fn) },
     FS: { syncfs(populate, callback) {
       assert.equal(populate, false);
       ++calls;
@@ -28,7 +33,7 @@ function session() {
   });
   vm.runInContext(source, context);
   return {
-    store: callback => context.storeCard(callback), notes, events,
+    store: callback => context.storeCard(callback), notes, events, controls,
     get calls() { return calls; },
     throwNext() { throwNext = true; },
     reply(error = null) { assert.ok(replies.length); replies.shift()(error); },
@@ -45,6 +50,22 @@ function session() {
   };
 }
 
+{
+  const s = session();
+  s.store();
+  assert.equal(s.controls.button.disabled, false);
+  s.controls.button.click();
+  assert.equal(s.calls, 1);
+  assert.equal(s.controls.button.disabled, true);
+  s.reply(Error('quota'));
+  assert.match(s.controls.status.textContent, /Retrying/);
+  s.controls.button.click();
+  s.reply();
+  assert.match(s.controls.status.textContent, /Saved in this browser/);
+  assert.equal(s.controls.button.disabled, true);
+  s.advance(2000);
+  assert.equal(s.calls, 2, 'manual sync cancels the queued retry');
+}
 {
   const s = session(); let reloads = 0;
   s.store(() => ++reloads); s.advance(300); s.reply(new Error('quota exceeded'));
@@ -107,7 +128,7 @@ function session() {
 {
   const timers = [], replies = [], dependencies = new Set(); let calls = 0;
   const context = vm.createContext({
-    document: { addEventListener() {} }, window: { addEventListener() {} },
+    document: { getElementById: cardElements().get, addEventListener() {} }, window: { addEventListener() {} },
     console: { warn() {} }, statusEl: {}, CARD_DIR: '/card', IDBFS: {},
     setTimeout: fn => timers.push(fn),
     Module: { addRunDependency: key => dependencies.add(key), removeRunDependency: key => dependencies.delete(key) },

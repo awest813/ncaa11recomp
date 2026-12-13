@@ -14,6 +14,7 @@
 #include "kernel.hpp"
 #include "ps2/generated.hpp"
 #include "ps2/memory.hpp"
+#include "ncaa_dynasty.hpp"
 #include "ps2/state.hpp"
 #include "ps2/state_file.hpp"
 #include "ps2/file.hpp"
@@ -186,6 +187,7 @@ void vblank(std::uint64_t deadline) {
     time_frames();
     apply_presses();
     apply_patches(false);
+    if (g_game_checksum == 561156036u) ncaa::advance_playoff(g_ram);
     if (g_options.on_vblank) g_options.on_vblank();
     iop::sio2::flush_cards();
     if (g_options.trace_iop_modules && g_frames % 25 == 0) std::fprintf(stderr, "[frame] %llu prims %llu\n", static_cast<unsigned long long>(g_frames), static_cast<unsigned long long>(gs::primitives_drawn()));
@@ -498,6 +500,9 @@ void request_iop_sync() {
 }
 
 void boot(std::uint32_t entry, const std::vector<std::string> &args) {
+    // SLUS_219.32 sets its CRT mode only after startup. Start the first
+    // field on the US clock too, without overriding later GS mode changes.
+    if (g_game_checksum == 561156036u && !g_options.rate_forced) g_options.pal = false;
     init_watch();
     hw::reset();
     kernel::reset();
@@ -658,7 +663,7 @@ void run_vu_thread() {
         g_vu_idle_ms.store(g_vu_idle_ms.load() + std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
     }
 }
-void post_present() { gs::post_present(); }
+void post_present(unsigned max_pending) { gs::post_present(max_pending); }
 
 Rendered render_pending(bool surface, const std::function<void(const std::uint32_t *, std::uint32_t, std::uint32_t)> &copy,
                         const std::function<void()> &before_present, double budget_ms,

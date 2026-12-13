@@ -1,7 +1,18 @@
 # Deploying the ISO-only NCAA Football 11 launcher
 
-In an unpacked release, run `python3 serve.py` to preview the included `public/`
-folder, or upload that folder to the configured HTTPS host.
+## Playing locally
+
+1. Extract the entire ZIP into a new folder. You need Python 3.9 or later.
+2. Open **Play.command** on macOS or **Play.cmd** on Windows. On Linux, or
+   to launch manually, run `python3 serve.py --open` in the extracted folder.
+   The launcher checks the files before opening the player.
+3. Keep the terminal window open during play. If your browser does not open
+   or lacks WebGPU, open [the local player](http://127.0.0.1:8622/) in Chrome.
+4. Keep using the same address, browser and profile to access your saves.
+   Save in the game before closing the tab. Stop the server with Ctrl+C.
+
+For a preview without opening a browser, run `python3 serve.py`.
+For a hosted release, upload only the `public/` folder to the configured HTTPS host.
 
 The visitor opens the site, chooses their uncompressed **NCAA Football 11 (USA),
 SLUS_219.32 ISO**, and presses **Play**. No BIOS, extracted executable, memory-card

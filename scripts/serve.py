@@ -48,7 +48,7 @@ ROOMS_CHANGED = threading.Condition()
 ROOM_PATH = re.compile(r'^/room(?:/([A-Z2-9]{6})/([a-z0-9]{1,16}))?$')
 ROOM_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 ROOM_IDLE = 3600
-TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream'}
+TYPES = {'.png': 'image/png', '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.data': 'application/octet-stream'}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):

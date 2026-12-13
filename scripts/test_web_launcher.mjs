@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
-const shell=fs.readFileSync(new URL('../web/shell.html',import.meta.url),'utf8');
+const shell=fs.readFileSync(process.env.NCAA_PLAYER_HTML || new URL('../web/shell.html',import.meta.url),'utf8');
 const elements=new Map();
 const element=id=>{if(!elements.has(id))elements.set(id,{textContent:'',dataset:{},files:[],value:'',disabled:false,hidden:true,classList:{add(){},remove(){},toggle(){}},listeners:new Map(),addEventListener(type,fn){const list=this.listeners.get(type)||[];list.push(fn);this.listeners.set(type,list);},click(){},focus(){}});return elements.get(id);};
 let fetchImpl=()=>{throw Error('Unexpected network read')}, allowReload=false;
@@ -483,7 +483,7 @@ assert.equal(element('start').disabled,true,'selecting another disc cannot reviv
  const resized=[];
  const player={buildInfo:{isoBoot:true},running:true,_ps2web_resize:(width,height)=>resized.push([width,height])};
  const outputHeightSelect={value:'720'};
- const sizing=vm.createContext({canvas,menu:{hidden:true},guestRoom:null,window:{devicePixelRatio:2},Module:player,outputHeightSelect});
+ const sizing=vm.createContext({seasonEdition:false,canvas,menu:{hidden:true},guestRoom:null,window:{devicePixelRatio:2},Module:player,outputHeightSelect});
  vm.runInContext(shell.slice(start,end)+'\nfitCanvas();fitCanvas();',sizing);
  assert.deepEqual(resized,[[1280,720]],'Retina does not multiply the NCAA output surface');
  Object.assign(canvas,{clientWidth:640,clientHeight:360});
@@ -502,5 +502,29 @@ assert.equal(element('start').disabled,true,'selecting another disc cannot reviv
  delete player.buildInfo;
  vm.runInContext('fitCanvas()',sizing);
  assert.deepEqual(resized.at(-1),[1920,1440],'other games retain their existing high DPI output');
+ // The season edition uses the selected output in every window, even at 1x DPR.
+ sizing.seasonEdition=true;
+ player.buildInfo={isoBoot:true};
+ canvas.style={};
+ resized.length=0;
+ for (const [preset,aspect,width,height] of [
+   ['720','16:9',1280,720],['480','16:9',854,480],['480','4:3',640,480],['720','4:3',960,720]
+ ]) {
+   outputHeightSelect.value=preset;
+   sizing.aspect=aspect;
+   const count=resized.length;
+   for (const [clientWidth,clientHeight,dpr] of [[390,219,1],[1366,695,1],[800,900,1.5],[2560,1080,2],[0,0,1]]) {
+     Object.assign(canvas,{clientWidth,clientHeight});
+     sizing.window.devicePixelRatio=dpr;
+     vm.runInContext('fitCanvas()',sizing);
+     assert.deepEqual([canvas.width,canvas.height],[width,height]);
+     assert.equal(canvas.style.objectFit,'contain');
+   }
+   assert.equal(resized.length,count+1,'viewport changes do not reallocate the season surface');
+ }
+ sizing.guestRoom={};
+ sizing.aspect='16:9';
+ vm.runInContext('fitCanvas()',sizing);
+ assert.equal(resized.length,4,'guest frame sizes stay under the host control');
 }
 console.log('Launcher: bounded local/remote reads, ISO/game validation, failure recovery, selection races and settings reload behavior passed');

@@ -1,4 +1,5 @@
 #include "gpu.hpp"
+#include "pass_timer.hpp"
 #include "../texcoord.hpp"
 #include "../mipmap.hpp"
 #include "ps2/system.hpp"
@@ -165,20 +166,28 @@ bool g_timestamps = false;
 WGPUQuerySet g_queries = nullptr;
 WGPUBuffer g_query_resolve = nullptr, g_query_read = nullptr;
 bool g_query_pending = false, g_query_ready = false;
-std::uint64_t g_measured_ns = 0, g_measured = 0, g_total_passes = 0;
+PassTimer g_pass_timer;
 WGPUDevice g_device = nullptr;
 WGPUQueue g_queue = nullptr;
-WGPUBuffer g_vram = nullptr, g_tables = nullptr, g_params = nullptr, g_data = nullptr, g_clut = nullptr, g_scratch = nullptr, g_readback = nullptr, g_decoded = nullptr;
+WGPUBuffer g_vram = nullptr, g_tables = nullptr, g_clut = nullptr, g_scratch = nullptr, g_readback = nullptr, g_decoded = nullptr;
 std::uint32_t g_decoded_used = 0;
 bool g_rendered[512] = {};
 bool g_decode = true;
 bool g_raster_fog_modulate = false;
 std::uint32_t g_decode_min_coverage = 0;
 std::uint32_t g_decode_threads = 64;
-std::uint64_t g_params_size = 0, g_data_size = 0;
+// Rotate only the CPU-written command streams. VRAM, textures and decoded
+// state must stay shared across ordered submissions.
+struct UploadSlot {
+    WGPUBuffer params = nullptr, data = nullptr;
+    std::uint64_t params_size = 0, data_size = 0;
+    WGPUBindGroup group = nullptr;
+};
+std::array<UploadSlot, 3> g_uploads{};
+unsigned g_upload_count = 1;
 WGPUBindGroupLayout g_layout = nullptr;
 WGPUPipelineLayout g_pipeline_layout = nullptr;
-WGPUBindGroup g_group = nullptr;
+
 WGPUComputePipeline g_pipelines[kPipelines] = {};
 
 struct Command {
@@ -878,7 +887,7 @@ void plan_decodes(std::uint32_t prims) {
                 replacement = {1, 1u << tw, 1u << th, 2};
                 if (mipmapped) {
                     // Sampling lower replacement levels requires a verified base.
-                    const auto levels = std::min({3u, mipmap::maximum(w[31]) + 1u, tw + 1u, th + 1u});
+                    const auto levels = std::min({w[14] == PSMT8 ? 4u : 3u, mipmap::maximum(w[31]) + 1u, tw + 1u, th + 1u});
                     for (unsigned level = 0; level < levels; ++level) {
                         if (team_art_size(w[14], tw - level, th - level)) {
                             replacement.registry_mips |= 1u << level;
@@ -1364,10 +1373,10 @@ WGPUBuffer make_buffer(std::uint64_t size, WGPUBufferUsage usage) {
     return wgpuDeviceCreateBuffer(g_device, &d);
 }
 
-void rebuild_group() {
-    if (g_group) wgpuBindGroupRelease(g_group);
+void rebuild_group(UploadSlot &slot) {
+    if (slot.group) wgpuBindGroupRelease(slot.group);
     WGPUBindGroupEntry e[8] = {};
-    WGPUBuffer buffers[8] = {g_vram, g_tables, g_params, g_data, g_clut, g_scratch, g_cache, g_decoded};
+    WGPUBuffer buffers[8] = {g_vram, g_tables, slot.params, slot.data, g_clut, g_scratch, g_cache, g_decoded};
     for (int i = 0; i < 8; ++i) {
         e[i] = WGPU_BIND_GROUP_ENTRY_INIT;
         e[i].binding = static_cast<std::uint32_t>(i);
@@ -1378,26 +1387,28 @@ void rebuild_group() {
     d.layout = g_layout;
     d.entryCount = 8;
     d.entries = e;
-    g_group = wgpuDeviceCreateBindGroup(g_device, &d);
+    slot.group = wgpuDeviceCreateBindGroup(g_device, &d);
 }
 
-void ensure_capacity() {
+UploadSlot &ensure_capacity() {
+    auto &slot = g_uploads[(g_serial - 1) % g_upload_count];
     bool changed = false;
     const std::uint64_t data_bytes = std::max<std::uint64_t>(g_arena.size() * 4, 16);
-    if (data_bytes > g_data_size) {
-        if (g_data) wgpuBufferRelease(g_data);
-        g_data_size = std::max<std::uint64_t>(g_data_size * 2, (data_bytes + (4u << 20) - 1) & ~((4ull << 20) - 1));
-        g_data = make_buffer(g_data_size, WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
+    if (data_bytes > slot.data_size) {
+        if (slot.data) wgpuBufferRelease(slot.data);
+        slot.data_size = std::max<std::uint64_t>(slot.data_size * 2, (data_bytes + (4u << 20) - 1) & ~((4ull << 20) - 1));
+        slot.data = make_buffer(slot.data_size, WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst);
         changed = true;
     }
     const std::uint64_t param_bytes = std::max<std::uint64_t>(g_param_records.size(), 1) * kParamStride;
-    if (param_bytes > g_params_size) {
-        if (g_params) wgpuBufferRelease(g_params);
-        g_params_size = std::max<std::uint64_t>(g_params_size * 2, std::max<std::uint64_t>(param_bytes, 64 * 1024));
-        g_params = make_buffer(g_params_size, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst);
+    if (param_bytes > slot.params_size) {
+        if (slot.params) wgpuBufferRelease(slot.params);
+        slot.params_size = std::max<std::uint64_t>(slot.params_size * 2, std::max<std::uint64_t>(param_bytes, 64 * 1024));
+        slot.params = make_buffer(slot.params_size, WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst);
         changed = true;
     }
-    if (changed || !g_group) rebuild_group();
+    if (changed || !slot.group) rebuild_group(slot);
+    return slot;
 }
 
 void profile_submit() {
@@ -1410,9 +1421,9 @@ void profile_submit() {
         g_profile_resolve = make_buffer(kMax * 16, WGPUBufferUsage_QueryResolve | WGPUBufferUsage_CopySrc);
         g_profile_read = make_buffer(kMax * 16, WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst);
     }
-    ensure_capacity();
-    wgpuQueueWriteBuffer(g_queue, g_data, 0, g_arena.data(), g_arena.size() * 4);
-    wgpuQueueWriteBuffer(g_queue, g_params, 0, g_param_records.data(), g_param_records.size() * kParamStride);
+    const auto &slot = ensure_capacity();
+    wgpuQueueWriteBuffer(g_queue, slot.data, 0, g_arena.data(), g_arena.size() * 4);
+    wgpuQueueWriteBuffer(g_queue, slot.params, 0, g_param_records.data(), g_param_records.size() * kParamStride);
     WGPUCommandEncoder enc = wgpuDeviceCreateCommandEncoder(g_device, nullptr);
     const std::uint32_t n = static_cast<std::uint32_t>(std::min<std::size_t>(g_commands.size(), kMax));
     for (std::uint32_t i = 0; i < g_commands.size(); ++i) {
@@ -1426,7 +1437,7 @@ void profile_submit() {
         WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cd);
         wgpuComputePassEncoderSetPipeline(pass, g_pipelines[c.pipeline]);
         const std::uint32_t offset = c.param * kParamStride;
-        wgpuComputePassEncoderSetBindGroup(pass, 0, g_group, 1, &offset);
+        wgpuComputePassEncoderSetBindGroup(pass, 0, slot.group, 1, &offset);
         wgpuComputePassEncoderDispatchWorkgroups(pass, c.x, c.y, 1);
         wgpuComputePassEncoderEnd(pass);
         wgpuComputePassEncoderRelease(pass);
@@ -1469,26 +1480,26 @@ void profile_submit() {
     g_clut_loads = 0;
 }
 
+bool profiling_commands() {
+    return g_profile_out && g_timestamps && !g_commands.empty() &&
+           frame_count() >= g_profile_from && frame_count() < g_profile_to;
+}
+
 void submit(WGPUTextureView present_view, WGPURenderPipeline present_pipeline) {
     if (g_commands.empty() && !present_view) return;
-    if (g_profile_out && g_timestamps && frame_count() >= g_profile_from && frame_count() < g_profile_to) {
+    if (!present_view && profiling_commands()) {
         profile_submit();
-        // A frame may submit all its compute work together with presentation.
-        // Profile that work too, then retain the normal surface blit below.
-        if (!present_view) return;
+        return;
     }
-    ensure_capacity();
-    wgpuQueueWriteBuffer(g_queue, g_data, 0, g_arena.data(), g_arena.size() * 4);
-    wgpuQueueWriteBuffer(g_queue, g_params, 0, g_param_records.data(), g_param_records.size() * kParamStride);
+    const auto &slot = ensure_capacity();
+    wgpuQueueWriteBuffer(g_queue, slot.data, 0, g_arena.data(), g_arena.size() * 4);
+    wgpuQueueWriteBuffer(g_queue, slot.params, 0, g_param_records.data(), g_param_records.size() * kParamStride);
     if (g_query_ready) {
         const void *mapped = wgpuBufferGetConstMappedRange(g_query_read, 0, 16);
         if (mapped) {
             std::uint64_t t[2];
             std::memcpy(t, mapped, sizeof t);
-            if (t[1] > t[0]) {
-                g_measured_ns += t[1] - t[0];
-                ++g_measured;
-            }
+            g_pass_timer.resolve(t[0], t[1]);
         }
         wgpuBufferUnmap(g_query_read);
         g_query_ready = g_query_pending = false;
@@ -1504,7 +1515,7 @@ void submit(WGPUTextureView present_view, WGPURenderPipeline present_pipeline) {
     WGPUComputePassEncoder pass = wgpuCommandEncoderBeginComputePass(enc, &cd);
     Pipeline current = kPipelines;
     ++g_submits;
-    ++g_total_passes;
+    g_pass_timer.submit(present_view != nullptr, measure);
     for (const Command &c : g_commands) {
         ++g_dispatches[c.pipeline];
         if (c.pipeline != current) {
@@ -1512,7 +1523,7 @@ void submit(WGPUTextureView present_view, WGPURenderPipeline present_pipeline) {
             current = c.pipeline;
         }
         const std::uint32_t offset = c.param * kParamStride;
-        wgpuComputePassEncoderSetBindGroup(pass, 0, g_group, 1, &offset);
+        wgpuComputePassEncoderSetBindGroup(pass, 0, slot.group, 1, &offset);
         wgpuComputePassEncoderDispatchWorkgroups(pass, c.x, c.y, 1);
     }
     wgpuComputePassEncoderEnd(pass);
@@ -1840,7 +1851,7 @@ bool init(Mode m) {
             if (std::fread(magic, 1, 8, file) == 8 &&
                 (std::memcmp(magic, "N11MARK1", 8) == 0 || std::memcmp(magic, "N11MARK2", 8) == 0) &&
                 std::fread(&groups, 4, 1, file) == 1 && groups > 0 && groups <= 7 &&
-                std::fread(header, 4, 4, file) == 4 && header[0] == 4096 && header[1] <= 4096 &&
+                std::fread(header, 4, 4, file) == 4 && header[0] == 4096 && header[1] <= 8192 &&
                 header[2] == 4 + 2 * header[0] + 6 * header[1]) {
                 const std::uint64_t words = static_cast<std::uint64_t>(header[2]) + header[3];
                 if (words <= (128u << 18) && (tables.size() + words + 2) * 4 <= supported.maxStorageBufferBindingSize) {
@@ -2120,6 +2131,8 @@ bool init(Mode m) {
         if (!g_pipelines[i]) return false;
     }
     wgpuShaderModuleRelease(module);
+    if (const auto *ring = std::getenv("PS2_UPLOAD_RING"))
+        g_upload_count = static_cast<unsigned>(std::clamp(std::atoi(ring), 1, 3));
     ensure_capacity();
     g_mode = m;
     return true;
@@ -2658,6 +2671,9 @@ bool has_surface() { return g_surface != nullptr; }
 
 static bool paint_surface(std::uint32_t width, std::uint32_t height, std::uint32_t current,
                           std::uint32_t previous, bool blend) {
+    // Mapping timestamp results yields to the browser, which expires the
+    // current canvas texture. Finish the readback before acquiring it.
+    if (profiling_commands()) profile_submit();
     const float sw = static_cast<float>(g_surface_width), sh = static_cast<float>(g_surface_height);
     const float aspect = ps2::widescreen() ? 16.0f / 9.0f : 4.0f / 3.0f;
     const float vw = std::min(sw, sh * aspect), vh = vw / aspect;
@@ -2705,8 +2721,7 @@ bool redraw_surface() {
 }
 
 double busy_ms() {
-    if (!g_measured) return 0.0;
-    return static_cast<double>(g_measured_ns) / static_cast<double>(g_measured) * static_cast<double>(g_total_passes) / 1e6;
+    return g_pass_timer.milliseconds();
 }
 
 struct Copy {

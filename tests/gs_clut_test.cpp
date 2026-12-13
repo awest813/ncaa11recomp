@@ -192,6 +192,32 @@ int main(int argc, char **argv) {
             return 1;
         }
         cases += static_cast<unsigned>(expected.size());
+
+        // Put a CSM1 palette at the last VRAM block. The eight-bit load
+        // wraps through address zero. Four-bit loads use the low four CSA
+        // bits, and neither path may overwrite the upper 256 entries.
+        constexpr unsigned last_block = 0x3FFF;
+        for (unsigned i = 0; i < 256; ++i)
+            write_pixel(PSMCT32, last_block, 1, i % 16, i / 16, 0xABCD0000u | i);
+        std::memcpy(vram.data(), memory(), kMemorySize);
+        gpu::write_state(vram, 1, initial_clut);
+        expected = initial_clut;
+        for (unsigned bank = 0; bank < 16; ++bank) {
+            gpu::load_clut(tex0(PSMT8, last_block, PSMCT32, 0, bank), 0);
+            for (unsigned i = bank * 16; i < 256; ++i) {
+                const unsigned j = (i & ~24u) | ((i & 8u) << 1) | ((i & 16u) >> 1);
+                expected[i] = 0xABCD0000u | j;
+            }
+            gpu::load_clut(tex0(PSMT4, last_block, PSMCT32, 0, bank + 16), 0);
+            for (unsigned i = 0; i < 16; ++i)
+                expected[bank * 16 + i] = 0xABCD0000u | ((i / 8) * 16 + i % 8);
+            gpu::read_state(vram, scale, actual);
+            if (actual != expected) {
+                std::fprintf(stderr, "GPU CSM1 wrap or lane mismatch at bank %u\n", bank);
+                return 1;
+            }
+            cases += static_cast<unsigned>(expected.size());
+        }
     }
 #endif
     std::printf("%u %s CLUT bank and format samples passed\n", cases, use_gpu ? "GPU" : "CPU");

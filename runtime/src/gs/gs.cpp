@@ -1259,12 +1259,12 @@ void flush_and_wait() {
 
 void start_thread() { queue::render().start(32u << 20); }
 
-void post_present() {
+void post_present(unsigned max_pending) {
     const DisplayRegs regs = display_regs();
     const auto field = frame_count();
     queue::post(queue::kPresent, static_cast<std::uint32_t>(field), static_cast<std::uint32_t>(field >> 32), &regs, sizeof regs);
     ++g_posted_presents;
-    for (std::uint32_t done = g_presented.load(); g_posted_presents - done > 2; done = g_presented.load()) queue::wait(g_presented, done);
+    for (std::uint32_t done = g_presented.load(); g_posted_presents - done > std::clamp(max_pending, 1u, 14u); done = g_presented.load()) queue::wait(g_presented, done);
 }
 
 Rendered render_pending(const std::function<void(const DisplayRegs &)> &on_present, double budget_ms,

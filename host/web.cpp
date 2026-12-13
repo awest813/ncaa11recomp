@@ -1,4 +1,6 @@
 #include "ps2/disc.hpp"
+#include "ps2/memory.hpp"
+#include "ncaa_rollover.hpp"
 #include "ps2/hd_ui.hpp"
 #include "ps2/state_request.hpp"
 #include "ps2/system.hpp"
@@ -23,10 +25,30 @@
 void register_generated_code();
 void register_generated_vu();
 
-EM_JS_DEPS(ps2web, "$stringToNewUTF8,$UTF8ToString");
+EM_JS_DEPS(ps2web, "$stringToNewUTF8,$UTF8ToString,$PThread");
 
 EM_JS(double, ps2web_trace_time, (), {
     return performance.timeOrigin + performance.now();
+});
+
+// The VU worker has already been taken from the pool. Only the remaining
+// emulation worker needs the File. Missing support leaves the async path intact.
+EM_JS(void, ps2web_share_disc, (), {
+    if (!Module.discFile) return;
+    const direct = Module.ENV.PS2_LOCAL_DISC !== '0';
+    const blocks = Module.discBlocks;
+    if (!direct && !(blocks && blocks.size)) return;
+    try {
+        for (const worker of PThread.unusedWorkers)
+            worker.postMessage({cmd:'ps2web-local-disc', file:direct ? Module.discFile : null,
+                                blocks:direct ? null : blocks});
+    } catch (error) {
+        console.warn('Direct disc reads unavailable', error);
+    }
+});
+
+EM_JS(int, ps2web_local_read, (double offset, int size, std::uint8_t *out), {
+    return Module.readLocalDisc && Module.readLocalDisc(offset, size, HEAPU8.subarray(out, out + size)) ? 1 : 0;
 });
 
 EM_JS(void, ps2web_fetch, (const char *url, double offset, int size, void *out, std::atomic<std::uint32_t> *state), {
@@ -100,19 +122,26 @@ EM_JS(void, ps2web_frame_done, (double field), {
     if (!Module.shownChannel) {
         Module.shownChannel = new MessageChannel();
         Module.shownWaiters = [];
-        Module.shownChannel.port1.onmessage = () => {
+        Module.shownSerial = 0;
+        Module.shownChannel.port1.onmessage = event => {
+            // An audio catch-up submission can overtake the previous
+            // acknowledgement. Never release a newer field's wait.
+            if (event.data !== Module.shownSerial) return;
             Module.shownPending = false;
             const waiters = Module.shownWaiters;
             Module.shownWaiters = [];
             for (const resolve of waiters) resolve();
         };
     }
+    // Field numbers can repeat after restoring a quick save.
+    const serial = ++Module.shownSerial;
     Module.shownPending = true;
     Module.submittedField = field;
-    requestAnimationFrame(() => Module.shownChannel.port2.postMessage(0));
+    requestAnimationFrame(() => Module.shownChannel.port2.postMessage(serial));
     if (Module.onFrame) Module.onFrame(field);
 });
 EM_ASYNC_JS(void, ps2web_wait_shown, (), {
+    if (!Module.shownChannel && Module.bufferFirstFrame) await Module.bufferFirstFrame();
     if (Module.shownPending) await new Promise((resolve) => Module.shownWaiters.push(resolve));
 });
 EM_JS(void, ps2web_stream_frame, (const std::uint32_t *rgba, int width, int height), {
@@ -178,7 +207,9 @@ struct AudioRing {
 static_assert(offsetof(AudioRing, paused) == 16 + kAudioFrames * 4); // AudioWorklet layout
 
 AudioRing g_audio;
-std::uint32_t g_audio_target_ms = 80;
+// Read by both the emulation and render threads. Only the target changes,
+// never the sample rate or the playback cursors.
+std::atomic<std::uint32_t> g_audio_target_ms{80};
 Slot g_slots[kSlots];
 std::uint64_t g_disc_size = 0, g_use_clock = 0, g_last_chunk = ~0ull, g_run = 0;
 char *g_disc_url = nullptr;
@@ -191,7 +222,7 @@ Slot *find_slot(std::uint64_t index) {
     return nullptr;
 }
 
-Slot *want(std::uint64_t index) {
+Slot *want(std::uint64_t index, bool demand = true) {
     if (index * kChunk >= g_disc_size) return nullptr;
     if (Slot *s = find_slot(index)) return s;
     Slot *victim = nullptr;
@@ -208,6 +239,18 @@ Slot *want(std::uint64_t index) {
     victim->index = index;
     victim->size = static_cast<std::uint32_t>(std::min<std::uint64_t>(kChunk, g_disc_size - index * kChunk));
     victim->used = ++g_use_clock;
+    // Only this thread owns the chosen slot until kWanted is published.
+    // Speculative sequential reads still run asynchronously in the browser.
+    if (demand) {
+        static const bool trace = std::getenv("PS2_WEB_DISC_WAITS") != nullptr;
+        const double start = trace ? ps2web_trace_time() : 0.0;
+        if (ps2web_local_read(static_cast<double>(index * kChunk), static_cast<int>(victim->size), victim->data)) {
+            victim->state.store(kReady, std::memory_order_release);
+            if (trace) std::fprintf(stderr, "[disc-wait] %llu %.3f %.3f local\n",
+                static_cast<unsigned long long>(index * kChunk), start, ps2web_trace_time());
+            return victim;
+        }
+    }
     victim->state.store(kWanted, std::memory_order_release);
     ps2::wake_render_thread();
     return victim;
@@ -220,7 +263,7 @@ void advance(std::uint64_t index) {
 }
 
 void read_ahead(std::uint64_t index) {
-    for (std::uint64_t k = 1; k <= std::min(g_run * 2, kReadAhead); ++k) want(index + k);
+    for (std::uint64_t k = 1; k <= std::min(g_run * 2, kReadAhead); ++k) want(index + k, false);
 }
 
 void wait_disc_slot(Slot &slot, std::uint32_t state, bool waiting_for_space) {
@@ -319,14 +362,25 @@ std::atomic<bool> g_reset_frame_clock{false};
 std::atomic<double> g_emulation_idle{0.0}, g_render_idle{0.0};
 constexpr std::uint32_t kAudioPacing = 1, kAudioStalled = 2;
 
+// A quick load can enter a CPU-heavy transition before the browser has
+// compiled the hot paths. Bound the temporary presentation lead even when
+// the UI thread is busy. No extra input delay in normal play.
+std::atomic<unsigned> g_restore_fields{0};
+// Leave space for another NTSC field of sound before the next pacing check.
+constexpr unsigned kRestoreExtraMs = 110;
+static_assert((200 + kRestoreExtraMs) * 48 + 801 < kAudioFrames);
+
 void pace() {
-    ps2::post_present();
+    unsigned left = g_restore_fields.load(std::memory_order_relaxed);
+    const bool reserve = left && g_audio.active.load() == kAudioPacing &&
+        g_restore_fields.compare_exchange_strong(left, left - 1, std::memory_order_relaxed);
+    ps2::post_present(reserve ? 14 : 2);
     if (g_reset_frame_clock.exchange(false, std::memory_order_relaxed)) g_next_frame = 0.0;
     if (g_audio.paused.load()) return;
     if (g_audio.active.load() == kAudioPacing) {
         auto read = g_audio.read.load();
         double last_read = emscripten_get_now();
-        while (!g_audio.paused.load() && g_audio.active.load() == kAudioPacing && audio_queued_ms() > g_audio_target_ms) {
+        while (!g_audio.paused.load() && g_audio.active.load() == kAudioPacing && audio_queued_ms() > g_audio_target_ms.load(std::memory_order_relaxed) + (reserve ? kRestoreExtraMs : 0)) {
             usleep(1000);
             const auto next = g_audio.read.load();
             const double now = emscripten_get_now();
@@ -351,7 +405,39 @@ void pace() {
     if (g_next_frame > now) usleep(static_cast<useconds_t>((g_next_frame - now) * 1000.0));
 }
 
+std::atomic<std::uint32_t> g_rollover_schedule{0};
+
+// The season shell verifies the complete stock tables on a detached copy.
+// Keep the EE stopped until the single roster write finishes. Never run this
+// callback on the graphics or audio threads, or once per frame during play.
+bool g_season_roster = false;
+void check_stock_roster() {
+    const auto* ram = ps2::g_ram;
+    constexpr unsigned players = 0x1f8a940, depth = 0x1ff5970;
+    // Wait for the other roster banks to finish allocating. Changing names
+    // earlier alters the heap layout and leaves Play Now with an empty team.
+    if (std::memcmp(ram+0x1eb950c, "PLAY", 4) ||
+        std::memcmp(ram+0x1f2e3dc, "PLAY", 4) ||
+        std::memcmp(ram+0x1f8277c, "PLAY", 4) ||
+        ram[players+5] || std::memcmp(ram+0x1ff53bc, "PLAY", 4) ||
+        std::memcmp(ram+0x1fffeac, "DCHT", 4)) return;
+    // A partially loaded or customized roster must never enter the editor.
+    const auto matches = [ram](unsigned start, unsigned length, std::uint32_t expected) {
+        std::uint32_t hash = 2166136261u;
+        for (unsigned i=0; i<length; ++i) hash = (hash ^ ram[start+i]) * 16777619u;
+        return hash == expected;
+    };
+    if (!matches(depth, 8092*4, 0x88648599u) || !matches(players, 8160*52, 0x338fee1cu)) return;
+    MAIN_THREAD_EM_ASM({
+        Module.applyStockRoster(Module.HEAPU8.subarray($0, $0 + $1));
+    }, ps2::g_ram + players, 0x2000000 - players);
+    g_season_roster = false;
+}
+
 void on_vblank() {
+    if (g_season_roster && (ps2::frame_count() & 7u) == 0) check_stock_roster();
+    if ((ps2::frame_count() & 15u) == 0)
+        g_rollover_schedule.store(ps2::ncaa::rollover_schedule(ps2::g_ram), std::memory_order_relaxed);
     const double start = emscripten_get_now();
     pace();
     g_emulation_idle.store(g_emulation_idle.load() + emscripten_get_now() - start);
@@ -424,6 +510,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_pause(int paused) {
     ps2::set_execution_paused(paused != 0);
 }
 
+extern "C" EMSCRIPTEN_KEEPALIVE std::uint32_t ps2web_rollover_schedule() {
+    return g_rollover_schedule.load(std::memory_order_relaxed);
+}
+
 extern "C" EMSCRIPTEN_KEEPALIVE int ps2web_is_paused() { return ps2::execution_paused(); }
 
 extern "C" EMSCRIPTEN_KEEPALIVE int ps2web_quick_state(int loading) {
@@ -446,7 +536,18 @@ extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_video_options(int flags) {
 
 extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_gpu_ms() { return ps2::gpu_busy_ms(); }
 extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_frames() { return static_cast<double>(ps2::frames_run()); }
+// The optional season announcer reads the active matchup tables. The
+// launcher verifies their layout and waits for stable values before use.
+extern "C" EMSCRIPTEN_KEEPALIVE const std::uint8_t *ps2web_match_database() {
+    return ps2::g_ram + 0x1db0000;
+}
 extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_primitives() { return static_cast<double>(ps2::primitives_drawn()); }
+extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_restore_lead(int enabled) {
+    g_restore_fields.store(enabled ? 150u : 0u, std::memory_order_relaxed);
+}
+extern "C" EMSCRIPTEN_KEEPALIVE void ps2web_audio_target(std::uint32_t ms) {
+    if (ms >= 80 && ms <= 200) g_audio_target_ms.store(ms, std::memory_order_relaxed);
+}
 extern "C" EMSCRIPTEN_KEEPALIVE void *ps2web_audio_ring() { return &g_audio; }
 extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_audio_queued_ms() { return audio_queued_ms(); }
 extern "C" EMSCRIPTEN_KEEPALIVE double ps2web_vu_interpreted() { return static_cast<double>(ps2::vu1_interpreted_calls()); }
@@ -473,7 +574,8 @@ int main(int argc, char **argv) {
         const auto value = std::strtoul(buffer, &end, 10);
         if (end != buffer && *end == '\0') g_audio_target_ms = static_cast<std::uint32_t>(std::clamp<unsigned long>(value, 80, 200));
     }
-    EM_ASM({ Module.audioBufferMs = $0; }, g_audio_target_ms);
+    EM_ASM({ Module.audioBufferMs = $0; }, g_audio_target_ms.load());
+    g_season_roster = EM_ASM_INT({ return Module.applyStockRoster ? 1 : 0; });
     static Launch launch;
     for (int i = 2; i < argc; ++i) {
         const std::string a = argv[i];
@@ -561,6 +663,7 @@ int main(int argc, char **argv) {
             return 1;
         }
     }
+    ps2web_share_disc();
     pthread_t thread;
     if (pthread_create(&thread, &attr, emulate, &launch) != 0) {
         std::fprintf(stderr, "[web] cannot start the emulation thread\n");
@@ -577,6 +680,11 @@ int main(int argc, char **argv) {
     const std::function<void(const std::uint32_t *, std::uint32_t, std::uint32_t)> none;
     const std::function<void()> wait_shown = [] {
         static int since_skip = 0;
+        static double last_present = 0.0;
+        static const double catchup_limit = []() {
+            const char *budget = std::getenv("PS2_WEB_CATCHUP_MS");
+            return budget ? std::clamp(std::atof(budget), 0.0, 100.0) : 8.0;
+        }();
         static double window_start = 0.0, window_gpu = 0.0, gpu_load = 1.0;
         const double start = emscripten_get_now();
         if (start - window_start > 500.0) {
@@ -585,13 +693,18 @@ int main(int argc, char **argv) {
             window_start = start;
             window_gpu = gpu;
         }
-        const double low_audio = std::max(40.0, static_cast<double>(g_audio_target_ms) - 40.0);
-        if (++since_skip > 8 && gpu_load < 0.8 && g_audio.active.load() == kAudioPacing && audio_queued_ms() < low_audio) {
+        const double low_audio = std::max(40.0, static_cast<double>(g_audio_target_ms.load(std::memory_order_relaxed)) - 40.0);
+        // Two consecutive heavy submissions can miss the next refresh.
+        // Only borrow a refresh for audio when there is headroom for both.
+        const double elapsed = start - last_present;
+        if (++since_skip > 8 && elapsed < catchup_limit && gpu_load < 0.8 && g_audio.active.load() == kAudioPacing && audio_queued_ms() < low_audio) {
             since_skip = 0;
+            last_present = start;
             return;
         }
         ps2web_wait_shown();
-        g_render_idle.store(g_render_idle.load() + emscripten_get_now() - start);
+        last_present = emscripten_get_now();
+        g_render_idle.store(g_render_idle.load() + last_present - start);
     };
     // Opt-in wall-time accounting: yields and presentation waits are not CPU
     // work. Keep their cost separate before tuning the render budget.

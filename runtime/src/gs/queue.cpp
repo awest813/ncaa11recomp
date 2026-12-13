@@ -50,7 +50,12 @@ void futex_wake(std::atomic<std::uint32_t> &word) { syscall(SYS_futex, reinterpr
 
 #ifdef __EMSCRIPTEN__
 EM_ASYNC_JS(void, ps2_wait_async, (std::atomic<std::uint32_t> *word, std::uint32_t seen, int timeout_ms), {
-    const result = Atomics.waitAsync(HEAP32, word >> 2, seen, timeout_ms);
+    // Recheck the queue within a fraction of a refresh during active
+    // play. Keep the longer idle wait for menus, hidden tabs and pauses.
+    // Limit the extra wakeups to the quick-load and scene transition.
+    const delay = timeout_ms === 50 && Module.running && Module.shortRenderWait && !document.hidden
+        ? (Module.onRestoreAudio || Module.onSceneFrame ? 2 : 4) : timeout_ms;
+    const result = Atomics.waitAsync(HEAP32, word >> 2, seen, delay);
     if (result.async) await result.value;
 });
 #endif

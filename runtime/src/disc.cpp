@@ -1,4 +1,6 @@
 #include "ps2/disc.hpp"
+#include "ps2/memory.hpp"
+#include "ncaa_field.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -134,6 +136,7 @@ bool read(std::uint32_t sector, std::uint32_t count, void *out) {
     if (offset > g_size || want > g_size - offset) return false;
     const std::size_t got = g_reader(offset, out, want);
     if (got < want) std::memset(static_cast<std::uint8_t *>(out) + got, 0, want - got);
+    if (got == want) ncaa::bind_home_field(g_ram, sector, count);
     return got == want;
 }
 

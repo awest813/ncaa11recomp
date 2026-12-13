@@ -6,6 +6,7 @@ from collections import defaultdict
 import csv
 import gzip
 import hashlib
+import json
 from pathlib import Path
 import struct
 import sys
@@ -14,7 +15,12 @@ from PIL import Image as Raster, ImageFilter, ImageOps
 from audit_ncaa_assets import Image
 from audit_ncaa_ui_sources import rgba_image
 from build_ncaa_brand_pack import mark_payload
-from build_ncaa_event_marks import INVENTORIES as MENU_BADGE_INVENTORIES
+from build_ncaa_event_marks import INVENTORIES as MENU_BADGE_INVENTORIES, badge, SEASON_BADGES, season_badge
+from ncaa_uniform_sets import OPTIONS, photo_sets
+from ncaa_power import power_sets
+from ncaa_campus import endzone, guide_marks, fan_materials, school_art, school_kits, stadium_art
+from ncaa_blue_bloods import SCHOOLS, jerseys, midfield, penn_state_alternate, resize_material
+from ncaa_conferences import field_affiliations, field_region
 from build_ncaa_family_controller import family_texture
 from build_ncaa_field_color import FIELD_COLOR_NAMES, detail_pattern, field_color_planes, upscale_field_color
 from build_ncaa_stadium_art import (
@@ -42,6 +48,29 @@ def artwork_pixels(art,colors):
     return indexed(im.tobytes(),palette,4 if colors==16 else 8)
 
 
+def material_pixels(art, colors=256):
+    # Pillow merges alpha-zero entries during RGBA quantization. A one-unit
+    # bias preserves the color channels. Remove it before writing GS alpha.
+    image = art.copy()
+    image.putalpha(art.getchannel('A').point(lambda a: min(255, a+1)))
+    im = image.quantize(colors=colors, method=Raster.Quantize.FASTOCTREE)
+    palette = bytearray(im.getpalette('RGBA')[:4*colors])
+    palette[3::4] = bytes(128 if a == 255 else a//2 for a in palette[3::4])
+    return indexed(im.tobytes(), palette, 4 if colors == 16 else 8)
+
+
+def menu_pixels(paint, colors, budget=False):
+    """Use a smaller palette only on simple marks with small visible changes."""
+    if budget and colors == 256:
+        from PIL import ImageChops, ImageStat
+        original = paint.quantize(colors=256, method=Raster.Quantize.FASTOCTREE).convert('RGBA')
+        reduced = original.quantize(colors=16, method=Raster.Quantize.FASTOCTREE).convert('RGBA')
+        delta = ImageChops.difference(original.convert('RGBa'), reduced.convert('RGBa'))
+        if max(high for _, high in delta.getextrema()) <= 64 and sum(ImageStat.Stat(delta).mean) <= 3.2:
+            return artwork_pixels(original, 16)
+    return artwork_pixels(paint, colors)
+
+
 def unpack(packed):
     return bytes(i for b in packed for i in (b&15,b>>4))
 
@@ -66,9 +95,14 @@ def wide_field_art(texture, regions, school, menu):
         if bounds is None:
             raise ValueError(f"Empty field atlas cell in {region['mesh']}")
         x0, y0, x1, y1 = bounds
-        path = school if region['source'] == 'school' else menu[int(region['source'])]
-        with Raster.open(path) as src:
-            mark = src.convert('RGBA')
+        source = region['source']
+        if source != 'school' and not source.isdigit():
+            mark = badge(dict(kind='conference', headline=source.upper(), subhead='FOOTBALL',
+                              accent='77bcf7'), ROOT / 'assets/hd/fonts/barlowcondensed/BarlowCondensed-BoldItalic.ttf')
+        else:
+            path = school if source == 'school' else menu[int(source)]
+            with Raster.open(path) as src:
+                mark = src.convert('RGBA')
         mark = mark.crop(mark.getchannel('A').getbbox()).rotate(int(region['ccw_degrees']), expand=True)
         box = (2 * (x0 + left), 2 * (y0 + top), 2 * (x1 + left), 2 * (y1 + top))
         available = box[2] - box[0], box[3] - box[1]
@@ -161,7 +195,11 @@ def key(w,h,texture):
     return value
 
 
-def build(iso,library,output,report,conflict_report=None,family_font=None,compact=False):
+def build(iso,library,output,report,conflict_report=None,family_font=None,compact=False,field_season=2010,logos_only=False,blue_bloods=False,campus=False):
+    if campus and not blue_bloods:
+        raise ValueError('Campus art requires the 2026 featured uniforms')
+    if blue_bloods and (field_season != 2026 or not logos_only or family_font):
+        raise ValueError('Use --blue-bloods with --field-season 2026 --logos-only and no Family Play pack')
     roster=list(csv.DictReader((ROOT/'docs/hd/team-logo-roster.csv').open()))
     arts={r['mesh_code']:(ROOT/'assets/hd/custom-marks'/Path(r['source']).name
           if r['source'].startswith('custom/') else library/r['source']) for r in roster}
@@ -178,10 +216,11 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
                 else:
                     menu[slot] = ROOT / 'assets/hd/event-marks' / f'{slot}.png'
                     badge_colors[slot] = 16
+    affiliations = field_affiliations(roster) if field_season == 2026 else {}
     wide_regions = defaultdict(list)
     with (ROOT / 'docs/hd/field-wide-marks.csv').open(newline='') as inventory:
         for row in csv.DictReader(inventory):
-            wide_regions[int(row['slot'])].append(row)
+            wide_regions[int(row['slot'])].append(field_region(row, affiliations))
     native_wide = set()
     pool=bytearray()
     images={}
@@ -201,7 +240,11 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             pool.extend(bytes(-len(pool)%4))
             sizes[offset] = len(pool)//4 - offset
         return images[digest]
-    def add(w,h,src,dst,scale,group,archive_name,slot,name,plane=0):
+    variants = {}
+    kit_options = {}
+    photo_edition = campus and compact
+    photo_slots = {155,156,159,160,348,349}
+    def add(w,h,src,dst,scale,group,archive_name,slot,name,plane=0,alternate=None,control=None,options=()):
         # The shader reads colors rather than palette indices. Treat exact
         # colors in a different palette order as the same source.
         colors = source_colors(src)
@@ -213,6 +256,17 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             replacement = replacements[layout]
         else:
             replacement = intern(dst)
+        if control:
+            choices = [intern(tiled_art(material_pixels(art), *art.size)) for art in options]
+            if kit_options.setdefault(ident, (control, choices)) != (control, choices):
+                raise ValueError(f'Incompatible variants for {name}')
+        if alternate is not None:
+            # The two-color striped pants fit a 4-bit palette. Keep the
+            # chest embroidery and standard kit at full palette depth.
+            alt = material_pixels(alternate, 16 if name.endswith(' HIPTHIGH') else 256)
+            if compact:
+                alt = tiled_art(alt, *alternate.size)
+            variants[ident] = intern(alt)
         alpha_range = (min(colors[3]), max(colors[3]))
         registrations.setdefault(ident, set()).add(
             (archive_name, slot, name, plane, *alpha_range))
@@ -233,12 +287,19 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
     with disc.file, report.open('w') as audit:
         log=csv.writer(audit)
         log.writerow(['archive','slot','asset','planes'])
+        if campus:
+            arts.update(school_art(disc, roster, output.parent / 'school-marks'))
+            guide_marks(roster, arts, output.parent / 'school-guide.png')
+            menu.update({int(r['menu_slot']):arts[r['mesh_code']] for r in roster})
+        featured = {int(r['menu_slot']) for r in roster if r['mesh_code'] in SCHOOLS}
         _,span,records=archive(disc,'DATA/UIS_TMLO.DAT')
         for slot,art in sorted(menu.items()):
             r=records[slot]
             data=decode_method5(span.read(r['offset'],r['bytes']),r['decoded_bytes'])
             w,h,_,packed,palette=decode_one_4bit(data)
-            if slot in badge_colors:
+            if blue_bloods and slot in SEASON_BADGES:
+                paint = season_badge(slot)
+            elif slot in badge_colors:
                 # The badge already uses the full logo allocation.
                 # Keep a consistent headline size across the menu list.
                 with Raster.open(art) as badge:
@@ -247,8 +308,61 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
                     raise ValueError(f'Unexpected menu badge dimensions for slot {slot}')
             else:
                 _,_,paint=mark_payload(data,art)
-            add(w,h,source4(packed,palette),artwork_pixels(paint,badge_colors.get(slot,256)),4,1,'UIS_TMLO',slot,art.name)
-            log.writerow(['UIS_TMLO',slot,art.name,1])
+            scale = 2 if campus and slot not in featured else 4
+            if scale == 2:
+                paint = paint.resize((w*scale, h*scale), Raster.Resampling.LANCZOS)
+            add(w,h,source4(packed,palette),menu_pixels(paint,badge_colors.get(slot,256),blue_bloods and not compact),scale,1,'UIS_TMLO',slot,art.name)
+            label = ' '.join(SEASON_BADGES[slot][:2]) if blue_bloods and slot in SEASON_BADGES else art.name
+            log.writerow(['UIS_TMLO',slot,label,1])
+        if blue_bloods:
+            for slot, label, level, rgba, paint in jerseys(disc, roster, affiliations, menu, arts):
+                if photo_edition and slot in photo_slots:
+                    continue
+                side = 256 >> level
+                alternate = None
+                if campus and label == 'Penn State Home':
+                    if not level:
+                        alt_shirt = penn_state_alternate(paint, False)
+                    alternate = resize_material(alt_shirt, paint.size)
+                add(side, side, exact_indexed_source(rgba), material_pixels(paint),
+                    1 if level else 2, 4, 'UNIFORM', slot, label, level, alternate)
+                if not level:
+                    log.writerow(['UNIFORM', slot, label, 4])
+        if campus:
+            if photo_edition:
+                for slot, label, level, image, paint in power_sets(disc, roster, affiliations, menu, arts):
+                    legs = label.endswith(' HIPTHIGH')
+                    add(*image.size, exact_indexed_source(image.tobytes()),
+                        material_pixels(paint, 16 if legs else 256), 1, 4, 'UNIFORM', slot, label, level)
+                    if not level:
+                        log.writerow(['UNIFORM', slot, label, 4])
+                for slot, label, level, image, paints, control in photo_sets(disc, roster, arts):
+                    paint = paints[0]
+                    add(*image.size, exact_indexed_source(image.tobytes()), material_pixels(paint),
+                        paint.width // image.width, 4, 'UNIFORM', slot, label, level,
+                        control=control, options=paints[1:])
+                    if not level:
+                        log.writerow(['UNIFORM', slot, label, 4])
+            for slot, label, level, image, paint in school_kits(disc, roster, affiliations, menu, arts):
+                if photo_edition and slot in photo_slots | {210,211,233,234}:
+                    continue
+                alternate = None
+                if label == 'Penn State Home HIPTHIGH':
+                    if not level:
+                        alt_pants = penn_state_alternate(paint, True)
+                    alternate = resize_material(alt_pants, paint.size)
+                add(*image.size, exact_indexed_source(image.tobytes()), material_pixels(paint),
+                    paint.width // image.width, 4, 'UNIFORM', slot, label, level, alternate)
+                if not level:
+                    log.writerow(['UNIFORM', slot, label, 4])
+            for slot, level, image, paint in fan_materials(disc):
+                add(*image.size, exact_indexed_source(image.tobytes()), material_pixels(paint),
+                    2, 2, 'FANDATA', slot, 'Fan', level)
+                log.writerow(['FANDATA', slot, 'Fan', 1])
+            for slot, label, ti, image, paint, mode in stadium_art(disc, arts):
+                add(*image.size, exact_indexed_source(image.tobytes()), artwork_pixels(paint, 256),
+                    2, 2, 'STADIUMS', slot, label, ti)
+                log.writerow(['STADIUMS', slot, label, 1])
         _,span,records=archive(disc,'DATA/FLDDATA.DAT')
         color_patterns = {turf: detail_pattern(turf) for turf in (False, True)}
         field_colors = {}
@@ -259,7 +373,18 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             head=decode_method5(old,size,prefix=min(36,size)) if r['compression']==5 else old
             if head[:4]!=b'SMF\0':continue
             name=head[8:36].split(b'\0')[0].decode('ascii')
+            if campus and name.startswith('ez') and name[2:8] in SCHOOLS:
+                data = decode_method5(old, size) if r['compression'] == 5 else old
+                textures = list(field_logo_planes(data))
+                paint = endzone(textures, name[2:8])
+                for level, (w,h,pal,pixels) in enumerate(textures):
+                    out = paint.resize((w,h), Raster.Resampling.LANCZOS)
+                    add(w,h,source4(pixels,pal),artwork_pixels(out,16),1,2,'FLDDATA',r['index'],name,level)
+                log.writerow(['FLDDATA', r['index'], name, len(textures)])
+                continue
             if name in FIELD_COLOR_NAMES:
+                if logos_only:
+                    continue
                 data = decode_method5(old, size) if r['compression'] == 5 else old
                 pattern = color_patterns[name == 'fieldcolor_turf.smf']
                 for level, (side, palette, packed) in enumerate(field_color_planes(data)):
@@ -276,6 +401,7 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
             textures = list(field_logo_planes(data))
             if not textures:
                 continue
+            factor = 1 if campus and code not in SCHOOLS else 2
             if name.startswith('lg'):
                 regions = wide_regions[r['index']]
                 if not regions or any(row['mesh'] != name for row in regions):
@@ -292,32 +418,37 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
                         colors = source_colors(src)
                         native_wide.add((w, h, hashlib.sha256(b''.join(colors)).digest()))
                     else:
-                        level = paint.resize((2*w, 2*h), Raster.Resampling.LANCZOS)
-                        add(w, h, src, artwork_pixels(level, 256 if mixed else 16), 2, 2, 'FLDDATA', r['index'], name, plane)
+                        level = paint.resize((factor*w, factor*h), Raster.Resampling.LANCZOS)
+                        add(w, h, src, artwork_pixels(level, 256 if mixed else 16), factor, 2, 'FLDDATA', r['index'], name, plane)
                 log.writerow(['FLDDATA', r['index'], name, len(textures) if paint is not None else 0])
                 continue
             for plane, (w, h, pal, pixels) in enumerate(textures):
-                dstkey=(code,w,h)
+                modern = blue_bloods and code in SCHOOLS and name.startswith('mf')
+                dstkey=(code,w,h,modern)
+                if modern and dstkey not in seen:
+                    paint = midfield(arts[code], code).resize((2*w,2*h), Raster.Resampling.LANCZOS)
+                    seen[dstkey] = artwork_pixels(paint, 16)
                 if dstkey not in seen:
                     with Raster.open(arts[code]) as f: im=f.convert('RGBA')
                     im=im.crop(im.getchannel('A').getbbox())
                     im.thumbnail((504,504),Raster.Resampling.LANCZOS)
                     box=Raster.new('RGBA',(512,512))
                     box.paste(im,((512-im.width)//2,(512-im.height)//2))
-                    seen[dstkey]=artwork_pixels(box.resize((2*w,2*h),Raster.Resampling.LANCZOS),16)
-                add(w,h,source4(pixels,pal),seen[dstkey],2,2,'FLDDATA',r['index'],name,plane)
+                    seen[dstkey]=artwork_pixels(box.resize((factor*w,factor*h),Raster.Resampling.LANCZOS),16)
+                add(w,h,source4(pixels,pal),seen[dstkey],factor,2,'FLDDATA',r['index'],name,plane)
             log.writerow(['FLDDATA',r['index'],name,len(textures)])
         _,span,records=archive(disc,'DATA/STADIUMS.DAT')
-        slot, texture, _, _ = SHARED_RIBBED_SURFACE
-        record = records[slot]
-        data = span.read(record['offset'], record['bytes'])
-        if record['compression'] == 5:
-            data = decode_method5(data, record['decoded_bytes'])
-        indices, palette, paint = shared_ribbed_surface(data)
-        label = 'Shared ribbed stadium surface'
-        add(32, 32, source4(indices, palette), artwork_pixels(paint, 16), 4, 2,
-            'STADIUMS', slot, label, texture)
-        log.writerow(['STADIUMS',slot,label,1])
+        if not logos_only:
+            slot, texture, _, _ = SHARED_RIBBED_SURFACE
+            record = records[slot]
+            data = span.read(record['offset'], record['bytes'])
+            if record['compression'] == 5:
+                data = decode_method5(data, record['decoded_bytes'])
+            indices, palette, paint = shared_ribbed_surface(data)
+            label = 'Shared ribbed stadium surface'
+            add(32, 32, source4(indices, palette), artwork_pixels(paint, 16), 4, 2,
+                'STADIUMS', slot, label, texture)
+            log.writerow(['STADIUMS',slot,label,1])
         for team,slot in [('LSUXXX',708),('OREGON',1092)]:
             r=records[slot]
             data=decode_method5(span.read(r['offset'],r['bytes']),r['decoded_bytes'])
@@ -379,6 +510,15 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
     # replaced encodings left by palette-order aliases.
     referenced = {offset for bucket in buckets.values()
                   for _, _, src, dst, _, _ in bucket for offset in (src, dst)}
+    # Keep alternate artwork in the same pool. Only change the eight
+    # selected descriptors when the player explicitly chooses it.
+    referenced.update(variants.values())
+    redirects = {matches[key]: value for key, value in variants.items()}
+    controls = {key: dict(labels=labels, rows=[]) for key, labels in OPTIONS.items()}
+    selections = {matches[key]: value for key, value in kit_options.items()}
+    for _, choices in selections.values():
+        referenced.update(choices)
+    switches = []
     offsets = {}
     cursor = 0
     for offset in sorted(referenced):
@@ -394,11 +534,31 @@ def build(iso,library,output,report,conflict_report=None,family_font=None,compac
         n=len(buckets[i]);words.extend((cursor,n));cursor+=6*n
     for i in range(BUCKETS):
         for digest,dim,src,dst,scale,group in buckets[i]:
+            selection = selections.get((digest, dst, scale, group, src))
+            if selection:
+                control, choices = selection
+                controls[control]['rows'].append([len(words)+3, pool_base+offsets[dst],
+                                                  *(pool_base+offsets[x] for x in choices)])
+            replacement = redirects.get((digest, dst, scale, group, src))
+            if replacement is not None:
+                switches.append([len(words)+3, pool_base+offsets[dst], pool_base+offsets[replacement]])
             words.extend((digest,dim,pool_base+offsets[src],pool_base+offsets[dst],scale,group))
     if sys.byteorder!='little':words.byteswap()
+    # Bucket chains support multiple exact matches. Keep the shader hash
+    # width fixed and bound the descriptor scan separately in the loader.
+    if count > 2 * BUCKETS:
+        raise ValueError(f'Team art exceeds descriptor limit at {count} keys')
+    if len(pool) + len(words)*4 + 12 > 128*1024*1024:
+        raise ValueError(f'Team art exceeds browser limit at {len(pool)/1048576:.2f} MiB')
     with gzip.GzipFile(str(output),'wb',compresslevel=6,mtime=0) as out:
         version = b'N11MARK2' if compact else b'N11MARK1'
-        out.write(version+struct.pack('<I',7 if family_font else 3));out.write(words.tobytes());out.write(pool)
+        out.write(version+struct.pack('<I',7 if family_font or blue_bloods else 3));out.write(words.tobytes());out.write(pool)
+    if campus:
+        if len(switches) != 8:
+            raise ValueError('Missing Penn State alternate texture levels')
+        output.with_name('penn-state.json').write_text(json.dumps({
+            'sha256': hashlib.sha256(output.read_bytes()).hexdigest(), 'switches': switches,
+            'controls': controls if photo_edition else {}}))
     print(f'{count} verified texture keys, {len(conflicts - invisible)} ambiguous and '
           f'{len(invisible)} invisible source keys omitted, {(len(pool)+len(words)*4)/1048576:.1f} MiB of GPU tables')
 
@@ -408,5 +568,11 @@ if __name__=='__main__':
     for name in ('iso','library','output','report'):parser.add_argument(name,type=Path)
     parser.add_argument('--conflict-report', type=Path)
     parser.add_argument('--family-font', type=Path, help='Open-licensed TTF for the Xbox Family Play diagram')
+    parser.add_argument('--campus', action='store_true', help='Include FCS kits, helmets, stadium and fan materials')
+    parser.add_argument('--blue-bloods', action='store_true', help='2026 jerseys and midfield marks for featured schools')
+    parser.add_argument('--logos-only', action='store_true',
+                        help='Keep stock turf and stadium surface textures alongside the replacement marks')
+    parser.add_argument('--field-season', type=int, choices=(2010, 2026), default=2010,
+                        help='Football affiliations for mapped field badges only (default 2010)')
     parser.add_argument('--compact', action='store_true', help='Use the experimental tiled replacement layout')
     build(**vars(parser.parse_args()))

@@ -121,6 +121,12 @@ International Bowl replacement was verified against the packed texture.
 Rebuild those PNGs with `python3 scripts/build_ncaa_event_marks.py
 assets/hd/fonts/barlowcondensed/BarlowCondensed-BoldItalic.ttf` before building
 the registry.
+For the 2026 edition, the registry builder renders 32 original bowl badges,
+a national championship badge and the American conference badge from
+`SEASON_EVENTS` and `SEASON_BADGES`. These replace the matching historical
+menu marks only for `--blue-bloods`. The International Bowl is outside the
+Dynasty schedule and retains its existing badge. Verify the campus edition
+with `check_ncaa_menu_registry.py` using both `--blue-bloods` and `--campus`.
 The custom badges use 16-color display textures to keep the full pack
 within the WebGPU storage budget. The EA Sports Classic badge and the
 unidentified near-blank slot 332 retain their original art.
@@ -216,3 +222,283 @@ the combined HD capture than to the stock capture on the pixels that
 distinguished the controls. Chrome made no request for the legacy file
 in the indexed-only run. Hofstra and Northeastern were verified in the
 pack and were absent from the current-team carousel.
+
+## Original presentation with 2026 field marks
+
+Use the existing ISO-only web build with the updated shell. The first command
+leaves the grass, turf and shared stadium surface alone. The second defaults
+to original uniforms, chalkboard, menu text and PlayStation prompts. The two
+art settings have separate preferences from the full HD edition. The default
+field season remains 2010 if you omit the season option.
+
+```sh
+mkdir -p build/logos-2026
+python3 scripts/build_ncaa_logo_registry.py games/ncaa11/disc.iso assets/hd/logo-library \
+  build/logos-2026/team-art.n11gz build/logos-2026/coverage.csv \
+  --conflict-report build/logos-2026/exclusions.csv --field-season 2026 --logos-only
+python3 scripts/package_web.py --build build/web-ncaa11 --out build/launcher-2026 \
+  --team-art build/logos-2026/team-art.n11gz --logos-only
+python3 scripts/check_ncaa_field_registry.py games/ncaa11/disc.iso assets/hd/logo-library \
+  build/logos-2026/team-art.n11gz build/logos-2026/exclusions.csv \
+  build/logos-2026/fields.csv --field-season 2026
+```
+
+The [2026 football directory](https://fbschedules.com/college-football-team-schedules/)
+and the [Pac-12](https://pac-12.com/news/2026/2/9/general-the-new-pac-12-announces-its-2026-football-schedule.aspx)
+and [Mountain West](https://themw.com/news/2026/6/4/mw-announces-2026-football-schedule.aspx)
+schedules inform the assignments in `scripts/ncaa_conferences.py`. Original
+school IDs cover 129 of 138 FBS teams, including ten schools listed as FCS
+in the game. Idaho moves to the Big Sky in the map. Nine names have no game
+slot. The [football realignment summary](https://fbschedules.com/college-football-realignment-conference-changes-for-2026-take-effect-today/)
+and [FCS changes](https://theanalyst.com/articles/fcs-conference-realignment-changes-2026-football-season)
+inform the 67 FCS entries with disc slots. Two discontinued programs are
+listed separately.
+
+Of 42 changed conference cells, 33 have unique replacements. Bethune-Cookman, Cincinnati,
+Connecticut, Louisville, Maryland, Northern Illinois, Syracuse, Texas State
+and West Virginia share source textures with schools needing different
+marks. Those textures keep their original pixels across all affected
+schools. The menu conference categories, dynasty membership, schedules,
+standings and save data remain on the original rules.
+
+For the private Oregon at LSU replay, serve the two motion checkpoints
+(`motion-possession.state` and `motion-return-card.ps2`) beside a test copy
+of the player. Run the browser probe with an isolated Chromium profile.
+
+```sh
+PLAYABILITY_PCM_DIGEST=1 node scripts/probe_web_chalkboard.mjs \
+  http://127.0.0.1:8799/ games/ncaa11/disc.iso build/logo-check 9398 stock-drive logos-drive
+python3 scripts/check_ncaa_display_probe.py build/logo-check --logo-drive
+```
+
+The comparison checks the final emulated CPU cycle count, generated stereo
+audio and pixel changes outside the midfield and banner areas at field
+10740. The cadence report separately records playback gaps. A passing replay
+comparison cannot certify console accuracy or gap-free live playback.
+
+### 2026 featured jerseys and fields
+
+Use the supplied disc and local logo library to build this optional edition.
+The jersey toggle uses artwork group 4, so this edition excludes alternate
+controller prompt packs. Keep checkpoints and memory cards outside public/.
+
+```sh
+d=build/season26
+mkdir -p "$d"
+python3 scripts/build_ncaa_logo_registry.py games/ncaa11/disc.iso assets/hd/logo-library \
+  "$d/team-art.n11gz" "$d/coverage.csv" --field-season 2026 --logos-only --blue-bloods --campus \
+  --conflict-report "$d/conflicts.csv"
+python3 scripts/check_ncaa_field_registry.py games/ncaa11/disc.iso assets/hd/logo-library \
+  "$d/team-art.n11gz" "$d/conflicts.csv" "$d/fields.csv" --field-season 2026 --blue-bloods --campus
+python3 scripts/check_ncaa_menu_registry.py games/ncaa11/disc.iso assets/hd/logo-library \
+  "$d/team-art.n11gz" --blue-bloods --campus
+python3 scripts/package_web.py --build build/web-ncaa11 --out "$d/release" \
+  --blue-bloods --team-art "$d/team-art.n11gz"
+```
+
+The campus edition enables 2026 uniforms by default. The first tier covers
+17 programs and the second covers Georgia Tech, North Carolina, USF and
+Washington. All 21 have 512×512 torso artwork and refreshed end-zone paint.
+The 76 playable schools on the original FCS list have 256×256 home and
+away torso textures. All 97 programs have 512×256 helmet textures.
+The two jersey colors usually share the same helmet. Keep the fan
+face-paint masks that the game colorizes separate from the 12 updated
+face and clothing materials. Nine selected cloth banners and three
+scoreboard ad atlases use the existing stadium material bindings.
+
+The 71 original FCS marks missing from the supplied school PNG library
+are restored from the local disc in school-marks/. Keep this directory
+beside the pack for the checkers. It is unnecessary for deployment.
+The campus pack reserves 512×512 menu textures and double-resolution
+field marks for the two featured tiers. Other menu marks use 256×256
+and other field marks use the original plane dimensions to stay within
+the 128 MiB GPU table budget. The separate logos edition retains its
+higher-resolution menu settings across all teams.
+
+The material encoder preserves RGB when the GS alpha channel is zero.
+This matters for shoulder panels and the jersey's separate number passes.
+Three smaller versions per jersey keep colors consistent at a distance.
+Alternates that reuse identical fabric can inherit the change. Notre Dame
+keeps its unpainted midfield. The guide locates schools in the original lists.
+It does not move teams in a career.
+
+Add `season-drive` to the two drive arguments above to check that enabling
+featured uniforms preserves the CPU endpoint and PCM. For two uniform views,
+add `season-miami season-ole-miss` with a private Miami home entrance
+checkpoint at field 6599 in miami.state and its card in miami.ps2.
+The Clemson and Florida State scenes use acc.state at field 8539 and
+acc.ps2. Harvard and Florida A&M use fcs.state at field 8099 and fcs.ps2.
+All of these files are private replay fixtures.
+
+[OpenTES3](https://github.com/Virtastic/OpenTES3) informed the split between
+parallel CPU work and a single GPU submission path. The
+[Halo browser port](https://github.com/GACWR/halo-ce-web-multiplayer/blob/main/docs/wasm-spike.md)
+suggested rotating upload buffers. Compare PS2_UPLOAD_RING=1 and 3 on the
+same replay. Three reduced write time without improving overall cadence,
+so one remains the default. The [GTA III port](https://github.com/Antriksh1984/GTA3-WASM/blob/main/manual.md)
+inspired the pending-save indicator and manual sync option. Sync only flushes
+existing writes. Save in the game's own menu first.
+
+#### Earlier 12-school browser checks
+
+Chrome on Apple Metal, 1280×720, Oregon at LSU, fields 9840–10740.
+The first three trials shared a browser process after loading two entrance
+scenes. Each repeat started a new process with the same profile.
+
+| Configuration | Mean fields/s | Audio underruns | Missing audio (ms) |
+| --- | ---: | ---: | ---: |
+| Original artwork | 59.99 | 0 | 0 |
+| Custom logos | 60.00 | 0 | 0 |
+| 2026 | 60.00 | 0 | 0 |
+| 2026 repeat | 59.14 | 4 | 265.33 |
+| 2026 repeat with 160 ms buffering | 59.66 | 3 | 126.67 |
+
+All three initial configurations ended at 52,874,315,370 CPU cycles
+and generated identical audio across 750,336 stereo frames. Only the
+expected midfield and banner regions changed. With 80 ms buffering the
+repeat fell to 49.09 fields/s across fields 9884–9944. Investigate first-use
+stalls during that transition before changing the default audio latency.
+Field submissions are not a count of distinct game animation frames.
+
+#### Campus edition verification
+
+The 124.7 MiB registry has 3,391 exact texture keys. The menu audit matched
+267 entries. The field checker found artwork for all 198 roster schools,
+102 end-zone planes, 12 fan materials, nine new banners and three ad atlases.
+The uniform audit checked 42 featured jerseys and 152 original-list FCS
+jerseys at four distances, with 97 helmet designs shared between the two
+uniform choices. These checks establish source mapping and coverage. They
+cannot certify that every patch, logo or uniform matches a 2026 photograph.
+
+In the first expanded build Oregon at LSU ran at 47.67 fields/s. The
+optimized shader checks all four live texels against the four reference
+indices packed into one word. It retains the complete RGBA comparison.
+The six entrance captures and the final drive image were pixel-identical
+before and after this change.
+
+The rebuilt release replayed fields 9840–10740 on Chrome with Apple Metal
+after the entrance scenes. Original artwork averaged 59.86 fields/s,
+logos and fields averaged 59.99, and the campus edition averaged 59.87
+with a slowest 60-field window of 57.91. No missing PCM was reported in
+those three runs. Each generated 750,336 stereo frames with the same SHA-256
+and ended at 52,874,315,370 cycles. These are replay measurements with
+a warmed browser process, not an all-game frame-rate guarantee.
+
+A restart with the same profile and 80 ms buffering averaged 58.34
+fields/s, with five underruns and 395.33 ms missing during playback.
+The final frame still matched. First-use performance remains open.
+
+The 2026 conference guide uses a separate 16 × 13 sheet of 96 px marks
+indexed by the original menu slot. Its 198 marks stay outside the game
+texture budget. The nine unavailable schools have no sprite. Set
+`PLAYABILITY_GUIDE_PREVIEW=1` on a `season-drive` probe to capture the
+second tier before launching the game.
+
+For a longer trial, run the `season-minute` scenario in a fresh browser
+process and check it with `--gameplay-cadence`. On the same M1, fields
+9,840 through 13,440 averaged 58.52 fields/s at 720p. The slowest 60-field
+window ran at 47.12 fields/s. Audio playback missed 1,472 ms (2.37%),
+including 1,339 ms spent waiting for the buffer to refill. A trial that
+compiled 293 functions ahead of play added roughly half a second to
+startup without consistently improving audio, so it was removed.
+
+### Featured uniform detail pass
+
+The campus pack now includes HIPTHIGH material for Clemson, Florida State,
+Georgia, Georgia Tech, LSU, Miami, Ole Miss, North Carolina, Oregon and
+Tennessee. The 20 home and away entries use 15 distinct source planes.
+The field audit checks all 80 lookups across the four levels. The artwork
+directory has 3,451 keys and uses 127.1 MiB. Keep the original 256 × 256
+pants resolution to fit the WebGPU buffer limit. The uniform switch controls
+these textures together with the helmets and shirts.
+
+Miami's orange home treatment draws on the [2001 tribute appearance](https://miamihurricanes.com/news/2026/10/24/no-1-miami-rolls-in-52-23-win-over-pitt).
+The [Georgia Tech reveal](https://ramblinwreck.com/news/2026/06/30/georgia-tech-reveals-2026-27-under-armour-uniforms)
+informed the wordmark, tapered shoulder bands and gold pants. The round
+collar detail follows [Tennessee's white uniform reveal](https://utsports.com/news/2026/7/7/general-adidas-white-uniform-reveal).
+Oregon's side panel takes inspiration from the
+[track-themed design](https://goducks.com/news/2026/9/29/new-football-uniform-honors-origin-of-speed).
+These treatments adapt the supplied texture layouts. Existing number
+layers, player geometry and some equipment and supplier marks remain.
+
+### USF home and road uniforms
+
+Slots 479 and 478 share a light gold helmet with green decals.
+The [USF vs. Tulane photo](https://ngscsports.com/wp-content/uploads/2026/11/resize-7.webp)
+informs the home default. Green shoulders and pants match the body of the
+shirt. A gold V-neck frames a small Bull U and narrow gold piping wraps the
+sleeves. The road default follows the supplied photo of USF in white.
+It pairs a white jersey and sleeves with dark green pants, a small collar
+mark, dark chest details and light hip embroidery. The helmet is shared.
+Alternate slots 480
+and 481 keep their original uniforms wherever textures are distinct.
+
+USF brings the pants total to 11 schools, 17 unique base textures and 88
+lookups across the four levels. The campus registry now uses 127.4 MiB.
+For the 720p preview run season-usf-home with the Oregon at USF checkpoint
+at field 8139 and season-usf-road with USF at Miami at field 7039.
+
+### Florida State home and road uniforms
+
+The supplied home and road photos inform the two default jerseys. Slot 146
+uses garnet with a light Kin mark. Slot 145 uses white with garnet trim.
+The patterned V-neck, cuff stitching, shield and oval ACC patch are
+simplified to fit the original chest and sleeve layout. Jersey numbers
+still use the game's separate number layer.
+
+The two slots use identical helmet and pants textures at every distance.
+Both therefore receive the same gold shell, sharper two-tone spearheads
+and garnet pants with a light hip emblem. For the 720p check, use
+`season-fsu-home` with Oregon at Florida State (fsuhome.state at 6889,
+fsuhome.ps2) and `season-fsu` with Florida State at Clemson (acc.state,
+acc.ps2). The two captures stop at fields 7060 and 9000.
+
+### Miami and Penn State
+
+The Miami defaults use the supplied orange and white references, with
+plain shoulder panels, narrow piping, sleeve and side stripes, white
+home pants and green road pants. Penn State keeps the white center-striped
+helmet, navy and white jerseys, and plain white pants as defaults.
+The alternate adds white cuff trim to the navy shirt and a navy stripe to
+the shared pants. Helmet numbers, facemask changes and sock overrides
+are outside these texture replacements.
+
+For a campus build, keep the generated penn-state.json beside team-art.n11gz
+until packaging. The packager checks the artwork hash and embeds eight
+texture redirects into the launcher. The setting switches the four jersey
+and four pants levels in memory before the GPU upload. The alternate pants
+use a 16-color palette. This pack has 3,463 keys and 18,472 bytes left
+under the 128 MiB limit. The field check covers 96 pants lookups.
+
+Use season-psu-home and season-psu-alt with psuhome.state at 7099 to
+compare the same entrance frame. The road trials use season-psu-road
+with psuroad.state at 6589 and season-miami-road with miamiroad.state
+at 7709. Each uses its matching .ps2 card. These captures are private
+test fixtures and do not ship with the player.
+
+### School uniform colors
+
+The five-school edition uses the existing tiled lookup path. Build the
+registry with `--field-season 2026 --logos-only --blue-bloods --campus --compact`.
+Keep penn-state.json and school-guide.png beside the generated registry
+until packaging. The JSON binds each set of descriptor offsets to the
+SHA-256 of its compressed pack. The launcher applies the chosen offsets
+in memory before each upload. Settings persist in the browser.
+
+* Ole Miss has independent jersey, helmet and pants selectors. The road
+  number sheets follow the chosen accents. Alternate H1 uses red and white.
+* UCF shares a helmet and pants between the black and white shirts. Select
+  Black or Gold helmet / white pants before choosing the shirt in Play Now.
+* TCU has a purple home jersey with black pants or a black jersey with
+  purple pants. The white uniform is unchanged by that selection.
+* Georgia uses red and white shirts with contrasting collars, light gray
+  pants and a red stripe.
+* Georgia Tech can use its primary slot even as the visiting team. Its
+  primary selector offers charcoal, gold and white. Its secondary is white.
+
+The supplied photos and diagrams guide the material designs. Numbers
+still come from the roster. The build changes colors on five sets of
+digit textures without replacing their shapes. The 96.7 MiB directory
+contains 3,537 keys. The field audit compares the default planes and 134
+alternate lookups against independently retrieved entries in that table.
+Run tests/ncaa_uniform_sets_test.py for checks without the disc.

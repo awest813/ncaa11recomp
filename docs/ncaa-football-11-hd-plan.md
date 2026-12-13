@@ -288,6 +288,8 @@ wrong-team aliases, baked-text misses or unreviewed substitutions.
 
 ### 4A. Add modern conferences and playoffs
 
+See the [playoff mode plan](hd/playoff-mode.md) for the 2026 bracket, school IDs, save recovery and acceptance tests.
+
 1. Map stable school IDs across the original roster, official football
    membership, presentation assets and save data. Record effective seasons,
    independents, football-only affiliates, absent schools and venue IDs.

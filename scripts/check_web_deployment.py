@@ -46,6 +46,13 @@ def check(base, verify_artwork=False):
             if size != expected.get('bytes') or digest.hexdigest() != expected.get('sha256'):
                 raise ValueError(f'{name}: served artwork differs from release.json')
             artwork[key] = name
+        if 'bundledGuideMarks' in artwork:
+            for page in ('index.html', 'ps2web.html'):
+                with urllib.request.urlopen(base + page, timeout=20) as response:
+                    html = response.read()
+                marker = b'<meta id="guide-marks" content="' + artwork['bundledGuideMarks'].encode('ascii') + b'">'
+                if html.count(marker) != 1:
+                    raise ValueError(f'{page}: bundled school marks are not enabled')
         result['verifiedArtwork'] = artwork
     for name in ['disc.iso', 'game/core.elf', 'room']:
         try:

@@ -46,7 +46,19 @@ def radial(draw, count, outer, inner, fill):
 
 
 def bowl_icon(draw, name, color, navy):
-    if name in ('star', 'sun', 'spark'):
+    if name == 'shield':
+        draw.polygon([(229, 172), (256, 164), (283, 172), (278, 201), (256, 221), (234, 201)], fill=color)
+        draw.line((242, 190, 253, 201, 271, 180), fill=navy, width=6)
+    elif name == 'cactus':
+        draw.line((256, 165, 256, 216), fill=color, width=10)
+        draw.line((235, 178, 235, 193, 256, 193), fill=color, width=8)
+        draw.line((277, 171, 277, 185, 256, 185), fill=color, width=8)
+    elif name == 'peach':
+        draw.ellipse((228, 179, 265, 216), fill=color)
+        draw.ellipse((247, 179, 284, 216), fill=color)
+        draw.polygon([(256, 179), (261, 163), (280, 161), (273, 173)], fill=color)
+        draw.arc((237, 179, 264, 214), -75, 64, fill=navy, width=3)
+    elif name in ('star', 'sun', 'spark'):
         radial(draw, {'star': 5, 'sun': 12, 'spark': 4}[name], 28, 13, color)
         if name == 'sun':
             draw.ellipse((245, 181, 267, 203), outline=navy, width=2)
@@ -185,6 +197,75 @@ def badge(row, font):
             draw.line((x, 192, x, 204), fill=navy, width=3)
     centered(draw, row['headline'], 254, 426, 88, font, trim)
     centered(draw, row['subhead'], 322, 370, 49, font, accent)
+    return art
+
+
+
+# 2026 schedule order (BIDX) mapped to the independent UIS_TMLO index.
+# Use the retired International slot for the four campus games.
+SEASON_EVENTS = (
+    (367, '68 VENTURES', 'BOWL', 'bridge', '77e1db'),
+    (364, 'LAS VEGAS', 'BOWL', 'spark', 'ffcb5b'),
+    (371, 'ARMED FORCES', 'BOWL', 'star', 'ffbb62'),
+    (353, 'ARIZONA', 'BOWL', 'sun', 'ff9e68'),
+    (368, 'PINSTRIPE', 'BOWL', 'column', 'a4cdf9'),
+    (357, 'TEXAS', 'BOWL', 'star', 'ff9975'),
+    (361, 'FAMOUS IDAHO', 'POTATO BOWL', 'summit', '9ddaff'),
+    (363, 'CACTUS', 'BOWL', 'cactus', '72e1ad'),
+    (366, 'POP-TARTS', 'BOWL', 'spark', 'ff9cda'),
+    (369, 'MUSIC CITY', 'BOWL', 'music', '80d8fb'),
+    (365, 'LIBERTY', 'BOWL', 'bell', '93beff'),
+    (379, 'SUN', 'BOWL', 'sun', 'ffcc42'),
+    (374, 'PEACH', 'BOWL', 'peach', 'ff9668'),
+    (360, 'HOLIDAY', 'BOWL', 'palm', '78e5dc'),
+    (352, 'ALAMO', 'BOWL', 'arch', 'ffd780'),
+    (377, 'POINSETTIA', 'BOWL', 'rose', 'ff828c'),
+    (362, 'INDEPENDENCE', 'BOWL', 'star', 'ff9383'),
+    (355, 'COTTON', 'BOWL', 'cotton', '86d4ff'),
+    (373, 'RELIAQUEST', 'BOWL', 'shield', '5ce2e7'),
+    (358, 'GATOR', 'BOWL', 'gator', '7ee5b4'),
+    (354, 'CITRUS', 'BOWL', 'orange', 'ffd447'),
+    (383, 'BIRMINGHAM', 'BOWL', 'arch', 'ff905f'),
+    (384, 'NEW MEXICO', 'BOWL', 'sun', 'ffac62'),
+    (386, 'GASPARILLA', 'BOWL', 'flag', '62dce9'),
+    (387, 'MILITARY', 'BOWL', 'wing', 'ffd478'),
+    (376, 'ROSE', 'BOWL', 'rose', 'ff7684'),
+    (356, 'FIESTA', 'BOWL', 'sun', 'ffb35e'),
+    (378, 'SUGAR', 'BOWL', 'gem', '8ac8ff'),
+    (372, 'ORANGE', 'BOWL', 'orange', 'ffa648'),
+    (370, 'NEW ORLEANS', 'BOWL', 'music', 'c3a1ff'),
+    (359, "HAWAI'I", 'BOWL', 'wave', '65e0df'),
+    (380, "DUKE'S MAYO", 'BOWL', 'column', 'ffd76f'),
+    (382, 'NATIONAL', 'CHAMPIONSHIP', 'trophy', 'efc36d'),
+)
+SEASON_BADGES = {slot: fields for slot, *fields in SEASON_EVENTS}
+SEASON_BADGES[385] = ('PLAYOFF', 'FIRST ROUND', 'trophy', 'efc36d')
+SEASON_BADGES[329] = ('AMERICAN', 'FOOTBALL', 'star', '86c5ff')
+
+
+def season_badge(slot):
+    """Draw an original two-line crest that stays legible in the invitation strip."""
+    title, subtitle, icon, color = SEASON_BADGES[slot]
+    font = ROOT / 'assets/hd/fonts/barlowcondensed/BarlowCondensed-BoldItalic.ttf'
+    art = Image.new('RGBA', (512, 512))
+    draw = ImageDraw.Draw(art)
+    ink, edge, white = '#0b1a30', '#' + color, '#fffdf6'
+    outer = [(16, 160), (193, 133), (256, 91), (319, 133), (496, 160),
+             (482, 324), (416, 374), (256, 420), (96, 374), (30, 324)]
+    draw.polygon(outer, fill=ink)
+    draw.line(outer + outer[:1], fill=edge, width=11, joint='curve')
+    if subtitle == 'BOWL':
+        draw.line((65, 333, 131, 333), fill=edge, width=12)
+        draw.line((381, 333, 447, 333), fill=edge, width=12)
+    draw.line((55, 181, 201, 160), fill=edge, width=7)
+    draw.line((311, 160, 457, 181), fill=edge, width=7)
+    # Draw the emblem in the same coordinate system as the historic badges.
+    symbol = Image.new('RGBA', (320, 240))
+    bowl_icon(ImageDraw.Draw(symbol), icon, edge, ink)
+    emblem = symbol.crop((206, 150, 306, 234)).resize((122, 102), Image.Resampling.LANCZOS)
+    art.alpha_composite(emblem, (195, 106))
+    centered(draw, title, 230, 413, 122, font, white)
+    centered(draw, subtitle, 327, 351, 102, font, edge)
     return art
 
 

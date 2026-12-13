@@ -11,6 +11,36 @@
 #include <unistd.h>
 #include <vector>
 
+namespace ps2::gs {
+void swizzle_tables(std::vector<std::uint32_t> &out);
+}
+
+// The matcher takes one swizzle-table sample per aligned four-pixel
+// group. Check both GS indexed formats, including all row permutations.
+static bool check_indexed_groups() {
+    std::vector<std::uint32_t> offsets;
+    ps2::gs::swizzle_tables(offsets);
+    constexpr unsigned delta[] = {0, 1, 4, 5};
+    std::size_t end = offsets.size();
+    for (const unsigned bits : {4u, 8u}) {
+        const unsigned per_word = 32 / bits;
+        const unsigned page = 2048 * per_word;
+        if (end < page) return false;
+        for (std::size_t i = end - page; i < end; i += 4) {
+            const unsigned block = 64 * per_word;
+            for (unsigned lane = 0; lane < 4; ++lane) {
+                if (offsets[i + lane] != offsets[i] + per_word * delta[lane] ||
+                    offsets[i + lane] / block != offsets[i] / block) {
+                    std::fprintf(stderr, "Unexpected %u-bit swizzle at %zu lane %u\n", bits, i, lane);
+                    return false;
+                }
+            }
+        }
+        end -= page;
+    }
+    return true;
+}
+
 static std::string write_fixture(std::span<const std::uint32_t> pixels, std::string_view header = {}) {
     auto path = (std::filesystem::temp_directory_path() / "gs-hd-match-XXXXXX").string();
     const int fd = mkstemp(path.data());
@@ -91,7 +121,7 @@ int main() {
     const auto field_path = write_fixture(uniforms, std::string_view("N11UNIF3\0\0\1\0\0\0\1\0\0", 17));
     // An Xbox UI registry mark can use a 4-bit original and an 8-bit replacement.
     constexpr std::uint32_t registry_original = 0xFF709030u, registry_hd = 0xFF2048E0u;
-    constexpr std::uint32_t buckets = 4096, descriptors = 4 + buckets * 2, pool = descriptors + 24;
+    constexpr std::uint32_t buckets = 4096, descriptors = 4 + buckets * 2, pool = descriptors + 30;
     constexpr std::uint32_t source_words = 17 + logo_pixels / 8;
     constexpr std::uint32_t target = pool + 2 * source_words;
     const char *tiled = std::getenv("PS2_TEST_TILED_ART");
@@ -102,9 +132,13 @@ int main() {
     const auto child_source = static_cast<std::uint32_t>(target + size);
     constexpr unsigned child_words = 17 + 64 * 64 / 8;
     const auto child_art = child_source + child_words;
-    std::vector<std::uint32_t> registry(child_art + child_words);
+    constexpr unsigned wide_width = 256, wide_height = 128;
+    constexpr unsigned wide_words = 257 + wide_width * wide_height / 4;
+    const auto wide_source = child_art + child_words;
+    const auto wide_art = wide_source + wide_words;
+    std::vector<std::uint32_t> registry(wide_art + wide_words);
     registry[0] = buckets;
-    registry[1] = 4;
+    registry[1] = 5;
     registry[2] = pool;
     registry[3] = registry.size() - pool;
     const std::uint32_t probe_colors[] = {0xFF781234u, 0xFF238901u, 0xFFE46845u};
@@ -140,8 +174,32 @@ int main() {
     registry[child_source] = registry[child_art] = 4;
     registry[child_source + 1] = atlas_color;
     registry[child_art + 1] = field_mip_color;
+    // A byte-indexed source crosses GS page boundaries on both axes.
+    // Its palette indices deliberately differ from the live texture.
+    const auto wide_index = [](unsigned x, unsigned y) { return (x + 37u * y) & 255u; };
+    const auto wide_color = [](unsigned index) { return 0xFF207000u | index; };
+    registry[wide_source] = registry[wide_art] = 8;
+    registry[wide_art + 1] = registry_hd;
+    for (unsigned i = 0; i < 256; ++i) registry[wide_source + 1 + i] = wide_color(i);
+    for (unsigned y = 0; y < wide_height; ++y)
+        for (unsigned x = 0; x < wide_width; ++x)
+            registry[wide_source + 257 + (y * wide_width + x) / 4] |= wide_index(x, y) << (8 * (x % 4));
+    std::uint32_t wide_hash = wide_width * 65536u + wide_height;
+    for (unsigned i = 0; i < 16; ++i)
+        wide_hash = (wide_hash ^ wide_color(wide_index(2 * probe_x(i), probe_y(i)))) * 16777619u;
+    const auto wide_bucket = 4u + 2u * (wide_hash % buckets);
+    if (registry[wide_bucket + 1]) return 1;
+    registry[wide_bucket] = descriptors + 24;
+    registry[wide_bucket + 1] = 1;
+    const std::uint32_t wide_record[] = {wide_hash, wide_width | (wide_height << 16), wide_source, wide_art, 1, 4};
+    std::copy(std::begin(wide_record), std::end(wide_record), registry.begin() + descriptors + 24);
     registry[pool] = 4;
     registry[pool + 1] = registry_original;
+    // Different colors in every adjacent lane, with a different CLUT order
+    // in live VRAM. The last word is outside all sixteen hash probes.
+    constexpr unsigned tail[] = {0, 1, 2, 3, 1, 3, 2, 0};
+    for (unsigned i = 0; i < 8; ++i)
+        registry[pool + source_words - 1] |= tail[i] << (4 * i);
     std::copy_n(registry.begin() + pool, source_words, registry.begin() + pool + source_words);
     constexpr auto decoy_pixel = 7u * 128u + 7u;
     registry[pool + source_words + 17u + decoy_pixel / 8u] |= 1u << ((decoy_pixel % 8u) * 4u);
@@ -175,7 +233,10 @@ int main() {
     init();
     for (const auto *path : {&chalkboard, &branding, &ui_path, &field_path, &registry_path}) unlink(path->c_str());
     if (gpu::mode() == gpu::Mode::off) return 77;
+    if (!check_indexed_groups()) return 1;
 
+    const auto *requested_scale = std::getenv("PS2_SCALE");
+    const unsigned scale = requested_scale ? std::clamp(std::atoi(requested_scale), 1, 3) : 1;
     constexpr unsigned texture_base = 64, other_base = 512, pitch = 8;
     State state{};
     state.prim = (1u << 4) | (1u << 8);
@@ -224,13 +285,13 @@ int main() {
         gpu::draw(state, &neighbor, 1);
         std::uint32_t width = 0, height = 0;
         if (!gpu::display({0, 1, PSMCT32, 0, 0, 16, 16, false}, pixels, width, height) ||
-            width != 32 || height != 32) return 1;
+            width != 16 * scale || height != 16 * scale) return 1;
         if (pixels[0] != test.expected) {
             std::fprintf(stderr, "HD match at %u,%u (%d changed) expected %08X got %08X\n",
                 test.x, test.y, test.change, test.expected, pixels[0]);
             return 1;
         }
-        if (pixels[2] != hd) {
+        if (pixels[scale] != hd) {
             std::fprintf(stderr, "The neighboring HD match was affected by a different texture\n");
             return 1;
         }
@@ -240,6 +301,12 @@ int main() {
     palette[4] = registry_original;
     std::copy(std::begin(probe_colors), std::end(probe_colors), palette.begin() + 5);
     const auto logo_format = (format & ~((15ull << 26) | (15ull << 30))) | (7ull << 26) | (7ull << 30);
+    const auto write_registry_detail = [&] {
+        for (unsigned i = 0; i < 16; ++i)
+            write_pixel(PSMT4, texture_base, pitch, probe_x(i), probe_y(i), 5u + i % 3u);
+        for (unsigned i = 0; i < 8; ++i)
+            write_pixel(PSMT4, texture_base, pitch, 120 + i, 127, 4u + tail[i]);
+    };
     const struct {
         unsigned palette_index, changed_x, changed_y, sample_y;
         std::uint32_t expected;
@@ -250,6 +317,15 @@ int main() {
         {4, 128, 0, 0, tiled ? third : registry_hd, false, 2},
         {4, 128, 0, 2, tiled ? third : registry_hd},
         {4, 3, 3, 0, registry_original},
+        // Changing any one nibble must reject the entire mark.
+        {4, 120, 127, 0, registry_original},
+        {4, 121, 127, 0, registry_original},
+        {4, 122, 127, 0, registry_original},
+        {4, 123, 127, 0, registry_original},
+        {4, 124, 127, 0, registry_original},
+        {4, 125, 127, 0, registry_original},
+        {4, 126, 127, 0, registry_original},
+        {4, 127, 127, 0, registry_original},
         {0, 128, 0, 0, logo_colors[1]}, // Two prefix matches, second matches fully.
         {0, 3, 3, 0, logo_colors[0]},   // Two prefix matches, first matches fully.
         {0, 4, 3, 0, stock},            // Both prefix matches fail the full comparison.
@@ -272,10 +348,7 @@ int main() {
                 for (unsigned x = 0; x < texture_width; ++x)
                     write_pixel(PSMT4, texture_base, pitch, x, y, test.palette_index);
         }
-        if (test.palette_index == 4) {
-            for (unsigned i = 0; i < 16; ++i)
-                write_pixel(PSMT4, texture_base, pitch, probe_x(i), probe_y(i), 5u + i % 3u);
-        }
+        if (test.palette_index == 4) write_registry_detail();
         if (test.changed_x < texture_width)
             write_pixel(PSMT4, texture_base, pitch, test.changed_x, test.changed_y, 1);
         std::memcpy(vram.data(), memory(), kMemorySize);
@@ -297,6 +370,31 @@ int main() {
             return 1;
         }
     }
+    auto wide_palette = palette;
+    for (unsigned i = 0; i < 256; ++i) wide_palette[i ^ 255u] = wide_color(i);
+    ctx.tex0 = texture_base | (std::uint64_t(pitch) << 14) | (std::uint64_t(PSMT8) << 20) |
+        (8ull << 26) | (7ull << 30) | (1ull << 34) | (1ull << 35);
+    for (unsigned change : {256u, 252u, 253u, 254u, 255u}) {
+        std::memset(memory(), 0, kMemorySize);
+        for (unsigned y = 0; y < wide_height; ++y)
+            for (unsigned x = 0; x < wide_width; ++x)
+                write_pixel(PSMT8, texture_base, pitch, x, y, wide_index(x, y) ^ 255u);
+        if (change < wide_width)
+            write_pixel(PSMT8, texture_base, pitch, change, 127, wide_index(change, 127) ^ 254u);
+        std::memcpy(vram.data(), memory(), kMemorySize);
+        gpu::write_state(vram, 1, wide_palette);
+        ++g_setup_generation;
+        Vertex origin{};
+        gpu::draw(state, &origin, 1);
+        std::uint32_t width = 0, height = 0;
+        const auto expected = change == wide_width ? registry_hd : wide_color(0);
+        if (!gpu::display({0, 1, PSMCT32, 0, 0, 16, 16, false}, pixels, width, height) ||
+            pixels.empty() || pixels[0] != expected) {
+            std::fprintf(stderr, "8-bit registry case %u expected %08X got %08X\n",
+                         change, expected, pixels.empty() ? 0u : pixels[0]);
+            return 1;
+        }
+    }
     const auto field_format = (format & ~((15ull << 26) | (15ull << 30))) | (6ull << 26) | (6ull << 30);
     state.prim &= ~(1u << 8);
     constexpr std::uint64_t mip_bilinear = (1u << 2) | (1u << 5) | (4u << 6) | 1u;
@@ -309,8 +407,7 @@ int main() {
         std::memset(memory(), 0, kMemorySize);
         for (unsigned y = 0; y < 128; ++y)
             for (unsigned x = 0; x < 128; ++x) write_pixel(PSMT4, texture_base, pitch, x, y, 4);
-        for (unsigned i = 0; i < 16; ++i)
-            write_pixel(PSMT4, texture_base, pitch, probe_x(i), probe_y(i), 5u + i % 3u);
+        write_registry_detail();
         for (unsigned y = 0; y < 64; ++y)
             for (unsigned x = 0; x < 64; ++x) write_pixel(PSMT4, other_base, pitch, x, y, 3);
         if (changed) write_pixel(PSMT4, changed == 1 ? texture_base : other_base, pitch, 3, 3, 1);

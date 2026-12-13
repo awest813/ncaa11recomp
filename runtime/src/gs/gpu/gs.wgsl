@@ -390,6 +390,11 @@ fn palette_entry(r: u32, slot: u32, previous: u32) -> u32 {
 fn load_clut(@builtin(local_invocation_index) k: u32) {
     let base = prm(0u);
     let src = data[base] * CLUT_ENTRIES;
+    // CSM1 32-bit palettes occupy one page. Both logical offsets
+    // depend only on this lane, so a chain can reuse the swizzles.
+    let j = (k & ~0x18u) | ((k & 8u) << 1u) | ((k & 16u) >> 1u);
+    let off8 = tables[T_OFF32 + (j >> 4u) * 64u + (j & 15u)];
+    let off4 = tables[T_OFF32 + ((k & 8u) << 3u) + (k & 7u)];
     var low = clut[src + k];
     var high = clut[src + k + 256u];
     // Each job in the group starts with the preceding job's palette. A lane
@@ -397,8 +402,18 @@ fn load_clut(@builtin(local_invocation_index) k: u32) {
     for (var n = 0u; n < prm(1u); n += 1u) {
         let r = base + n * 12u;
         let dst = data[r + 1u] * CLUT_ENTRIES;
-        low = palette_entry(r, k, low);
-        high = palette_entry(r, k + 256u, high);
+        if (data[r + 3u] == PSMCT32 && data[r + 4u] == 0u) {
+            // Only the first 256 slots can change in this layout.
+            let bank = (data[r + 5u] & 15u) << 4u;
+            let eight = data[r + 6u] != 0u;
+            if (select((k & 0xF0u) == bank, k >= bank, eight)) {
+                let addr32 = (data[r + 2u] * 256u + select(off4, off8, eight)) & 0x3FFFFFu;
+                low = atomicLoad(&vram[(addr32 >> 2u) * SCALE * SCALE]);
+            }
+        } else {
+            low = palette_entry(r, k, low);
+            high = palette_entry(r, k + 256u, high);
+        }
         clut[dst + k] = low;
         clut[dst + k + 256u] = high;
     }
@@ -680,9 +695,9 @@ fn hd_address(value: vec2<i32>, size: vec2<i32>, repeat: vec2<bool>) -> vec2<i32
 
 fn indexed_mark_color(base: u32, pixel: u32) -> u32 {
     let bits = tables[base];
-    let per_word = 32u / bits;
-    let packed = tables[base + 1u + (1u << bits) + pixel / per_word];
-    let index = (packed >> ((pixel % per_word) * bits)) & ((1u << bits) - 1u);
+    let shift = select(3u, 2u, bits == 8u);
+    let packed = tables[base + 1u + (1u << bits) + (pixel >> shift)];
+    let index = (packed >> ((pixel * bits) & 31u)) & ((1u << bits) - 1u);
     return tables[base + 1u + index];
 }
 
@@ -802,24 +817,25 @@ fn sample_base(s: Setup, uf: i32, vf: i32, k: u32) -> u32 {
             let width = i32(geometry & 65535u);
             let height = i32(decoded[match_offset + 1u]);
             let scale = i32((geometry >> 16u) & 255u);
-            if (((geometry >> 24u) & 15u) != 0u) {
-                let size = vec2<i32>(width, height);
-                let repeat = vec2<bool>(mode(s, 24u, 2u) == 0u, mode(s, 26u, 2u) == 0u);
-                let bounded = hd_address(vec2<i32>(uf, vf), size << vec2<u32>(16u), repeat);
-                return sample_hd(base, size * scale, bounded * scale, has(s, F_BILINEAR), has(s, F_TCC), repeat);
-            }
-            if ((geometry & 0x80000000u) != 0u) {
+            let size = vec2<i32>(width, height);
+            // A verified mip chain uses the level dimensions directly.
+            // Standalone marks honor region clamps. Padded images fall
+            // through to the original GS texels outside the verified area.
+            let mipChain = ((geometry >> 24u) & 15u) != 0u;
+            let region = (geometry & 0x80000000u) != 0u;
+            var uv = vec2<i32>(uf, vf);
+            var repeat = vec2<bool>(false);
+            if (mipChain || region) {
                 let mu = mode(s, 24u, 2u);
                 let mv = mode(s, 26u, 2u);
-                let size = vec2<i32>(width, height);
-                let repeat = vec2<bool>(mu == 0u, mv == 0u);
-                let uv = vec2<i32>(clamp_hd_region(uf, mu, s.minu, s.maxu), clamp_hd_region(vf, mv, s.minv, s.maxv));
-                let bounded = hd_address(uv, size << vec2<u32>(16u), repeat);
-                return sample_hd(base, size * scale, bounded * scale, has(s, F_BILINEAR), has(s, F_TCC), repeat);
+                repeat = vec2<bool>(mu == 0u, mv == 0u);
+                if (!mipChain) {
+                    uv = vec2<i32>(clamp_hd_region(uf, mu, s.minu, s.maxu), clamp_hd_region(vf, mv, s.minv, s.maxv));
+                }
+                uv = hd_address(uv, size << vec2<u32>(16u), repeat);
             }
-            if (uf >= 0 && uf < (width << 16u) && vf >= 0 && vf < (height << 16u)) {
-                return sample_hd(base, vec2<i32>(width, height) * scale, vec2<i32>(uf, vf) * scale,
-                                 has(s, F_BILINEAR), has(s, F_TCC), vec2<bool>(false));
+            if (mipChain || region || (uf >= 0 && uf < (width << 16u) && vf >= 0 && vf < (height << 16u))) {
+                return sample_hd(base, size * scale, uv * scale, has(s, F_BILINEAR), has(s, F_TCC), repeat);
             }
         }
     }
@@ -838,38 +854,53 @@ fn sample_level(s: Setup, uf: i32, vf: i32, level: u32, linear: bool, k: u32) ->
         t.minu = s.minu >> level; t.maxu = s.maxu >> level;
         t.minv = s.minv >> level; t.maxv = s.maxv >> level;
         t.tf = fmt_of(t.tpsm, t.tbp, t.tbw);
+        t.dec = 0xFFFFFFFFu;
         if (s.dec >= REPLACEMENT_CHECK && s.dec != 0xFFFFFFFFu) {
             let root = s.dec & ~REPLACEMENT_CHECK;
             if (decoded[root] != 0u && level < ((decoded[root + 2u] >> 24u) & 15u)) {
                 t.dec = REPLACEMENT_CHECK | (root + level * 3u);
-                return sample_base(t, uf >> level, vf >> level, k);
             }
         }
-        t.dec = 0xFFFFFFFFu;
-        return sample_fixed(t, uf >> level, vf >> level, k);
     }
-    return sample_base(t, uf, vf, k);
+    return sample_base(t, uf >> level, vf >> level, k);
 }
 
 fn sample(s: Setup, u: f32, v: f32, q: f32, k: u32) -> u32 {
     let uf = texture_fixed(u); let vf = texture_fixed(v);
     let mxl = min(6u, (s.mip >> 1u) & 7u);
-    if (mxl == 0u) { return sample_base(s, uf, vf, k); }
-    let bias = f32(bitcast<i32>(s.mip << 11u) >> 20u) / 16.0;
-    var lod = bias;
-    if ((s.mip & 1u) == 0u && !has(s, F_FST)) {
-        lod = bias - mip_log_q(q) * f32(1u << ((s.mip >> 7u) & 3u));
+    var linear = has(s, F_BILINEAR);
+    var fixed = 0u;
+    var level = 0u;
+    var tri = false;
+    if (mxl != 0u) {
+        let bias = f32(bitcast<i32>(s.mip << 11u) >> 20u) / 16.0;
+        var lod = bias;
+        if ((s.mip & 1u) == 0u && !has(s, F_FST)) {
+            lod = bias - mip_log_q(q) * f32(1u << ((s.mip >> 7u) & 3u));
+        }
+        let mode = (s.mip >> 4u) & 7u;
+        linear = select(linear, mode == 1u || (mode & 4u) != 0u, lod > 0.0);
+        if (mode >= 2u && mode <= 5u) {
+            tri = (mode & 1u) != 0u;
+            let limit = (mxl << 16u) - select(0u, 1u, tri);
+            fixed = u32(clamp(lod * 65536.0, 0.0, f32(limit)));
+            level = select((fixed + 32768u) >> 16u, fixed >> 16u, tri);
+        }
     }
-    let mode = (s.mip >> 4u) & 7u;
-    let linear = select(has(s, F_BILINEAR), mode == 1u || (mode & 4u) != 0u, lod > 0.0);
-    if (mode < 2u || mode > 5u) { return sample_level(s, uf, vf, 0u, linear, k); }
-    let tri = (mode & 1u) != 0u;
-    let limit = (mxl << 16u) - select(0u, 1u, tri);
-    let fixed = u32(clamp(lod * 65536.0, 0.0, f32(limit)));
-    let level = select((fixed + 32768u) >> 16u, fixed >> 16u, tri);
-    let a = sample_level(s, uf, vf, level, linear, k);
-    if (!tri || ((fixed & 65535u) >> 1u) == 0u) { return a; }
-    let b = sample_level(s, uf, vf, level + 1u, linear, k);
+    var a = 0u;
+    var b = 0u;
+    // Use a single sampling call site so the raster pipeline can share
+    // the inlined VRAM and artwork filters across all LOD modes. Only
+    // a nonzero 15-bit trilinear fraction needs a second texture read.
+    for (var tap = 0u; tap < 2u; tap++) {
+        let color = sample_level(s, uf, vf, level + tap, linear, k);
+        if (tap == 0u) {
+            if (!tri || ((fixed & 65535u) >> 1u) == 0u) { return color; }
+            a = color;
+        } else {
+            b = color;
+        }
+    }
     let fraction = i32((fixed & 65535u) >> 1u);
     var out = 0u;
     for (var shift = 0u; shift < 32u; shift += 8u) {
@@ -969,6 +1000,15 @@ struct Attr {
 var<private> raster_color: Loc;
 var<private> raster_depth: Loc;
 
+fn passes_depth(s: Setup, z: u32, zmax: u32, k: u32) -> bool {
+    let test = mode(s, 8u, 2u);
+    if (test < 2u) {
+        return test == 1u;
+    }
+    let old = load_at(raster_depth, k) & zmax;
+    return z > old || (test == 2u && z == old);
+}
+
 fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
     let scanmsk = mode(s, 28u, 2u);
     if (scanmsk == 2u && (y & 1) == 0) {
@@ -993,17 +1033,8 @@ fn plot(s: Setup, x: i32, y: i32, k: u32, at: Attr) {
     }
 
     let zte = has(s, F_ZTE);
-    if (zte) {
-        let ztst = mode(s, 8u, 2u);
-        if (ztst == 0u) {
-            return;
-        }
-        if (ztst != 1u) {
-            let old = load_at(zl, k) & zmax;
-            if ((ztst == 2u && z < old) || (ztst == 3u && z <= old)) {
-                return;
-            }
-        }
+    if (RASTER_KIND != 0u && zte && !passes_depth(s, z, zmax, k)) {
+        return;
     }
 
     var r = i32(at.r);
@@ -1224,10 +1255,6 @@ fn z_at(p: u32, d: f32) -> u32 {
     return z0 - u32(min(-step, f32(z0)));
 }
 
-fn edge_in(w: f32, inclusive: u32) -> bool {
-    return w > 0.0 || (w == 0.0 && inclusive != 0u);
-}
-
 fn line_sample(start: f32, delta: f32, step: i32, count: i32, t: f32) -> i32 {
     if (SCALE == 1u) {
         return i32(round(start + delta * t));
@@ -1280,7 +1307,9 @@ fn triangle_coverage(p: u32, px: f32, py: f32) -> TriangleCoverage {
         coverage = vec3<f32>(b.x * c.y - c.x * b.y, c.x * a.y - a.x * c.y, a.x * b.y - b.x * a.y) * inv;
     }
     let inclusive = data[p + 27u];
-    if (!edge_in(coverage.x, inclusive & 1u) || !edge_in(coverage.y, inclusive & 2u) || !edge_in(coverage.z, inclusive & 4u)) {
+    // Preserve exact zero-edge ownership for both triangle windings.
+    let closed = (vec3<u32>(inclusive) & vec3<u32>(1u, 2u, 4u)) != vec3<u32>(0u);
+    if (!all((coverage > vec3<f32>(0.0)) | ((coverage == vec3<f32>(0.0)) & closed))) {
         return TriangleCoverage(vec3<f32>(0.0), vec2<f32>(0.0), false);
     }
     return TriangleCoverage(vec3<f32>(e0, e1, e2), vec2<f32>(w0, w1), true);
@@ -1307,6 +1336,15 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32, prepared
             let w0 = coverage.weights.x;
             let w1 = coverage.weights.y;
             let w2 = 1.0 - w0 - w1;
+            // Triangle-only pipelines can reject an occluded sample before
+            // interpolating color, fog and perspective texture coordinates.
+            let triangle_z = z_at(p, fat(p + 25u) * w1 + fat(p + 26u) * w2);
+            if (RASTER_KIND == 0u && has(s, F_ZTE)) {
+                let zmax = select(s.zmax, 0xFFFFu, RASTER_CT32_Z16S);
+                if (!passes_depth(s, min(triangle_z, zmax), zmax, k)) {
+                    return;
+                }
+            }
             let c = color3(vertex_attr(p, 0u), vertex_attr(p, 1u), vertex_attr(p, 2u), w0, w1, w2);
             let q0 = vertex_tex(p, 0u).z;
             let lod_q = q0 + (vertex_tex(p, 1u).z - q0) * w1 + (vertex_tex(p, 2u).z - q0) * w2;
@@ -1327,7 +1365,7 @@ fn shade_at(p: u32, s: Setup, x: i32, y: i32, k: u32, px: f32, py: f32, prepared
                     }
                 }
             }
-            at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, z_at(p, fat(p + 25u) * w1 + fat(p + 26u) * w2), lod_q);
+            at = Attr(c.x, c.y, c.z, c.w, t.x, t.y, t.z, t.w, triangle_z, lod_q);
         }
         case 1u {
             let x0 = fat(p + 4u);
@@ -1444,6 +1482,8 @@ fn replacement_rows(mark: u32, candidates: u32, height: u32, last: u32, first_tw
     return height;
 }
 
+var<workgroup> mark_source: array<u32,256>;
+var<workgroup> mark_live: array<u32,256>;
 var<workgroup> mark_descriptor: vec4<u32>;
 var<workgroup> mark_mismatch: atomic<u32>;
 var<workgroup> mark_verified: u32;
@@ -1498,11 +1538,59 @@ fn match_team_art(s: Setup, w: u32, h: u32, lane: u32) -> vec2<u32> {
     // buckets and entries with the wrong hash, size or group need no vote.
     var desc = workgroupUniformLoad(&mark_descriptor);
     while (desc.x != 0u) {
-        for (var p = lane; p < w*h; p += DECODE_THREADS) {
-            let color = convert(s, load_at(addr(s.tf, p % w, p / w), 0u));
-            if (color != indexed_mark_color(desc.x, p)) {
-                atomicOr(&mark_mismatch, 1u);
-                break;
+        // Width is a power of two. Each aligned group of four pixels
+        // therefore shares a row, a GS page and one registry word. Use
+        // the live format for VRAM and the descriptor width for indices.
+        // The swizzle table counts nibbles for PSMT4 and bytes for PSMT8.
+        if (w >= 4u && (s.tpsm == PSMT8 || s.tpsm == PSMT4)) {
+            let bits = tables[desc.x];
+            let indexed4 = s.tpsm == PSMT4;
+            let pageShift = select(6u, 7u, indexed4);
+            let texelShift = select(0u, 1u, indexed4);
+            let palette = desc.x + 1u;
+            let indices = palette + (1u << bits);
+            // Cache the two palettes independently. The live CLUT may have
+            // a different index order, bit depth or bank from the registry.
+            for (var i = lane; i < (1u << bits); i += DECODE_THREADS) {
+                mark_source[i] = tables[palette + i];
+            }
+            for (var i = lane; i <= s.tf.mask; i += DECODE_THREADS) {
+                mark_live[i] = convert(s, i);
+            }
+            workgroupBarrier();
+            let widthShift = countTrailingZeros(w);
+            for (var p = lane * 4u; p < w*h; p += 4u * DECODE_THREADS) {
+                let x = p & (w - 1u);
+                let y = p >> widthShift;
+                let page = s.tf.base + ((x >> 7u) + (y >> pageShift) * s.tf.per_row) * 8192u;
+                let off = s.tf.table + (y & ((1u << pageShift) - 1u)) * 128u + (x & 127u);
+                // kColumnWord lays each aligned four-texel group at
+                // word offsets 0, 1, 4 and 5 with the same bit shift.
+                // All four words are in one 256-byte block. The texture
+                // base is block aligned, so wrapping once is sufficient.
+                let n = tables[off];
+                let first = ((page + (n >> texelShift)) & 0x3FFFFFu) >> 2u;
+                let word = (vec4<u32>(first) + vec4<u32>(0u, 1u, 4u, 5u)) * (SCALE*SCALE);
+                let shift = (n * (8u >> texelShift)) & 31u;
+                let v = vec4<u32>(atomicLoad(&vram[word.x]), atomicLoad(&vram[word.y]), atomicLoad(&vram[word.z]), atomicLoad(&vram[word.w]));
+                let raw = (v >> vec4<u32>(shift)) & vec4<u32>(s.tf.mask);
+                let packed = tables[indices + ((p * bits) >> 5u)];
+                let shifts = vec4<u32>((p * bits) & 31u) + vec4<u32>(0u,1u,2u,3u) * bits;
+                let at = ((vec4<u32>(packed) >> shifts) & vec4<u32>((1u << bits) - 1u));
+                let expected = vec4<u32>(mark_source[at.x],mark_source[at.y],mark_source[at.z],mark_source[at.w]);
+                let live = vec4<u32>(mark_live[raw.x],mark_live[raw.y],mark_live[raw.z],mark_live[raw.w]);
+                if (any(live != expected)) {
+                    atomicOr(&mark_mismatch, 1u);
+                    break;
+                }
+            }
+        } else {
+            for (var p = lane; p < w*h; p += DECODE_THREADS) {
+                let color = convert(s, load_at(addr(s.tf, p & (w-1u), p >> countTrailingZeros(w)), 0u));
+                if (color != indexed_mark_color(desc.x, p)) {
+                    atomicOr(&mark_mismatch, 1u);
+                    break;
+                }
             }
         }
         workgroupBarrier();
@@ -1722,6 +1810,7 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
     let k = (sy % SCALE) * SCALE + sx % SCALE;
     let px = f32(x) + f32(sx % SCALE) / f32(SCALE);
     let py = f32(y) + f32(sy % SCALE) / f32(SCALE);
+    let xy = u32(x) | (u32(y) << 16u);
     let first = data[tile + 1u];
     let count = data[tile + 3u] - first;
     let lists = prm(4u);
@@ -1745,7 +1834,10 @@ fn raster(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_id) l
         // The host intersects each primitive's bounds with its GS scissor.
         let lo = data[p + 2u];
         let hi = data[p + 3u];
-        if (x < i32(lo & 0xFFFFu) || y < i32(lo >> 16u) || x > i32(hi & 0xFFFFu) || y > i32(hi >> 16u)) {
+        // GS coordinates are 11 bits. A negative difference sets bit 15
+        // of its half. A borrow from x can affect y only for an x miss,
+        // which already rejects the sample.
+        if ((((xy - lo) | (hi - xy)) & 0x80008000u) != 0u) {
             continue;
         }
         // Triangle-only batches can reject an uncovered sample before loading draw state.
